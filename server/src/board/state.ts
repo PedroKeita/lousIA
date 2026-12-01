@@ -39,6 +39,20 @@ export function limpar(state: BoardState, titulo: string): BoardState {
 
 const ligKey = (l: { de: string; para: string }) => `${l.de}->${l.para}`
 
+/** Todos os ids da lousa (nós, imagens e anotações) num único espaço: nenhum id se repete entre tipos. */
+export function todosOsIds(state: BoardState): string[] {
+  return [...state.nos.map((n) => n.id), ...state.notas.map((n) => n.id)]
+}
+
+/** Ids presentes em `depois` que não estavam em `antes` (para as respostas listarem o que foi criado). */
+export function idsCriados(antes: BoardState, depois: BoardState): string[] {
+  if (antes.aulaId !== depois.aulaId) return todosOsIds(depois)
+  const velhos = new Set(todosOsIds(antes))
+  return todosOsIds(depois).filter((id) => !velhos.has(id))
+}
+
+const idDeAnotacao = (state: BoardState, id: string) => state.notas.some((n) => n.id === id)
+
 /**
  * Acrescenta nós e ligações. Ids de nós repetidos são ignorados.
  * Falha (sem alterar nada) se passar do limite ou se uma ligação citar id inexistente.
@@ -47,6 +61,9 @@ export function acrescentarDiagrama(state: BoardState, nos: readonly No[], ligac
   const existentes = new Set(state.nos.map((n) => n.id))
   const novos: No[] = []
   for (const n of nos) {
+    if (idDeAnotacao(state, n.id)) {
+      return { ok: false, error: `O id '${n.id}' já é usado por uma anotação. Escolha outro id para o nó.` }
+    }
     if (existentes.has(n.id)) continue
     existentes.add(n.id)
     novos.push(n)
@@ -86,25 +103,42 @@ export function acrescentarDiagrama(state: BoardState, nos: readonly No[], ligac
 
 /** Acrescenta uma imagem como um nó do diagrama (conta no limite de 12; pode ser ligada por id). */
 export function acrescentarImagem(state: BoardState, id: string, legenda: string, imagem: Imagem): Result<BoardState> {
-  if (state.nos.some((n) => n.id === id)) {
-    return { ok: false, error: `Já existe um nó com o id '${id}'. Escolha outro id para a imagem (ex.: '${id}_img').` }
+  if (todosOsIds(state).includes(id)) {
+    return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id para a imagem (ex.: '${id}_img').` }
   }
   return acrescentarDiagrama(state, [{ id, rotulo: legenda, tipo: 'imagem', imagem }], [])
 }
 
 /** Erro amigável antes de baixar a imagem (evita download inútil). */
 export function verificarEspacoParaImagem(state: BoardState, id: string): Result<null> {
-  if (state.nos.some((n) => n.id === id)) return { ok: false, error: `Já existe um nó com o id '${id}'. Escolha outro id para a imagem.` }
+  if (todosOsIds(state).includes(id)) return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id para a imagem.` }
   if (state.nos.length >= MAX_NOS) {
     return { ok: false, error: `O diagrama já tem ${MAX_NOS} nós (limite, imagens contam). Resuma ou chame lousa_limpar e divida a aula.` }
   }
   return { ok: true, value: null }
 }
 
-export function escrever(state: BoardState, texto: string, estilo: EstiloNota): Result<BoardState> {
+export interface NovaNota {
+  readonly id?: string
+  readonly texto: string
+  readonly estilo: EstiloNota
+}
+
+/** Próximo id livre no formato nota_N. */
+function gerarIdNota(state: BoardState): string {
+  const usados = new Set(todosOsIds(state))
+  let n = state.notas.length + 1
+  while (usados.has(`nota_${n}`)) n++
+  return `nota_${n}`
+}
+
+export function escrever(state: BoardState, nova: NovaNota): Result<BoardState> {
   if (state.notas.length >= MAX_NOTAS) {
-    return { ok: false, error: `A coluna de anotações já tem ${MAX_NOTAS} itens. Chame lousa_limpar para começar uma nova parte.` }
+    return { ok: false, error: `A coluna de anotações já tem ${MAX_NOTAS} itens. Apague as que não servem mais (lousa_apagar) ou chame lousa_limpar.` }
   }
-  const nota: Nota = { id: `n${state.notas.length + 1}`, texto, estilo }
+  if (nova.id && todosOsIds(state).includes(nova.id)) {
+    return { ok: false, error: `O id '${nova.id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
+  }
+  const nota: Nota = { id: nova.id ?? gerarIdNota(state), texto: nova.texto, estilo: nova.estilo }
   return { ok: true, value: { ...state, notas: [...state.notas, nota] } }
 }

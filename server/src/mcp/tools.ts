@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
-import { acrescentarDiagrama, acrescentarImagem, escrever, limpar, verificarEspacoParaImagem, type BoardState, type Result } from '../board/state.ts'
+import { acrescentarDiagrama, acrescentarImagem, escrever, idsCriados, limpar, verificarEspacoParaImagem, type BoardState, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 
@@ -62,10 +62,17 @@ export function registerTools(
   boardUrl: () => string,
   imagens: Dependencias = dependenciasPadrao(),
 ): void {
+  /** Aplica a operação e responde com resumo + ids criados (calculados comparando antes/depois). */
   const respond = async (op: (s: BoardState) => Result<BoardState>, summary: (s: BoardState) => string) => {
-    const result = await store.apply(op)
+    let antes: BoardState = store.getState()
+    const result = await store.apply((s) => {
+      antes = s
+      return op(s)
+    })
     if (!result.ok) return { isError: true, content: [{ type: 'text' as const, text: result.error }] }
-    return { content: [{ type: 'text' as const, text: `${summary(result.value)} Lousa: ${boardUrl()}` }] }
+    const criados = idsCriados(antes, result.value)
+    const ids = criados.length ? ` Ids criados: ${criados.join(', ')}.` : ''
+    return { content: [{ type: 'text' as const, text: `${summary(result.value)}${ids} Lousa: ${boardUrl()}` }] }
   }
 
   server.registerTool(
@@ -119,11 +126,12 @@ export function registerTools(
       title: 'Escrever anotação',
       description: ESCREVER_DESC,
       inputSchema: {
+        id: ID.optional().describe('Id opcional (snake_case) para editar/apagar/destacar depois. Se omitir, é gerado (nota_1, nota_2…).'),
         texto: z.string().trim().min(1).max(200).describe('O que escrever.'),
         estilo: z.enum(ESTILOS_NOTA),
       },
     },
-    ({ texto, estilo }) => respond((s) => escrever(s, texto, estilo), (s) => `Anotação ${s.notas.length} escrita (${estilo}).`),
+    ({ id, texto, estilo }) => respond((s) => escrever(s, { id, texto, estilo }), (s) => `Anotação escrita (${estilo}); ${s.notas.length} na coluna.`),
   )
 
   /** Fluxo comum: checa espaço (antes de baixar) → carrega → acrescenta o nó-imagem. */

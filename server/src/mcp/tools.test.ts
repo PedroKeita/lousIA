@@ -66,8 +66,19 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(last.titulo).toBe('API REST')
     expect(last.nos).toHaveLength(3)
     expect(last.nos.every((n) => Number.isFinite(n.x) && n.w > 0)).toBe(true)
-    expect(last.notas).toEqual([{ id: 'n1', texto: 'HTTP', estilo: 'palavra-chave' }])
+    expect(last.notas).toEqual([{ id: 'nota_1', texto: 'HTTP', estilo: 'palavra-chave' }])
     expect(views).toHaveLength(4)
+  })
+
+  it('respostas listam os ids criados; lousa_escrever aceita id ou gera um', async () => {
+    const d = await call('lousa_diagrama', { nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }] })
+    expect(text(d)).toContain('Ids criados: cliente, api.')
+    const e1 = await call('lousa_escrever', { texto: 'HTTP', estilo: 'palavra-chave' })
+    expect(text(e1)).toContain('Ids criados: nota_1.')
+    const e2 = await call('lousa_escrever', { id: 'verbos', texto: 'GET, POST', estilo: 'lista' })
+    expect(text(e2)).toContain('Ids criados: verbos.')
+    const dup = await call('lousa_escrever', { id: 'api', texto: 'x', estilo: 'lista' })
+    expect(dup.isError).toBe(true)
   })
 
   it('erro de regra volta com isError e mensagem para o Claude corrigir', async () => {
@@ -108,7 +119,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       baixadas.length = 0
       const r = await call('lousa_imagem', { id: 'sol', origem: 'https://upload.wikimedia.org/sol.png', legenda: 'Sol' })
       expect(r.isError).toBe(true)
-      expect(text(r)).toMatch(/Já existe um nó com o id 'sol'/)
+      expect(text(r)).toMatch(/O id 'sol' já está em uso/)
       expect(baixadas).toHaveLength(0)
     })
 

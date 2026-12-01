@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_BOARD, MAX_NOTAS, acrescentarDiagrama, escrever, limpar, type BoardState, type No } from './state.ts'
+import { EMPTY_BOARD, MAX_NOTAS, acrescentarDiagrama, escrever, idsCriados, limpar, type BoardState, type No } from './state.ts'
 
 const no = (id: string): No => ({ id, rotulo: id, tipo: 'conceito' })
 const ok = (r: { ok: boolean; value?: BoardState; error?: string }): BoardState => {
@@ -47,14 +47,43 @@ describe('acrescentarDiagrama', () => {
 })
 
 describe('escrever', () => {
-  it('empilha notas com ids sequenciais', () => {
-    const s = ok(escrever(ok(escrever(EMPTY_BOARD, 'HTTP', 'palavra-chave')), 'E = mc²', 'formula'))
-    expect(s.notas.map((n) => [n.id, n.estilo])).toEqual([['n1', 'palavra-chave'], ['n2', 'formula']])
+  it('gera ids nota_N quando não vêm, e usa o id informado', () => {
+    const s1 = ok(escrever(EMPTY_BOARD, { texto: 'HTTP', estilo: 'palavra-chave' }))
+    const s2 = ok(escrever(s1, { id: 'formula_energia', texto: 'E = mc²', estilo: 'formula' }))
+    const s3 = ok(escrever(s2, { texto: 'GET', estilo: 'lista' }))
+    expect(s3.notas.map((n) => [n.id, n.estilo])).toEqual([
+      ['nota_1', 'palavra-chave'],
+      ['formula_energia', 'formula'],
+      ['nota_3', 'lista'],
+    ])
+  })
+
+  it('ids são únicos entre nós e anotações', () => {
+    const s = ok(acrescentarDiagrama(EMPTY_BOARD, [no('api')], []))
+    expect(escrever(s, { id: 'api', texto: 'x', estilo: 'lista' }).ok).toBe(false)
+    const s2 = ok(escrever(EMPTY_BOARD, { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' }))
+    const r = acrescentarDiagrama(s2, [no('http')], [])
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error).toMatch(/já é usado por uma anotação/)
+  })
+
+  it('não gera um id que já está em uso', () => {
+    const s = ok(escrever(EMPTY_BOARD, { id: 'nota_1', texto: 'a', estilo: 'lista' }))
+    expect(ok(escrever(s, { texto: 'b', estilo: 'lista' })).notas[1].id).toBe('nota_2')
   })
 
   it('recusa passar do limite de anotações', () => {
     let s = EMPTY_BOARD
-    for (let i = 0; i < MAX_NOTAS; i++) s = ok(escrever(s, `t${i}`, 'lista'))
-    expect(escrever(s, 'mais uma', 'lista').ok).toBe(false)
+    for (let i = 0; i < MAX_NOTAS; i++) s = ok(escrever(s, { texto: `t${i}`, estilo: 'lista' }))
+    expect(escrever(s, { texto: 'mais uma', estilo: 'lista' }).ok).toBe(false)
+  })
+})
+
+describe('idsCriados', () => {
+  it('lista só o que é novo; numa aula nova lista tudo', () => {
+    const a = ok(acrescentarDiagrama(EMPTY_BOARD, [no('a')], []))
+    const b = ok(escrever(ok(acrescentarDiagrama(a, [no('b')], [])), { texto: 'x', estilo: 'lista' }))
+    expect(idsCriados(a, b)).toEqual(['b', 'nota_1'])
+    expect(idsCriados(b, limpar(b, 'Nova'))).toEqual([])
   })
 })
