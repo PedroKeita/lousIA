@@ -243,6 +243,8 @@ export function registerTools(
     'lousa_destacar',
     {
       description: DESTACAR_DESC,
+      // só realça por alguns segundos na tela: não altera a aula (o cliente pode liberar "sempre")
+      annotations: { readOnlyHint: true },
       inputSchema: {
         id: z.string().trim().min(1).max(32),
         estilo: z.enum(ESTILOS_DESTAQUE).default('circular'),
@@ -413,6 +415,8 @@ export function registerTools(
     'lousa_zoom',
     {
       description: ZOOM_DESC,
+      // só move a câmera: não altera a aula (o cliente pode liberar "sempre")
+      annotations: { readOnlyHint: true },
       inputSchema: {
         alvo: z.string().trim().min(1).max(32).describe('id ou "tudo"'),
       },
