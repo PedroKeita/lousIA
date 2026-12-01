@@ -40,18 +40,38 @@ export class BoardCamera {
     this.enquadrarTudo(animar)
   }
 
-  /** Comando do servidor: "tudo" volta ao enquadramento automático; um id aproxima o elemento. */
-  irPara(alvo: string, shapeIds: TLShapeId[]): boolean {
+  /**
+   * Comando do servidor: "tudo" volta ao enquadramento automático; um id aproxima o elemento.
+   * Com `nivel`, centraliza no alvo com zoom exato (1 = 100%) em vez de enquadrar.
+   */
+  irPara(alvo: string, shapeIds: TLShapeId[], nivel?: number): boolean {
     if (alvo === 'tudo') {
       this.pausadoAte = 0
-      this.enquadrarTudo(true)
+      if (nivel === undefined) {
+        this.enquadrarTudo(true)
+        return true
+      }
+      const areas = this.ultimoBoard ? areasDe(this.ultimoBoard).map((b) => new TLBox(b.x, b.y, b.w, b.h)) : []
+      if (areas.length === 0) return false
+      this.focarEm(TLBox.Common(areas), nivel)
+      this.pausar()
       return true
     }
     const bounds = shapeIds.map((id) => this.editor.getShapePageBounds(id)).filter((b): b is TLBox => !!b)
     if (bounds.length === 0) return false
-    this.editor.zoomToBounds(TLBox.Common(bounds).expandBy(FOCUS_PADDING), { inset: INSET, animation: { duration: MOVE_MS } })
+    if (nivel !== undefined) {
+      this.focarEm(TLBox.Common(bounds), nivel)
+    } else {
+      this.editor.zoomToBounds(TLBox.Common(bounds).expandBy(FOCUS_PADDING), { inset: INSET, animation: { duration: MOVE_MS } })
+    }
     this.pausar()
     return true
+  }
+
+  /** Zoom exato: ajusta o nível e centraliza o retângulo na tela (sem enquadrar nem cortar). */
+  private focarEm(box: TLBox, nivel: number): void {
+    this.editor.setCamera({ ...this.editor.getCamera(), z: nivel })
+    this.editor.centerOnPoint(box.center, { animation: { duration: MOVE_MS } })
   }
 
   enquadrarTudo(animar: boolean): void {

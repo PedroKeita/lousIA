@@ -137,6 +137,10 @@ export const BoardViewSchema = z.object({
 })
 export type BoardView = z.infer<typeof BoardViewSchema>
 
+/** Faixa do zoom exato da câmera (1 = 100%). */
+export const NIVEL_ZOOM_MIN = 0.25
+export const NIVEL_ZOOM_MAX = 4
+
 export const ESTILOS_DESTAQUE = ['circular', 'sublinhar', 'piscar'] as const
 export type EstiloDestaque = (typeof ESTILOS_DESTAQUE)[number]
 
@@ -145,7 +149,8 @@ export type EstiloDestaque = (typeof ESTILOS_DESTAQUE)[number]
  * `alvo` é o id de um elemento ou "tudo".
  */
 export const ComandoSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('camera'), alvo: z.string() }),
+  /** `nivel` = zoom exato (1 = 100%); ausente = só aproxima o alvo. */
+  z.object({ type: z.literal('camera'), alvo: z.string(), nivel: z.number().min(NIVEL_ZOOM_MIN).max(NIVEL_ZOOM_MAX).optional() }),
   z.object({ type: z.literal('destaque'), id: z.string(), estilo: z.enum(ESTILOS_DESTAQUE) }),
   /** Pede à página um PNG da lousa, enviado de volta por POST /api/exportar/<pedido>. */
   z.object({ type: z.literal('exportar_png'), pedido: z.string().regex(/^[a-f0-9]{16}$/) }),

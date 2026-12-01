@@ -99,7 +99,7 @@ export function App() {
         const alvo = c.type === 'camera' ? c.alvo : c.id
         const ok =
           c.type === 'camera'
-            ? camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo))
+            ? camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo), c.nivel)
             : c.type === 'circular'
               ? circularEm(editor, renderer.shapeIdsFor(c.id), c.x, c.y, c.raio)
               : destacar(editor, renderer.shapeIdsFor(c.id), c.estilo)

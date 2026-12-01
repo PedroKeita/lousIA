@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { IDIOMAS } from '../../../shared/board.ts'
-import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
+import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_NOS, NIVEL_ZOOM_MAX, NIVEL_ZOOM_MIN, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { acrescentarVocabulario, corrigir, esconder, revelar, type ResultadoProva } from '../board/state.ts'
 import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
@@ -459,15 +459,17 @@ export function registerTools(
       annotations: { readOnlyHint: true },
       inputSchema: {
         alvo: z.string().trim().min(1).max(32).describe('id ou "tudo"'),
+        nivel: z.number().min(NIVEL_ZOOM_MIN).max(NIVEL_ZOOM_MAX).optional().describe('zoom exato: 1 = 100%, 2 = 200%'),
       },
     },
-    async ({ alvo }) => {
+    async ({ alvo, nivel }) => {
       const ids = todosOsIds(store.getState())
       if (alvo !== 'tudo' && !ids.includes(alvo)) {
         return erro(`O id '${alvo}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}. Use "tudo" para ver a lousa inteira.`)
       }
-      await store.comando({ type: 'camera', alvo })
-      return ok(alvo === 'tudo' ? 'Mostrando a lousa inteira.' : `Aproximando '${alvo}' (o enquadramento automático volta em 15 s).`)
+      await store.comando({ type: 'camera', alvo, ...(nivel !== undefined ? { nivel } : {}) })
+      const quanto = nivel !== undefined ? ` no zoom ${Math.round(nivel * 100)}%` : ''
+      return ok(alvo === 'tudo' ? `Mostrando a lousa inteira${quanto}.` : `Aproximando '${alvo}'${quanto} (o enquadramento automático volta em 15 s).`)
     },
   )
 
