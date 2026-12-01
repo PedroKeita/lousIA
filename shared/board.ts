@@ -125,6 +125,9 @@ export const BoardViewSchema = z.object({
       tamanho: z.enum(TAMANHOS_TEXTO).default('medio'),
       /** Ausente = cor padrão do estilo. */
       cor: z.enum(CORES).optional(),
+      /** Posição fixa escolhida pelo Claude (fora da coluna automática). Ausente = empilhada na coluna. */
+      x: z.number().optional(),
+      y: z.number().optional(),
     }),
   ),
   correcoes: z.array(CorrecaoSchema).default([]),

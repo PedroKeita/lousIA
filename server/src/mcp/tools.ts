@@ -4,13 +4,14 @@ import { IDIOMAS } from '../../../shared/board.ts'
 import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_NOS, NIVEL_ZOOM_MAX, NIVEL_ZOOM_MIN, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { acrescentarVocabulario, corrigir, esconder, revelar, type ResultadoProva } from '../board/state.ts'
-import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
+import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type Posicao, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { buscarImagens, formatarCandidatos } from '../imagens/busca.ts'
 import { BUSCAR_IMAGEM_DESC } from './manual.ts'
 import { resumirLousa } from '../board/resumo.ts'
 import { LUGARES, pontoDe, type Lugar } from '../board/lugares.ts'
+import { resolverPosicao, type Destino } from '../layout/posicao.ts'
 import { CIRCULAR_DESC, LEMBRETE, MODOS, PASSO_DESC, type Modo } from './manual.ts'
 import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
@@ -228,12 +229,28 @@ export function registerTools(
         tamanho: TAMANHO_TEXTO.optional(),
         ajuste: z.enum(['aumentar', 'diminuir']).optional(),
         cor: COR.optional(),
+        lugar: z.enum(Object.keys(LUGARES) as [Lugar, ...Lugar[]]).optional(),
+        ao_lado_de: z.string().trim().min(1).max(32).optional(),
+        abaixo_de: z.string().trim().min(1).max(32).optional(),
+        automatico: z.boolean().optional(),
       },
     },
-    async ({ id, texto, tamanho, ajuste, cor }) => {
+    async ({ id, texto, tamanho, ajuste, cor, lugar, ao_lado_de, abaixo_de, automatico }) => {
+      const destinos = [lugar, ao_lado_de, abaixo_de, automatico || undefined].filter((d) => d !== undefined)
+      if (destinos.length > 1) return erro('Use só um de: lugar, ao_lado_de, abaixo_de, automatico.')
+      let posicao: Posicao | null | undefined
+      if (automatico) posicao = null
+      else if (destinos.length === 1) {
+        // a posição depende do layout atual: espera as operações em andamento antes de ler a view
+        await store.aguardar()
+        const destino: Destino = lugar ? { lugar } : ao_lado_de ? { ao_lado_de } : { abaixo_de: abaixo_de! }
+        const resolvida = resolverPosicao(store.getView(), id, destino)
+        if (!resolvida.ok) return erro(resolvida.error)
+        posicao = resolvida.value
+      }
       let info: ResultadoEditar | null = null
       const result = await store.apply((s) => {
-        const r = editar(s, id, { texto, tamanho, ajuste, cor })
+        const r = editar(s, id, { texto, tamanho, ajuste, cor, ...(posicao !== undefined ? { posicao } : {}) })
         if (!r.ok) return r
         info = r.value
         return { ok: true, value: r.value.state }

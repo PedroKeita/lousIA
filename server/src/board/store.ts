@@ -110,10 +110,16 @@ export class BoardStore {
       titulo: state.titulo,
       nos: state.nos.flatMap((n) => {
         const p = byId.get(n.id)
-        return p ? [{ ...n, x: p.x, y: p.y, w: p.w, h: p.h }] : []
+        if (!p) return []
+        // posição escolhida pelo Claude vence o layout automático (o tamanho continua o do layout)
+        const fixa = state.posicoes[n.id]
+        return [{ ...n, x: fixa?.x ?? p.x, y: fixa?.y ?? p.y, w: p.w, h: p.h }]
       }),
       ligacoes: state.ligacoes.map((l) => ({ ...l, bend: layout.bends[ligKey(l)] ?? 0 })),
-      notas: [...state.notas],
+      notas: state.notas.map((n) => {
+        const fixa = state.posicoes[n.id]
+        return fixa ? { ...n, x: fixa.x, y: fixa.y } : { ...n }
+      }),
       correcoes: [...state.correcoes],
       vocabulario: [...state.vocabulario],
       ocultos: [...state.ocultos],

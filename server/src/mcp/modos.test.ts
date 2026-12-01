@@ -30,7 +30,7 @@ describe('LOUSA_MODOS', () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       ['lousa_apagar', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_buscar_imagem', 'lousa_circular', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_historico', 'lousa_ver', 'lousa_zoom'].sort(),
     )
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2600 * 3.5) // ~2.600 tokens (inclui busca de imagens, lousa_circular, lousa_ver e lousa_historico)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2700 * 3.5) // ~2.700 tokens (inclui busca de imagens, lousa_circular, lousa_ver, lousa_historico e mover)
     expect(client.getInstructions()).not.toMatch(/MODO IDIOMAS|MODO PROVA|OBSIDIAN/)
   })
 

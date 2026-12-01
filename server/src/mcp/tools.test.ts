@@ -63,7 +63,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     )
     for (const t of tools) expect(t.description!.length, t.name).toBeLessThanOrEqual(220)
     // orçamento: a lista inteira (todos os modos) cabe em ~3.300 tokens (inclui busca e círculo) (≈ 3,5 caracteres/token)
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3300 * 3.5)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3450 * 3.5)
     expect(JSON.stringify(tools.find((t) => t.name === 'lousa_diagrama')!.inputSchema)).not.toMatch(/"x"|"y"/)
   })
 

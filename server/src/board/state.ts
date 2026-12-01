@@ -36,13 +36,20 @@ export interface BoardState {
   readonly ocultos: readonly string[]
   /** O que o usuário desenhou à mão (fora do layout automático). */
   readonly marcacoes: readonly Marcacao[]
+  /** Posições que o Claude escolheu (lousa_editar com lugar/ao_lado_de/abaixo_de), em coordenadas da página. Fixas: o layout automático não as move. */
+  readonly posicoes: Readonly<Record<string, Posicao>>
+}
+
+export interface Posicao {
+  readonly x: number
+  readonly y: number
 }
 
 export const MAX_NOTAS = 20
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
-export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], marcacoes: [] }
+export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], marcacoes: [], posicoes: {} }
 
 export function limpar(state: BoardState, titulo: string): BoardState {
   return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
@@ -186,6 +193,7 @@ export function apagar(state: BoardState, ids: readonly string[]): ResultadoApag
       vocabulario: state.vocabulario.filter((v) => !alvo.has(v.id)),
       ocultos: state.ocultos.filter((id) => !alvo.has(id)),
       ligacoes,
+      posicoes: Object.fromEntries(Object.entries(state.posicoes).filter(([id]) => !alvo.has(id))),
     },
     apagados,
     inexistentes,
@@ -199,6 +207,17 @@ export interface Edicao {
   readonly cor?: Cor
   /** Anotação: sobe ou desce um degrau de tamanho (pequeno → medio → grande → titulo). */
   readonly ajuste?: 'aumentar' | 'diminuir'
+  /** Nova posição (já resolvida em coordenadas da página); null = volta ao layout automático. */
+  readonly posicao?: Posicao | null
+}
+
+/** Define ou limpa (null) a posição fixa de um elemento. Função pura. */
+export function posicionar(state: BoardState, id: string, posicao: Posicao | null): BoardState {
+  if (posicao === null) {
+    const { [id]: _removida, ...restantes } = state.posicoes
+    return { ...state, posicoes: restantes }
+  }
+  return { ...state, posicoes: { ...state.posicoes, [id]: { x: posicao.x, y: posicao.y } } }
 }
 
 /** Um degrau acima ou abaixo, sem passar das pontas da escala de tamanhos. */
@@ -219,7 +238,29 @@ const LEGENDA_MAX = 80
 const palavras = (s: string) => s.trim().split(/\s+/).length
 
 /** Edita um elemento existente sem apagar nada. Falha se o id não existir ou o texto não couber. */
+/** Edita um elemento (conteúdo e/ou posição). Falha se o id não existir ou o texto não couber. */
 export function editar(state: BoardState, id: string, ed: Edicao): Result<ResultadoEditar> {
+  if (ed.posicao === undefined) return editarConteudo(state, id, ed)
+  if (!todosOsIds(state).includes(id)) return idInexistente(state, id)
+  const soPosicao = ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined && ed.ajuste === undefined
+  if (soPosicao) return { ok: true, value: { state: posicionar(state, id, ed.posicao), alterado: tipoDoElemento(state, id), avisos: [] } }
+  const r = editarConteudo(state, id, ed)
+  if (!r.ok) return r
+  return { ok: true, value: { ...r.value, state: posicionar(r.value.state, id, ed.posicao) } }
+}
+
+const tipoDoElemento = (state: BoardState, id: string): ResultadoEditar['alterado'] => {
+  const no = state.nos.find((n) => n.id === id)
+  if (no) return no.imagem ? 'imagem' : 'no'
+  return 'nota'
+}
+
+const idInexistente = (state: BoardState, id: string): Result<ResultadoEditar> => ({
+  ok: false,
+  error: `O id '${id}' não está na lousa. Ids existentes: ${todosOsIds(state).join(', ') || '(nenhum)'}.`,
+})
+
+function editarConteudo(state: BoardState, id: string, ed: Edicao): Result<ResultadoEditar> {
   if (ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined && ed.ajuste === undefined) {
     return { ok: false, error: 'Informe ao menos um de: texto, tamanho, cor, ajuste (aumentar/diminuir).' }
   }

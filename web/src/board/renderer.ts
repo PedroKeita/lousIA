@@ -330,6 +330,11 @@ export class BoardRenderer {
       const size = TAMANHO_FONTE[nota.tamanho]
       // "titulo" é um destaque grande: sem marcador de lista
       const texto = nota.tamanho === 'titulo' ? nota.texto : prefix + nota.texto
+      // posição escolhida pelo Claude: fica onde ele mandou e não ocupa lugar na coluna
+      if (nota.x !== undefined && nota.y !== undefined) {
+        this.upsertText(id, nota.x, nota.y, this.exibir(nota.id, texto), { color: nota.cor ?? color, font, size }, area.w)
+        continue
+      }
       this.upsertText(id, area.x, y, this.exibir(nota.id, texto), { color: nota.cor ?? color, font, size }, area.w)
       // altura = maior entre a medida do tldraw (pode estar velha se a fonte não carregou) e a estimativa;
       // soma ao y de DESTINO (a forma pode estar no meio da animação, então maxY ainda seria o antigo)
