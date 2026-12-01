@@ -34,7 +34,11 @@ export function registrarHistorico(server: McpServer, historico: Historico): voi
       }
       if (tudo) return ok(`Apagadas ${await historico.apagarTudo()} aulas arquivadas. Não há como desfazer.`)
       if (!arquivo) return erro('Informe o arquivo (veja com acao "listar") ou tudo: true. Nada foi apagado.')
-      if (!(await historico.apagar(arquivo))) return erro(`Não encontrei '${arquivo}' no histórico. Use acao "listar" para ver os nomes.`)
+      try {
+        if (!(await historico.apagar(arquivo))) return erro(`Não encontrei '${arquivo}' no histórico. Use acao "listar" para ver os nomes.`)
+      } catch (err) {
+        return erro(`Não consegui apagar '${arquivo}' (${err instanceof Error ? err.message : String(err)}). O arquivo continua no histórico.`)
+      }
       return ok(`Aula arquivada '${arquivo}' apagada de vez.`)
     },
   )

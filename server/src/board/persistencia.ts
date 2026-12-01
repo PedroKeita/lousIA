@@ -138,8 +138,10 @@ export class Persistencia {
     try {
       await rm(join(this.pastaHistorico, nome))
       return true
-    } catch {
-      return false
+    } catch (err) {
+      // só "não existe" vira false; arquivo travado (EBUSY/EPERM no Windows) sobe como erro de verdade
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false
+      throw err
     }
   }
 

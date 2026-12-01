@@ -5,8 +5,13 @@ export const MAX_SVG_BYTES = 20 * 1024
 
 const PROIBIDO = /<\s*(script|foreignObject|iframe|embed|object)\b|\son[a-z]+\s*=|javascript:/i
 const HREF_EXTERNO = /(?:xlink:)?href\s*=\s*["'](?!#)/i
-/** url(...) só pode apontar para dentro do próprio SVG (ex.: gradiente url(#g)). */
-const URL_EXTERNA = /url\(\s*["']?(?!#)/i
+/**
+ * url(...) só pode apontar para dentro do próprio SVG (ex.: gradiente url(#g)); @import e
+ * escapes CSS (barra invertida dentro de style) são recusados, pois driblariam essa checagem.
+ * Defesa em profundidade: hoje o SVG é exibido via <img> (que nunca busca nada externo), mas
+ * isso deixaria de valer se alguém o embutisse no HTML.
+ */
+const URL_EXTERNA = /url\(\s*["']?(?!#)|@import|style\s*=\s*["'][^"']*\\/i
 /** Tamanho de referência quando o SVG não declara viewBox nem width/height. */
 const VIEWBOX_PADRAO = '0 0 512 512'
 
@@ -24,7 +29,8 @@ export function sanitizarSvg(svg: string, limite = MAX_SVG_BYTES): Result<string
     USE_PROFILES: { svg: true, svgFilters: true },
     // o perfil SVG do DOMPurify não traz <use>: liberamos (href interno é filtrado abaixo)
     ADD_TAGS: ['use'],
-    FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'embed', 'object'],
+    // <style> fica de fora: @import e escapes CSS escapariam da checagem de url(); o atributo style fica
+    FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'embed', 'object', 'style'],
     ALLOW_UNKNOWN_PROTOCOLS: false,
   })
   // remove qualquer href que não seja âncora interna

@@ -70,8 +70,10 @@ export class BoardCamera {
 
   /** Zoom exato: ajusta o nível e centraliza o retângulo na tela (sem enquadrar nem cortar). */
   private focarEm(box: TLBox, nivel: number): void {
-    this.editor.setCamera({ ...this.editor.getCamera(), z: nivel })
-    this.editor.centerOnPoint(box.center, { animation: { duration: MOVE_MS } })
+    // câmera de destino num passo só: o centro do retângulo fica no meio da tela, já no zoom pedido
+    const tela = this.editor.getViewportScreenBounds()
+    const alvo = { x: tela.w / (2 * nivel) - box.center.x, y: tela.h / (2 * nivel) - box.center.y, z: nivel }
+    this.editor.setCamera(alvo, { animation: { duration: MOVE_MS }, force: true })
   }
 
   enquadrarTudo(animar: boolean): void {
