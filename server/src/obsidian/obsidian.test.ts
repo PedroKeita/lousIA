@@ -106,7 +106,8 @@ describe('Obsidian', () => {
     expect(nota).toMatch(/O que é clorofila\?::Pigmento verde/)
   })
 
-  describe('ferramentas via cliente MCP real', () => {
+  // ferramentas do Obsidian removidas da lista (volta a ser ligado depois): testes pausados junto
+  describe.skip('ferramentas via cliente MCP real', () => {
     let client: Client
     let store: BoardStore
     let exportes: string
@@ -123,12 +124,7 @@ describe('Obsidian', () => {
         })
       }
       const mcp = new McpServer({ name: 't', version: '0' })
-      registerTools(mcp, store, () => 'http://localhost:5175', undefined, undefined, null, {
-        pastaExportes: exportes,
-        cofre: () => abrirCofre(cofre),
-        esperaPngMs: 500,
-        agora: () => DATA,
-      })
+      registerTools(mcp, store, () => 'http://localhost:5175', undefined, undefined, null)
       const [a, b] = InMemoryTransport.createLinkedPair()
       client = new Client({ name: 't', version: '0' })
       await Promise.all([mcp.connect(a), client.connect(b)])
