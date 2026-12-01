@@ -8,7 +8,8 @@ import { instrucoes, lerModos, type Modo } from './manual.ts'
 
 async function conectar(modos: Set<Modo>) {
   const mcp = new McpServer({ name: 't', version: '0' }, { instructions: instrucoes(modos) })
-  registerTools(mcp, new BoardStore(), () => 'x', undefined, undefined, null, { pastaExportes: null, modos })
+  const historico = { listar: async () => [], apagar: async () => false, apagarTudo: async () => 0 }
+  registerTools(mcp, new BoardStore(), () => 'x', undefined, undefined, null, { pastaExportes: null, modos }, historico)
   const [a, b] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 't', version: '0' })
   await Promise.all([mcp.connect(a), client.connect(b)])
@@ -27,9 +28,9 @@ describe('LOUSA_MODOS', () => {
     const client = await conectar(lerModos(undefined).modos)
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_buscar_imagem', 'lousa_circular', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_ver', 'lousa_zoom'].sort(),
+      ['lousa_apagar', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_buscar_imagem', 'lousa_circular', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_historico', 'lousa_ver', 'lousa_zoom'].sort(),
     )
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2400 * 3.5) // ~2.400 tokens (inclui busca de imagens, lousa_circular e lousa_ver)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2600 * 3.5) // ~2.600 tokens (inclui busca de imagens, lousa_circular, lousa_ver e lousa_historico)
     expect(client.getInstructions()).not.toMatch(/MODO IDIOMAS|MODO PROVA|OBSIDIAN/)
   })
 

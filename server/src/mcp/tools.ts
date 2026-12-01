@@ -17,6 +17,7 @@ import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
 import { dataIso, montarNota } from '../obsidian/nota.ts'
 import { pedirPng } from '../obsidian/png.ts'
+import { registrarHistorico, type Historico } from './historico.ts'
 import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, VER_DESC, ZOOM_DESC } from './manual.ts'
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
@@ -60,7 +61,10 @@ export function registerTools(
   obsidian: { pastaExportes: string | null; cofre?: () => Promise<Result<string>>; esperaPngMs?: number; agora?: () => Date; modos?: ReadonlySet<Modo> } = {
     pastaExportes: null,
   },
+  /** Aulas arquivadas (listar e apagar); sem ele, lousa_historico não é registrada. */
+  historico: Historico | null = null,
 ): void {
+  if (historico) registrarHistorico(server, historico)
   const abrir = obsidian.cofre ?? (() => abrirCofre())
   /** Modos desligados (LOUSA_MODOS) não registram as ferramentas deles: menos tokens em toda mensagem. */
   const modos = obsidian.modos ?? new Set(MODOS)

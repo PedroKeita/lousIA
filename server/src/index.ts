@@ -57,7 +57,11 @@ async function main(): Promise<void> {
   // uma fábrica: o stdio (Desktop, direto) e o endpoint /mcp (puente) usam as mesmas ferramentas e o mesmo estado
   const criarMcp = () => {
     const servidor = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instrucoes(modos) })
-    registerTools(servidor, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck, { pastaExportes, modos })
+    registerTools(servidor, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck, { pastaExportes, modos }, {
+      listar: () => persistencia.listarHistorico(),
+      apagar: (nome) => persistencia.apagarHistorico(nome),
+      apagarTudo: () => persistencia.apagarTodoHistorico(),
+    })
     return servidor
   }
   const mcp = criarMcp()

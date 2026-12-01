@@ -65,6 +65,7 @@ export const APAGAR_DESC = 'Apaga elementos pelo id (um nó leva as ligações d
 export const EDITAR_DESC = 'Altera um elemento: texto, tamanho (ou ajuste aumentar/diminuir) e cor de anotação; rótulo/cor de nó; legenda de imagem.'
 export const DESTACAR_DESC = 'Destaca por ~3 s um elemento que você está explicando (circular, sublinhar ou piscar).'
 export const LER_DESC = 'Lê a lousa: elementos com ids e as marcações que o usuário desenhou (o que cada uma cobre/toca/está perto). detalhe "completo" traz tudo.'
+export const HISTORICO_DESC = 'Lista ou apaga de vez aulas já arquivadas (lousa_limpar arquiva a anterior). Apagar não tem volta: só use se o usuário pediu.'
 export const ZOOM_DESC = 'Aproxima a câmera de um elemento (id) ou "tudo"; com nivel (1 = 100%) dá zoom exato. Volta sozinha em ~15 s.'
 export const VER_DESC = 'Captura a tela da lousa como imagem para você conferir o layout (sobreposições, legibilidade). Use com moderação: custa tokens.'
 export const CORRECAO_DESC = 'Modo idiomas: escreve na coluna "Correções" o errado (riscado), o certo e a regra.'

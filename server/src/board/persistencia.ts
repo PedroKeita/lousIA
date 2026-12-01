@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
@@ -114,5 +114,61 @@ export class Persistencia {
     const arquivo = join(this.pasta, 'historico', nome)
     await escreverAtomico(arquivo, JSON.stringify({ versao: VERSAO_ARQUIVO, salvoEm: this.agora().toISOString(), estado: state }, null, 2))
     return arquivo
+  }
+
+  private get pastaHistorico(): string {
+    return join(this.pasta, 'historico')
+  }
+
+  /** Aulas arquivadas, da mais recente para a mais antiga. Arquivo ilegível é ignorado. */
+  async listarHistorico(): Promise<ItemHistorico[]> {
+    let nomes: string[]
+    try {
+      nomes = await readdir(this.pastaHistorico)
+    } catch {
+      return []
+    }
+    const itens = await Promise.all(nomes.filter(nomeValido).map((nome) => lerItemHistorico(join(this.pastaHistorico, nome), nome)))
+    return itens.filter((i): i is ItemHistorico => i !== null).sort((a, b) => b.nome.localeCompare(a.nome))
+  }
+
+  /** Apaga UMA aula arquivada pelo nome exato da listagem. Nome com caminho é recusado. */
+  async apagarHistorico(nome: string): Promise<boolean> {
+    if (!nomeValido(nome)) return false
+    try {
+      await rm(join(this.pastaHistorico, nome))
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Apaga todo o histórico. Devolve quantas aulas foram apagadas. */
+  async apagarTodoHistorico(): Promise<number> {
+    let apagadas = 0
+    for (const item of await this.listarHistorico()) {
+      if (await this.apagarHistorico(item.nome)) apagadas++
+    }
+    return apagadas
+  }
+}
+
+export interface ItemHistorico {
+  nome: string
+  titulo: string | null
+  salvoEm: string
+}
+
+/** Só nomes simples de arquivo .json (sem barras, sem "..") saem da pasta do histórico. */
+const NOME_ARQUIVO = /^[a-z0-9_.-]+\.json$/i
+const nomeValido = (nome: string): boolean => NOME_ARQUIVO.test(nome) && !nome.includes('..')
+
+async function lerItemHistorico(arquivo: string, nome: string): Promise<ItemHistorico | null> {
+  try {
+    const parsed = ArquivoSchema.safeParse(JSON.parse(await readFile(arquivo, 'utf8')))
+    if (!parsed.success) return null
+    return { nome, titulo: parsed.data.estado.titulo, salvoEm: parsed.data.salvoEm }
+  } catch {
+    return null
   }
 }
