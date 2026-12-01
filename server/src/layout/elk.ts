@@ -1,6 +1,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
 import type { Ligacao, No } from '../board/state.ts'
 import { DIAGRAMA_ORIGEM, GAP, NOTAS_W, TITULO } from './regions.ts'
+import { LEGENDA_H } from '../../../shared/board.ts'
 import { chooseBend } from './edgeBends.ts'
 
 export interface PlacedNode {
@@ -38,6 +39,12 @@ const SWITCH_GAIN = 1.15
 /** Largura estimada pelo rótulo (fonte "m" do tldraw). */
 export function nodeWidth(rotulo: string): number {
   return Math.min(MAX_W, Math.max(MIN_W, rotulo.length * CHAR_W + LABEL_PAD))
+}
+
+/** Imagem: tamanho fixo (proporção preservada) + faixa da legenda. Demais nós: pelo rótulo. */
+export function nodeSize(n: No): { width: number; height: number } {
+  if (n.imagem) return { width: Math.max(n.imagem.w, MIN_W), height: n.imagem.h + LEGENDA_H }
+  return { width: nodeWidth(n.rotulo), height: NODE_H }
 }
 
 export const ligKey = (l: { de: string; para: string }) => `${l.de}->${l.para}`
@@ -78,7 +85,7 @@ async function runElk(nos: readonly No[], ligacoes: readonly Ligacao[], directio
   const graph = await elk.layout({
     id: 'root',
     layoutOptions: { ...LAYOUT_OPTIONS, 'elk.direction': direction },
-    children: nos.map((n) => ({ id: n.id, width: nodeWidth(n.rotulo), height: NODE_H })),
+    children: nos.map((n) => ({ id: n.id, ...nodeSize(n) })),
     edges: ligacoes.map((l, i) => ({
       id: `e${i}`,
       sources: [l.de],

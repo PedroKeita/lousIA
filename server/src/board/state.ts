@@ -1,10 +1,13 @@
-import { MAX_NOS, type EstiloNota, type TipoNo } from '../../../shared/board.ts'
+import { MAX_NOS, type EstiloNota, type Imagem, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
 
 /** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
 export interface No {
   readonly id: string
+  /** Para imagens, é a legenda. */
   readonly rotulo: string
-  readonly tipo: TipoNo
+  readonly tipo: TipoNo | TipoNoView
+  /** Presente quando o nó é uma imagem (já validada e no cache). */
+  readonly imagem?: Imagem
 }
 export interface Ligacao {
   readonly de: string
@@ -79,6 +82,23 @@ export function acrescentarDiagrama(state: BoardState, nos: readonly No[], ligac
   })
 
   return { ok: true, value: { ...state, nos: [...state.nos, ...novos], ligacoes: [...state.ligacoes, ...novasLig] } }
+}
+
+/** Acrescenta uma imagem como um nó do diagrama (conta no limite de 12; pode ser ligada por id). */
+export function acrescentarImagem(state: BoardState, id: string, legenda: string, imagem: Imagem): Result<BoardState> {
+  if (state.nos.some((n) => n.id === id)) {
+    return { ok: false, error: `Já existe um nó com o id '${id}'. Escolha outro id para a imagem (ex.: '${id}_img').` }
+  }
+  return acrescentarDiagrama(state, [{ id, rotulo: legenda, tipo: 'imagem', imagem }], [])
+}
+
+/** Erro amigável antes de baixar a imagem (evita download inútil). */
+export function verificarEspacoParaImagem(state: BoardState, id: string): Result<null> {
+  if (state.nos.some((n) => n.id === id)) return { ok: false, error: `Já existe um nó com o id '${id}'. Escolha outro id para a imagem.` }
+  if (state.nos.length >= MAX_NOS) {
+    return { ok: false, error: `O diagrama já tem ${MAX_NOS} nós (limite, imagens contam). Resuma ou chame lousa_limpar e divida a aula.` }
+  }
+  return { ok: true, value: null }
 }
 
 export function escrever(state: BoardState, texto: string, estilo: EstiloNota): Result<BoardState> {

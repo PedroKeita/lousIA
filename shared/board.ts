@@ -10,8 +10,27 @@ export const MAX_NOS = 12
 export const TIPOS_NO = ['ator', 'processo', 'dado', 'conceito', 'externo'] as const
 export const ESTILOS_NOTA = ['palavra-chave', 'lista', 'formula'] as const
 
+export const TAMANHOS_IMAGEM = ['pequena', 'media', 'grande'] as const
+/** No snapshot, um nó pode ser também uma imagem (criado por lousa_imagem / lousa_ilustracao). */
+export const TIPOS_NO_VIEW = [...TIPOS_NO, 'imagem'] as const
+
 export type TipoNo = (typeof TIPOS_NO)[number]
+export type TipoNoView = (typeof TIPOS_NO_VIEW)[number]
 export type EstiloNota = (typeof ESTILOS_NOTA)[number]
+export type TamanhoImagem = (typeof TAMANHOS_IMAGEM)[number]
+
+/** Altura reservada para a legenda embaixo da imagem (dentro da caixa do nó). */
+export const LEGENDA_H = 44
+
+export const ImagemSchema = z.object({
+  /** Sempre servida pelo próprio servidor da lousa. */
+  src: z.string().regex(/^\/imagens\/[a-f0-9]{64}\.(png|jpg|webp|gif|svg)$/),
+  mime: z.string(),
+  /** Tamanho de exibição da imagem (sem a legenda). */
+  w: z.number().positive(),
+  h: z.number().positive(),
+})
+export type Imagem = z.infer<typeof ImagemSchema>
 
 const BoxSchema = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
 export type Box = z.infer<typeof BoxSchema>
@@ -21,7 +40,17 @@ export const BoardViewSchema = z.object({
   aulaId: z.string(),
   titulo: z.string().nullable(),
   nos: z.array(
-    z.object({ id: z.string(), rotulo: z.string(), tipo: z.enum(TIPOS_NO), x: z.number(), y: z.number(), w: z.number(), h: z.number() }),
+    z.object({
+      id: z.string(),
+      /** Para imagens, é a legenda. */
+      rotulo: z.string(),
+      tipo: z.enum(TIPOS_NO_VIEW),
+      x: z.number(),
+      y: z.number(),
+      w: z.number(),
+      h: z.number(),
+      imagem: ImagemSchema.optional(),
+    }),
   ),
   ligacoes: z.array(z.object({ de: z.string(), para: z.string(), rotulo: z.string().optional(), bend: z.number() })),
   notas: z.array(z.object({ id: z.string(), texto: z.string(), estilo: z.enum(ESTILOS_NOTA) })),

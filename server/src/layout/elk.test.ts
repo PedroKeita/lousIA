@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { layoutDiagram } from './elk.ts'
 import { DIAGRAMA_ORIGEM } from './regions.ts'
 import type { Ligacao, No } from '../board/state.ts'
+import { LEGENDA_H } from '../../../shared/board.ts'
 
 const nos = (n: number): No[] => Array.from({ length: n }, (_, i) => ({ id: `n${i}`, rotulo: `Conceito número ${i}`, tipo: 'conceito' }))
 
@@ -44,6 +45,30 @@ describe('layoutDiagram', () => {
   it('mantém a direção anterior quando a outra não é muito melhor', async () => {
     const r = await layoutDiagram(nos(2), [{ de: 'n0', para: 'n1' }], 'DOWN')
     expect(r.direction).toBe('DOWN')
+  })
+
+  it('imagens + nós: sem sobreposição e a imagem recebe o tamanho dela (+ legenda)', async () => {
+    const img = (id: string, w: number, h: number): No => ({
+      id,
+      rotulo: 'legenda',
+      tipo: 'imagem',
+      imagem: { src: `/imagens/${'a'.repeat(64)}.png`, mime: 'image/png', w, h },
+    })
+    const ns: No[] = [...nos(5), img('sol', 380, 380), img('mapa', 260, 130)]
+    const ls: Ligacao[] = [
+      { de: 'sol', para: 'n0' },
+      { de: 'n0', para: 'n1' },
+      { de: 'mapa', para: 'n2' },
+      { de: 'n2', para: 'n3' },
+      { de: 'n3', para: 'n4' },
+    ]
+    const { nodes: placed } = await layoutDiagram(ns, ls)
+    const sol = placed.find((p) => p.id === 'sol')!
+    expect(sol.w).toBe(380)
+    expect(sol.h).toBe(380 + LEGENDA_H)
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) expect(overlaps(placed[i], placed[j]), `${placed[i].id} x ${placed[j].id}`).toBe(false)
+    }
   })
 
   it('sem nós devolve vazio', async () => {

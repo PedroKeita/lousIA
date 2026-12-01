@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { ESTILOS_NOTA, MAX_NOS, TIPOS_NO } from '../../../shared/board.ts'
+import { ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
-import { acrescentarDiagrama, escrever, limpar, type BoardState, type Result } from '../board/state.ts'
+import { acrescentarDiagrama, acrescentarImagem, escrever, limpar, verificarEspacoParaImagem, type BoardState, type Result } from '../board/state.ts'
+import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
+import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 
 /**
  * As descrições abaixo são o "manual do professor" que o Claude lê.
@@ -39,7 +41,27 @@ const ESCREVER_DESC = `Escreve um item na coluna de anotações à direita do di
 - "formula": uma expressão, ex.: "E = m·c²" ou "status 2xx = sucesso".
 Escreva junto com a explicação, não tudo no final.`
 
-export function registerTools(server: McpServer, store: BoardStore, boardUrl: () => string): void {
+const IMAGEM_GUIA = `Use imagem só quando ela ajuda a entender (mapa, foto de um objeto, esquema pronto, gráfico), JUNTO da explicação daquela ideia, nunca solta no final.
+Uma imagem por ideia; não encha a lousa. A imagem vira um nó do diagrama: conta no limite de ${MAX_NOS} nós e pode ser ligada a outros nós com lousa_diagrama usando o id dela (ligacoes de/para o id).`
+
+const IMAGEM_DESC = `Coloca uma IMAGEM na lousa, com legenda, como um nó do diagrama (o layout é automático).
+${IMAGEM_GUIA}
+origem: URL https pública do ARQUIVO de imagem (não da página), de preferência de fontes estáveis como a Wikimedia Commons (https://upload.wikimedia.org/...); ou caminho de arquivo local, se o usuário tiver liberado a pasta.
+Formatos: png, jpg, webp, gif, svg. Limite 5 MB. Se der erro, leia a mensagem e tente outra imagem.`
+
+const ILUSTRACAO_DESC = `Desenha uma ILUSTRAÇÃO simples feita por você em SVG, quando não houver uma imagem boa disponível. Vira um nó do diagrama, igual a lousa_imagem.
+${IMAGEM_GUIA}
+SVG: até 20 KB, com viewBox (ex.: viewBox="0 0 300 200"), só formas, caminhos e <text>. Sem scripts, eventos, imagens externas ou links (são removidos). Prefira traços simples e poucas cores.`
+
+const TAMANHO = z.enum(TAMANHOS_IMAGEM).default('media').describe('"pequena", "media" (padrão) ou "grande".')
+const LEGENDA = z.string().trim().min(1).max(80).describe('Legenda curta mostrada embaixo da imagem.')
+
+export function registerTools(
+  server: McpServer,
+  store: BoardStore,
+  boardUrl: () => string,
+  imagens: Dependencias = dependenciasPadrao(),
+): void {
   const respond = async (op: (s: BoardState) => Result<BoardState>, summary: (s: BoardState) => string) => {
     const result = await store.apply(op)
     if (!result.ok) return { isError: true, content: [{ type: 'text' as const, text: result.error }] }
@@ -102,5 +124,47 @@ export function registerTools(server: McpServer, store: BoardStore, boardUrl: ()
       },
     },
     ({ texto, estilo }) => respond((s) => escrever(s, texto, estilo), (s) => `Anotação ${s.notas.length} escrita (${estilo}).`),
+  )
+
+  /** Fluxo comum: checa espaço (antes de baixar) → carrega → acrescenta o nó-imagem. */
+  const colocarImagem = async (id: string, legenda: string, carregar: () => Promise<Result<ImagemPronta>>) => {
+    const espaco = verificarEspacoParaImagem(store.getState(), id)
+    if (!espaco.ok) return { isError: true, content: [{ type: 'text' as const, text: espaco.error }] }
+    const img = await carregar()
+    if (!img.ok) return { isError: true, content: [{ type: 'text' as const, text: img.error }] }
+    return respond(
+      (s) => acrescentarImagem(s, id, legenda, img.value),
+      (s) => `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nos.length}/${MAX_NOS} nós. Ligue-a com lousa_diagrama usando o id '${id}'.`,
+    )
+  }
+
+  server.registerTool(
+    'lousa_imagem',
+    {
+      title: 'Colocar imagem',
+      description: IMAGEM_DESC,
+      inputSchema: {
+        id: ID,
+        origem: z.string().trim().min(1).max(2000).describe('URL https do arquivo de imagem, ou caminho local liberado.'),
+        legenda: LEGENDA,
+        tamanho: TAMANHO,
+      },
+    },
+    ({ id, origem, legenda, tamanho }) => colocarImagem(id, legenda, () => carregarImagem(origem, tamanho, imagens)),
+  )
+
+  server.registerTool(
+    'lousa_ilustracao',
+    {
+      title: 'Desenhar ilustração (SVG)',
+      description: ILUSTRACAO_DESC,
+      inputSchema: {
+        id: ID,
+        svg: z.string().min(1).max(MAX_SVG_BYTES).describe('Documento SVG completo, começando com <svg ... viewBox="...">.'),
+        legenda: LEGENDA,
+        tamanho: TAMANHO,
+      },
+    },
+    ({ id, svg, legenda, tamanho }) => colocarImagem(id, legenda, () => carregarIlustracao(svg, tamanho, imagens)),
   )
 }

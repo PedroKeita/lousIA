@@ -1,5 +1,5 @@
-import { Box as TLBox, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
-import type { Box, BoardView, EstiloNota, TipoNo } from '../../../shared/board.ts'
+import { AssetRecordType, Box as TLBox, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
+import type { Box, BoardView, EstiloNota, Imagem, TipoNo } from '../../../shared/board.ts'
 
 const MOVE_MS = 300
 /** Margem da câmera: deixa o conteúdo longe da barra superior e da barra de ferramentas inferior do tldraw. */
@@ -32,6 +32,8 @@ const PREFIX = 'lousa_'
 const nodeId = (id: string) => createShapeId(`${PREFIX}no_${id}`)
 const edgeId = (de: string, para: string) => createShapeId(`${PREFIX}lig_${de}__${para}`)
 const noteId = (id: string) => createShapeId(`${PREFIX}nota_${id}`)
+const captionShapeId = (id: string) => createShapeId(`${PREFIX}leg_${id}`)
+const CAPTION_GAP = 6
 const TITLE_ID = createShapeId(`${PREFIX}titulo`)
 const NOTES_HEADER_ID = createShapeId(`${PREFIX}notas_titulo`)
 
@@ -77,6 +79,11 @@ export class BoardRenderer {
     for (const n of board.nos) {
       const id = nodeId(n.id)
       wanted.add(id)
+      if (n.imagem) {
+        moves.push(...this.upsertImageNode(n, n.imagem, wanted))
+        continue
+      }
+      if (n.tipo === 'imagem') continue // imagem sem dados: nada a desenhar
       const existing = this.editor.getShape(id)
       if (!existing) {
         this.editor.createShape({
@@ -91,7 +98,55 @@ export class BoardRenderer {
       }
     }
     this.deleteMissing(`${PREFIX}no_`, wanted)
+    this.deleteMissing(`${PREFIX}leg_`, wanted)
     if (moves.length) this.editor.animateShapes(moves, { animation: { duration: MOVE_MS } })
+  }
+
+  /**
+   * Nó-imagem: asset (id estável pelo hash) + forma `image` centralizada na caixa do nó + legenda embaixo.
+   * A forma da imagem usa o MESMO id de nó, então as setas se ligam a ela normalmente.
+   */
+  private upsertImageNode(n: BoardView['nos'][number], img: Imagem, wanted: Set<TLShapeId>): TLShapePartial[] {
+    const hash = img.src.slice(img.src.lastIndexOf('/') + 1)
+    const assetId = AssetRecordType.createId(hash)
+    if (!this.editor.getAsset(assetId)) {
+      this.editor.createAssets([
+        {
+          id: assetId,
+          typeName: 'asset',
+          type: 'image',
+          props: { name: hash, src: `${location.origin}${img.src}`, w: img.w, h: img.h, mimeType: img.mime, isAnimated: img.mime === 'image/gif' },
+          meta: {},
+        },
+      ])
+    }
+
+    const id = nodeId(n.id)
+    const captionId = captionShapeId(n.id)
+    wanted.add(captionId)
+    const imgPos = { x: n.x + (n.w - img.w) / 2, y: n.y }
+    const capPos = { x: n.x, y: n.y + img.h + CAPTION_GAP }
+    const moves: TLShapePartial[] = []
+
+    const existing = this.editor.getShape(id)
+    if (!existing) {
+      this.editor.createShape({ id, type: 'image', ...imgPos, props: { assetId, w: img.w, h: img.h, altText: n.rotulo } })
+    } else if (existing.x !== imgPos.x || existing.y !== imgPos.y) {
+      moves.push({ id, type: 'image', ...imgPos })
+    }
+
+    const caption = this.editor.getShape(captionId)
+    if (!caption) {
+      this.editor.createShape({
+        id: captionId,
+        type: 'text',
+        ...capPos,
+        props: { richText: toRichText(n.rotulo), size: 's', color: 'black', font: 'draw', textAlign: 'middle', autoSize: false, w: n.w },
+      })
+    } else if (caption.x !== capPos.x || caption.y !== capPos.y) {
+      moves.push({ id: captionId, type: 'text', ...capPos })
+    }
+    return moves
   }
 
   private renderEdges(board: BoardView): void {

@@ -11,14 +11,28 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 type Call = [name: string, args: Record<string, unknown>]
 
+const JSON_SVG = `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8" y="8" width="204" height="124" rx="14" fill="#fff7e6" stroke="#e8590c" stroke-width="4"/>
+  <text x="26" y="52" font-family="monospace" font-size="22" fill="#e8590c">{</text>
+  <text x="44" y="80" font-family="monospace" font-size="18" fill="#333">"nome": "Ana",</text>
+  <text x="44" y="104" font-family="monospace" font-size="18" fill="#333">"idade": 21</text>
+  <text x="26" y="126" font-family="monospace" font-size="22" fill="#e8590c">}</text>
+</svg>`
+
 const AULA: Call[] = [
   ['lousa_limpar', { titulo: 'Como funciona uma API REST' }],
   ['lousa_diagrama', { nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'Servidor da API', tipo: 'processo' }], ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'requisição HTTP' }] }],
   ['lousa_escrever', { texto: 'HTTP', estilo: 'palavra-chave' }],
+  // imagem real (Wikimedia Commons). Sem internet, a ferramenta devolve erro e a demo segue.
+  ['lousa_imagem', { id: 'modelo', origem: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Client-server-model.svg', legenda: 'Modelo cliente-servidor', tamanho: 'pequena' }],
+  ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'modelo', para: 'cliente', rotulo: 'exemplo' }] }],
   ['lousa_diagrama', { nos: [{ id: 'rotas', rotulo: 'Rotas / recursos', tipo: 'conceito' }], ligacoes: [{ de: 'api', para: 'rotas', rotulo: 'roteia' }] }],
   ['lousa_escrever', { texto: 'GET lê · POST cria · PUT atualiza · DELETE apaga', estilo: 'lista' }],
   ['lousa_diagrama', { nos: [{ id: 'banco', rotulo: 'Banco de dados', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'banco', rotulo: 'consulta' }] }],
   ['lousa_diagrama', { nos: [{ id: 'json', rotulo: 'Resposta JSON', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'json', rotulo: 'gera' }, { de: 'json', para: 'cliente', rotulo: 'status + corpo' }] }],
+  // ilustração em SVG feita "pelo Claude" (não precisa de internet)
+  ['lousa_ilustracao', { id: 'json_icone', legenda: 'Corpo em JSON', tamanho: 'pequena', svg: JSON_SVG }],
+  ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'json', para: 'json_icone', rotulo: 'formato' }] }],
   ['lousa_escrever', { texto: '2xx = sucesso, 4xx = erro do cliente', estilo: 'formula' }],
   ['lousa_escrever', { texto: 'Sem estado (stateless)', estilo: 'palavra-chave' }],
 ]

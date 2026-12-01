@@ -9,7 +9,10 @@ export default defineConfig({
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 4000 },
   server: {
     port: 5173,
-    proxy: { '/ws': { target: `ws://127.0.0.1:${LOUSA_PORT}`, ws: true } },
+    proxy: {
+      '/ws': { target: `ws://127.0.0.1:${LOUSA_PORT}`, ws: true },
+      '/imagens': { target: `http://127.0.0.1:${LOUSA_PORT}` },
+    },
   },
   test: { root: '.', include: ['**/*.test.ts'], exclude: ['node_modules/**', 'dist/**'] },
 } as never)

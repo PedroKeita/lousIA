@@ -5,8 +5,22 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { BoardStore } from '../board/store.ts'
 import { registerTools } from './tools.ts'
 import type { BoardView } from '../../../shared/board.ts'
+import { createHash } from 'node:crypto'
+import type { Dependencias } from '../imagens/carregar.ts'
+import { pngHeader } from '../imagens/fixtures.ts'
 
-type ToolResult = { isError?: boolean; content: { type: string; text?: string }[] }
+/** Rede e disco falsos: a ferramenta roda de verdade, mas sem internet e sem gravar no projeto. */
+const baixadas: string[] = []
+const fakeImagens: Dependencias = {
+  baixar: async (url) => {
+    baixadas.push(url)
+    return url.includes('nao-imagem') ? { ok: true, value: new TextEncoder().encode('<html>') } : { ok: true, value: pngHeader(800, 400) }
+  },
+  lerLocal: async () => ({ ok: false, error: 'Arquivos locais estão desativados. Defina LOUSA_PASTAS_IMAGENS.' }),
+  salvar: async (bytes, ext) => `${createHash('sha256').update(bytes).digest('hex')}.${ext}`,
+}
+
+type ToolResult ={ isError?: boolean; content: { type: string; text?: string }[] }
 const text = (r: ToolResult) => r.content.map((c) => c.text ?? '').join(' ')
 
 describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
@@ -19,7 +33,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     views = []
     store.subscribe((v) => views.push(v))
     const server = new McpServer({ name: 'lousia-test', version: '0' })
-    registerTools(server, store, () => 'http://localhost:5175')
+    registerTools(server, store, () => 'http://localhost:5175', fakeImagens)
     const [a, b] = InMemoryTransport.createLinkedPair()
     client = new Client({ name: 't', version: '0' })
     await Promise.all([server.connect(a), client.connect(b)])
@@ -27,9 +41,12 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
   const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args }) as Promise<ToolResult>
 
-  it('lista as 3 ferramentas com descrições de "manual do professor"', async () => {
+  it('lista as 5 ferramentas com descrições de "manual do professor"', async () => {
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name).sort()).toEqual(['lousa_diagrama', 'lousa_escrever', 'lousa_limpar'])
+    expect(tools.map((t) => t.name).sort()).toEqual(['lousa_diagrama', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_limpar'])
+    const imagem = tools.find((t) => t.name === 'lousa_imagem')!
+    expect(imagem.description).toMatch(/Wikimedia/)
+    expect(imagem.description).toMatch(/Uma imagem por ideia/)
     const diagrama = tools.find((t) => t.name === 'lousa_diagrama')!
     expect(diagrama.description).toMatch(/AOS POUCOS/)
     expect(diagrama.description).toMatch(/NUNCA passa coordenadas/)
@@ -64,6 +81,56 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     const r = await call('lousa_diagrama', { nos: [{ id: 'Nó Inválido', rotulo: 'um rótulo grande demais aqui', tipo: 'blob' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toMatch(/snake_case/)
+  })
+
+  describe('imagens', () => {
+    it('lousa_imagem vira um nó com imagem do próprio servidor, e pode ser ligado ao diagrama', async () => {
+      await call('lousa_limpar', { titulo: 'Sistema Solar' })
+      const r = await call('lousa_imagem', { id: 'sol', origem: 'https://upload.wikimedia.org/sol.png', legenda: 'O Sol', tamanho: 'media' })
+      expect(r.isError).toBeFalsy()
+      expect(text(r)).toMatch(/Imagem 'sol' na lousa \(260×130\)/)
+      const lig = await call('lousa_diagrama', { nos: [{ id: 'terra', rotulo: 'Terra', tipo: 'conceito' }], ligacoes: [{ de: 'terra', para: 'sol', rotulo: 'orbita' }] })
+      expect(lig.isError).toBeFalsy()
+      const sol = views.at(-1)!.nos.find((n) => n.id === 'sol')!
+      expect(sol).toMatchObject({ tipo: 'imagem', rotulo: 'O Sol', imagem: { mime: 'image/png', w: 260, h: 130 } })
+      expect(sol.imagem!.src).toMatch(/^\/imagens\/[a-f0-9]{64}\.png$/)
+      expect(views.at(-1)!.ligacoes).toContainEqual(expect.objectContaining({ de: 'terra', para: 'sol' }))
+    })
+
+    it('lousa_ilustracao sanitiza o SVG e entra no diagrama', async () => {
+      const r = await call('lousa_ilustracao', { id: 'orbita', svg: '<svg viewBox="0 0 200 100" onload="x()"><circle cx="100" cy="50" r="40"/></svg>', legenda: 'Órbita' })
+      expect(r.isError).toBeFalsy()
+      expect(views.at(-1)!.nos[0]).toMatchObject({ id: 'orbita', imagem: { mime: 'image/svg+xml', w: 260, h: 130 } })
+    })
+
+    it('id repetido é recusado ANTES de baixar', async () => {
+      await call('lousa_diagrama', { nos: [{ id: 'sol', rotulo: 'Sol', tipo: 'conceito' }] })
+      baixadas.length = 0
+      const r = await call('lousa_imagem', { id: 'sol', origem: 'https://upload.wikimedia.org/sol.png', legenda: 'Sol' })
+      expect(r.isError).toBe(true)
+      expect(text(r)).toMatch(/Já existe um nó com o id 'sol'/)
+      expect(baixadas).toHaveLength(0)
+    })
+
+    it('arquivo que não é imagem volta com isError explicando', async () => {
+      const r = await call('lousa_imagem', { id: 'x', origem: 'https://example.com/nao-imagem.png', legenda: 'X' })
+      expect(r.isError).toBe(true)
+      expect(text(r)).toMatch(/png, jpg, webp, gif ou svg/)
+    })
+
+    it('arquivo local sem pasta liberada explica a variável', async () => {
+      const r = await call('lousa_imagem', { id: 'x', origem: 'C:/fotos/a.png', legenda: 'X' })
+      expect(r.isError).toBe(true)
+      expect(text(r)).toMatch(/LOUSA_PASTAS_IMAGENS/)
+    })
+
+    it('imagens contam no limite de 12 nós', async () => {
+      const nos = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, rotulo: `N${i}`, tipo: 'conceito' }))
+      await call('lousa_diagrama', { nos })
+      const r = await call('lousa_ilustracao', { id: 'extra', svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>', legenda: 'Extra' })
+      expect(r.isError).toBe(true)
+      expect(text(r)).toMatch(/imagens contam/)
+    })
   })
 
   it('limite de 12 nós devolve erro claro', async () => {

@@ -5,6 +5,8 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { PublishMsgSchema, WS_PATH, type BoardView, type PublishMsg, type ServerMsg } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
+import { NOME_CACHE, pastaCache } from '../imagens/cache.ts'
+import { FORMATOS, type Ext } from '../imagens/tipo.ts'
 
 const HOST = '127.0.0.1'
 const RELAY_RETRY_MS = 2000
@@ -44,7 +46,8 @@ export async function startBoardServer(store: BoardStore, port: number, staticDi
 
 function listenPrincipal(store: BoardStore, port: number, staticDir: string | null): Promise<void> {
   const http = createServer((req, res) => {
-    serveStatic(req, res, staticDir).catch((err) => {
+    const handler = (req.url ?? '').startsWith(IMAGENS_PREFIX) ? serveImagem : serveStatic
+    handler(req, res, staticDir).catch((err) => {
       log('erro servindo arquivo', err)
       if (!res.headersSent) res.writeHead(500).end()
     })
@@ -103,6 +106,31 @@ function startRelay(store: BoardStore, port: number): void {
 
   store.subscribe(publish)
   connect()
+}
+
+const IMAGENS_PREFIX = '/imagens/'
+
+/** Serve SÓ arquivos do cache, por nome exato sha256.ext. SVG vai com CSP que bloqueia tudo. */
+async function serveImagem(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const nome = (req.url ?? '').slice(IMAGENS_PREFIX.length).split('?')[0]
+  if (!NOME_CACHE.test(nome)) {
+    res.writeHead(404).end()
+    return
+  }
+  try {
+    const body = await readFile(join(pastaCache(), nome))
+    const ext = extname(nome).slice(1) as Ext
+    res
+      .writeHead(200, {
+        'Content-Type': FORMATOS[ext],
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      })
+      .end(body)
+  } catch {
+    res.writeHead(404).end()
+  }
 }
 
 async function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: string | null): Promise<void> {
