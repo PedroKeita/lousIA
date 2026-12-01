@@ -8,7 +8,7 @@ import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCr
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { resumirLousa } from '../board/resumo.ts'
-import { LEMBRETE, MODOS, type Modo } from './manual.ts'
+import { LEMBRETE, MODOS, PASSO_DESC, type Modo } from './manual.ts'
 import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
@@ -18,15 +18,30 @@ import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, 
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
 
-const ID = z
-  .string()
-  .regex(/^[a-z0-9_]{1,32}$/, 'use snake_case: só letras minúsculas, números e _ (até 32 caracteres)')
-  .describe('snake_case, ex.: "banco_dados"')
+/** Validação no servidor via refine: a regra NÃO vai no schema enviado ao Claude (economiza tokens; o manual já explica). */
+const ID = z.string().refine((v) => /^[a-z0-9_]{1,32}$/.test(v), 'use snake_case: só letras minúsculas, números e _ (até 32 caracteres)')
 
 const palavras = (max: number) => (s: string) => s.trim().split(/\s+/).length <= max
 
 const TAMANHO_TEXTO = z.enum(TAMANHOS_TEXTO)
+const NO = z.object({
+  id: ID,
+  rotulo: z.string().trim().min(1).max(40).refine(palavras(4), 'rótulo com no máximo 4 palavras').describe('até 4 palavras'),
+  tipo: z.enum(TIPOS_NO),
+})
+const LIGACAO = z.object({
+  de: ID,
+  para: ID,
+  rotulo: z.string().trim().max(30).refine(palavras(3), 'rótulo da ligação com no máximo 3 palavras').optional().describe('verbo curto'),
+})
 const COR = z.enum(CORES)
+const NOTA = z.object({
+  id: ID.optional(),
+  texto: z.string().trim().min(1).max(200),
+  estilo: z.enum(ESTILOS_NOTA),
+  tamanho: z.enum(TAMANHOS_TEXTO).optional(),
+  cor: z.enum(CORES).optional(),
+})
 
 const TAMANHO = z.enum(TAMANHOS_IMAGEM).default('media')
 const LEGENDA = z.string().trim().min(1).max(80)
@@ -73,7 +88,6 @@ export function registerTools(
   server.registerTool(
     'lousa_limpar',
     {
-      title: 'Limpar lousa',
       description: LIMPAR_DESC,
       inputSchema: { titulo: z.string().trim().min(1).max(80) },
     },
@@ -91,29 +105,55 @@ export function registerTools(
   )
 
   server.registerTool(
+    'lousa_passo',
+    {
+      description: PASSO_DESC,
+      inputSchema: {
+        nos: z.array(NO).max(MAX_NOS).default([]),
+        ligacoes: z.array(LIGACAO).default([]),
+        notas: z.array(NOTA).max(6).default([]),
+        destacar: z.string().trim().min(1).max(32).optional().describe('id'),
+        zoom: z.string().trim().min(1).max(32).optional().describe('id ou "tudo"'),
+      },
+    },
+    async ({ nos, ligacoes, notas, destacar, zoom }) => {
+      if (nos.length + ligacoes.length + notas.length === 0 && !destacar && !zoom) return erro('Passo vazio: envie nós, ligações, anotações, destacar ou zoom.')
+      let antes: BoardState = store.getState()
+      // tudo numa operação: ou o passo inteiro entra, ou nada muda (e o erro diz qual parte falhou)
+      const result = await store.apply((s) => {
+        antes = s
+        let atual = s
+        if (nos.length || ligacoes.length) {
+          const r = acrescentarDiagrama(atual, nos, ligacoes)
+          if (!r.ok) return { ok: false, error: `nos/ligacoes: ${r.error}` }
+          atual = r.value
+        }
+        for (const [i, nota] of notas.entries()) {
+          const r = escrever(atual, nota)
+          if (!r.ok) return { ok: false, error: `notas[${i}]: ${r.error}` }
+          atual = r.value
+        }
+        const ids = todosOsIds(atual)
+        if (destacar && !ids.includes(destacar)) return { ok: false, error: `destacar: o id '${destacar}' não está na lousa.` }
+        if (zoom && zoom !== 'tudo' && !ids.includes(zoom)) return { ok: false, error: `zoom: o id '${zoom}' não está na lousa.` }
+        return { ok: true, value: atual }
+      })
+      if (!result.ok) return erro(`Nada foi aplicado. ${result.error}`)
+      await store.publicado()
+      if (zoom) await store.comando({ type: 'camera', alvo: zoom })
+      if (destacar) await store.comando({ type: 'destaque', id: destacar, estilo: 'circular' })
+      const criados = idsCriados(antes, result.value)
+      return { content: [{ type: 'text' as const, text: `ok${criados.length ? ` · ids: ${criados.join(', ')}` : ''} · ${result.value.nos.length}/${MAX_NOS} nós` }] }
+    },
+  )
+
+  server.registerTool(
     'lousa_diagrama',
     {
-      title: 'Desenhar parte do diagrama',
       description: DIAGRAMA_DESC,
       inputSchema: {
-        nos: z
-          .array(
-            z.object({
-              id: ID,
-              rotulo: z.string().trim().min(1).max(40).refine(palavras(4), 'rótulo com no máximo 4 palavras').describe('até 4 palavras'),
-              tipo: z.enum(TIPOS_NO),
-            }),
-          )
-          .max(MAX_NOS),
-        ligacoes: z
-          .array(
-            z.object({
-              de: ID,
-              para: ID,
-              rotulo: z.string().trim().max(30).refine(palavras(3), 'rótulo da ligação com no máximo 3 palavras').optional().describe('verbo curto'),
-            }),
-          )
-          .default([]),
+        nos: z.array(NO).max(MAX_NOS),
+        ligacoes: z.array(LIGACAO).default([]),
       },
     },
     ({ nos, ligacoes }) =>
@@ -126,7 +166,6 @@ export function registerTools(
   server.registerTool(
     'lousa_escrever',
     {
-      title: 'Escrever anotação',
       description: ESCREVER_DESC,
       inputSchema: {
         id: ID.optional(),
@@ -149,7 +188,6 @@ export function registerTools(
   server.registerTool(
     'lousa_apagar',
     {
-      title: 'Apagar elementos',
       description: APAGAR_DESC,
       inputSchema: {
         ids: z.array(z.string().trim().min(1).max(32)).min(1).max(20),
@@ -175,7 +213,6 @@ export function registerTools(
   server.registerTool(
     'lousa_editar',
     {
-      title: 'Editar elemento',
       description: EDITAR_DESC,
       inputSchema: {
         id: z.string().trim().min(1).max(32),
@@ -204,7 +241,6 @@ export function registerTools(
   server.registerTool(
     'lousa_destacar',
     {
-      title: 'Destacar elemento',
       description: DESTACAR_DESC,
       inputSchema: {
         id: z.string().trim().min(1).max(32),
@@ -221,7 +257,7 @@ export function registerTools(
 
   server.registerTool(
     'lousa_ler',
-    { title: 'Ler a lousa', description: LER_DESC, inputSchema: {}, annotations: { readOnlyHint: true } },
+    { description: LER_DESC, inputSchema: {}, annotations: { readOnlyHint: true } },
     async () => {
       await store.aguardar() // lê depois das operações já enfileiradas
       return { content: [{ type: 'text' as const, text: resumirLousa(store.getState()) }] }
@@ -234,7 +270,6 @@ export function registerTools(
   registrar('idiomas')(
     'lousa_correcao',
     {
-      title: 'Corrigir frase (modo idiomas)',
       description: CORRECAO_DESC,
       inputSchema: {
         errado: z.string().trim().min(1).max(300),
@@ -254,7 +289,6 @@ export function registerTools(
   registrar('idiomas')(
     'lousa_vocabulario',
     {
-      title: 'Cartão de vocabulário (modo idiomas)',
       description: VOCABULARIO_DESC,
       inputSchema: {
         palavra: z.string().trim().min(1).max(80),
@@ -274,7 +308,6 @@ export function registerTools(
   registrar('flashcards')(
     'lousa_flashcards',
     {
-      title: 'Gerar flashcards da aula',
       description: FLASHCARDS_DESC,
       inputSchema: {
         extras: z
@@ -320,14 +353,13 @@ export function registerTools(
 
   registrar('prova')(
     'lousa_prova',
-    { title: 'Modo prova: esconder partes', description: PROVA_DESC, inputSchema: { ids: IDS } },
+    { description: PROVA_DESC, inputSchema: { ids: IDS } },
     ({ ids }) => prova((s) => esconder(s, ids), 'esconder'),
   )
 
   registrar('prova')(
     'lousa_revelar',
     {
-      title: 'Modo prova: revelar',
       description: REVELAR_DESC,
       inputSchema: { ids: z.union([z.literal('tudo'), IDS]) },
     },
@@ -337,7 +369,6 @@ export function registerTools(
   registrar('obsidian')(
     'obsidian_buscar',
     {
-      title: 'Buscar nas notas do Obsidian',
       description: OBSIDIAN_BUSCAR_DESC,
       inputSchema: { consulta: z.string().trim().min(2).max(200) },
       annotations: { readOnlyHint: true },
@@ -357,7 +388,6 @@ export function registerTools(
   registrar('obsidian')(
     'obsidian_salvar_aula',
     {
-      title: 'Salvar a aula no Obsidian',
       description: OBSIDIAN_SALVAR_DESC,
       inputSchema: { resumo: z.string().trim().max(4000).optional().describe('3–8 linhas em Markdown') },
     },
@@ -381,7 +411,6 @@ export function registerTools(
   server.registerTool(
     'lousa_zoom',
     {
-      title: 'Aproximar a lousa',
       description: ZOOM_DESC,
       inputSchema: {
         alvo: z.string().trim().min(1).max(32).describe('id ou "tudo"'),
@@ -412,7 +441,6 @@ export function registerTools(
   server.registerTool(
     'lousa_imagem',
     {
-      title: 'Colocar imagem',
       description: IMAGEM_DESC,
       inputSchema: {
         id: ID,
@@ -427,7 +455,6 @@ export function registerTools(
   server.registerTool(
     'lousa_ilustracao',
     {
-      title: 'Desenhar ilustração (SVG)',
       description: ILUSTRACAO_DESC,
       inputSchema: {
         id: ID,
