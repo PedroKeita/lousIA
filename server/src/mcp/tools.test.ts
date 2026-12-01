@@ -66,7 +66,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(last.titulo).toBe('API REST')
     expect(last.nos).toHaveLength(3)
     expect(last.nos.every((n) => Number.isFinite(n.x) && n.w > 0)).toBe(true)
-    expect(last.notas).toEqual([{ id: 'nota_1', texto: 'HTTP', estilo: 'palavra-chave' }])
+    expect(last.notas).toEqual([{ id: 'nota_1', texto: 'HTTP', estilo: 'palavra-chave', tamanho: 'medio' }])
     expect(views).toHaveLength(4)
   })
 
@@ -79,6 +79,30 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(text(e2)).toContain('Ids criados: verbos.')
     const dup = await call('lousa_escrever', { id: 'api', texto: 'x', estilo: 'lista' })
     expect(dup.isError).toBe(true)
+  })
+
+  describe('lousa_escrever: tamanho e cor', () => {
+    it('guarda tamanho e cor; padrão é "medio" sem cor', async () => {
+      await call('lousa_escrever', { id: 'a', texto: 'Normal', estilo: 'lista' })
+      await call('lousa_escrever', { id: 'b', texto: 'Atenção!', estilo: 'palavra-chave', tamanho: 'grande', cor: 'red' })
+      expect(views.at(-1)!.notas).toEqual([
+        { id: 'a', texto: 'Normal', estilo: 'lista', tamanho: 'medio' },
+        { id: 'b', texto: 'Atenção!', estilo: 'palavra-chave', tamanho: 'grande', cor: 'red' },
+      ])
+    })
+
+    it('recusa cor fora da paleta (nada de hex) e tamanho inválido', async () => {
+      expect((await call('lousa_escrever', { texto: 'x', estilo: 'lista', cor: '#ff0000' })).isError).toBe(true)
+      expect((await call('lousa_escrever', { texto: 'x', estilo: 'lista', tamanho: 'enorme' })).isError).toBe(true)
+    })
+
+    it('segundo "titulo" na mesma aula gera aviso (sem recusar)', async () => {
+      const r1 = await call('lousa_escrever', { texto: 'Resumo', estilo: 'palavra-chave', tamanho: 'titulo' })
+      expect(text(r1)).not.toMatch(/Aviso/)
+      const r2 = await call('lousa_escrever', { texto: 'Outro', estilo: 'palavra-chave', tamanho: 'titulo' })
+      expect(r2.isError).toBeFalsy()
+      expect(text(r2)).toMatch(/Aviso: já existe um texto "titulo"/)
+    })
   })
 
   describe('lousa_zoom', () => {

@@ -11,6 +11,9 @@ export const TIPOS_NO = ['ator', 'processo', 'dado', 'conceito', 'externo'] as c
 export const ESTILOS_NOTA = ['palavra-chave', 'lista', 'formula'] as const
 
 export const TAMANHOS_IMAGEM = ['pequena', 'media', 'grande'] as const
+export const TAMANHOS_TEXTO = ['pequeno', 'medio', 'grande', 'titulo'] as const
+/** Paleta fechada: os nomes de cor do tldraw (nada de hex). */
+export const CORES = ['black', 'grey', 'light-violet', 'violet', 'blue', 'light-blue', 'yellow', 'orange', 'green', 'light-green', 'light-red', 'red', 'white'] as const
 /** No snapshot, um nó pode ser também uma imagem (criado por lousa_imagem / lousa_ilustracao). */
 export const TIPOS_NO_VIEW = [...TIPOS_NO, 'imagem'] as const
 
@@ -18,6 +21,8 @@ export type TipoNo = (typeof TIPOS_NO)[number]
 export type TipoNoView = (typeof TIPOS_NO_VIEW)[number]
 export type EstiloNota = (typeof ESTILOS_NOTA)[number]
 export type TamanhoImagem = (typeof TAMANHOS_IMAGEM)[number]
+export type TamanhoTexto = (typeof TAMANHOS_TEXTO)[number]
+export type Cor = (typeof CORES)[number]
 
 /** Altura reservada para a legenda embaixo da imagem (dentro da caixa do nó). */
 export const LEGENDA_H = 44
@@ -53,7 +58,16 @@ export const BoardViewSchema = z.object({
     }),
   ),
   ligacoes: z.array(z.object({ de: z.string(), para: z.string(), rotulo: z.string().optional(), bend: z.number() })),
-  notas: z.array(z.object({ id: z.string(), texto: z.string(), estilo: z.enum(ESTILOS_NOTA) })),
+  notas: z.array(
+    z.object({
+      id: z.string(),
+      texto: z.string(),
+      estilo: z.enum(ESTILOS_NOTA),
+      tamanho: z.enum(TAMANHOS_TEXTO).default('medio'),
+      /** Ausente = cor padrão do estilo. */
+      cor: z.enum(CORES).optional(),
+    }),
+  ),
   areas: z.object({ titulo: BoxSchema, diagrama: BoxSchema, notas: BoxSchema }),
 })
 export type BoardView = z.infer<typeof BoardViewSchema>

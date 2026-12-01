@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TIPOS_NO } from '../../../shared/board.ts'
+import { CORES, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { acrescentarDiagrama, acrescentarImagem, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
@@ -55,6 +55,9 @@ SVG: até 20 KB, com viewBox (ex.: viewBox="0 0 300 200"), só formas, caminhos 
 
 const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`
+
+const TAMANHO_TEXTO = z.enum(TAMANHOS_TEXTO).describe('"pequeno", "medio" (padrão), "grande" ou "titulo" (só uma vez por aula).')
+const COR = z.enum(CORES).describe('Cor do texto (paleta da lousa). Omita para a cor padrão do estilo. Use cor para dar sentido (ex.: red = atenção), não para enfeitar.')
 
 const TAMANHO = z.enum(TAMANHOS_IMAGEM).default('media').describe('"pequena", "media" (padrão) ou "grande".')
 const LEGENDA = z.string().trim().min(1).max(80).describe('Legenda curta mostrada embaixo da imagem.')
@@ -135,9 +138,18 @@ export function registerTools(
         id: ID.optional().describe('Id opcional (snake_case) para editar/apagar/destacar depois. Se omitir, é gerado (nota_1, nota_2…).'),
         texto: z.string().trim().min(1).max(200).describe('O que escrever.'),
         estilo: z.enum(ESTILOS_NOTA),
+        tamanho: TAMANHO_TEXTO.optional(),
+        cor: COR.optional(),
       },
     },
-    ({ id, texto, estilo }) => respond((s) => escrever(s, { id, texto, estilo }), (s) => `Anotação escrita (${estilo}); ${s.notas.length} na coluna.`),
+    ({ id, texto, estilo, tamanho, cor }) => {
+      const jaTemTitulo = tamanho === 'titulo' && store.getState().notas.some((n) => n.tamanho === 'titulo')
+      const aviso = jaTemTitulo ? ' Aviso: já existe um texto "titulo" nesta aula; use "titulo" só uma vez.' : ''
+      return respond(
+        (s) => escrever(s, { id, texto, estilo, tamanho, cor }),
+        (s) => `Anotação escrita (${estilo}${tamanho ? `, ${tamanho}` : ''}${cor ? `, ${cor}` : ''}); ${s.notas.length} na coluna.${aviso}`,
+      )
+    },
   )
 
   server.registerTool(

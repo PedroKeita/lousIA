@@ -1,4 +1,4 @@
-import { MAX_NOS, type EstiloNota, type Imagem, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
+import { MAX_NOS, type Cor, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
 
 /** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
 export interface No {
@@ -18,6 +18,8 @@ export interface Nota {
   readonly id: string
   readonly texto: string
   readonly estilo: EstiloNota
+  readonly tamanho: TamanhoTexto
+  readonly cor?: Cor
 }
 export interface BoardState {
   readonly aulaId: string
@@ -122,6 +124,8 @@ export interface NovaNota {
   readonly id?: string
   readonly texto: string
   readonly estilo: EstiloNota
+  readonly tamanho?: TamanhoTexto
+  readonly cor?: Cor
 }
 
 /** Próximo id livre no formato nota_N. */
@@ -139,6 +143,12 @@ export function escrever(state: BoardState, nova: NovaNota): Result<BoardState> 
   if (nova.id && todosOsIds(state).includes(nova.id)) {
     return { ok: false, error: `O id '${nova.id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
   }
-  const nota: Nota = { id: nova.id ?? gerarIdNota(state), texto: nova.texto, estilo: nova.estilo }
+  const nota: Nota = {
+    id: nova.id ?? gerarIdNota(state),
+    texto: nova.texto,
+    estilo: nova.estilo,
+    tamanho: nova.tamanho ?? 'medio',
+    ...(nova.cor ? { cor: nova.cor } : {}),
+  }
   return { ok: true, value: { ...state, notas: [...state.notas, nota] } }
 }

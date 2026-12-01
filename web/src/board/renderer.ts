@@ -1,12 +1,12 @@
 import { AssetRecordType, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
-import type { BoardView, EstiloNota, Imagem, TipoNo } from '../../../shared/board.ts'
+import type { BoardView, Cor, EstiloNota, Imagem, TamanhoTexto, TipoNo } from '../../../shared/board.ts'
 
 const MOVE_MS = 300
 const NOTE_GAP = 14
 const NOTES_HEADER_H = 56
 
 type Geo = 'rectangle' | 'ellipse' | 'oval'
-type Color = 'blue' | 'green' | 'orange' | 'violet' | 'grey' | 'black'
+type Color = Cor
 type Dash = 'draw' | 'solid' | 'dashed'
 type Size = 's' | 'm' | 'l' | 'xl'
 type Font = 'draw' | 'mono' | 'sans'
@@ -19,11 +19,13 @@ const TIPO_STYLE: Record<TipoNo, { geo: Geo; color: Color; dash: Dash }> = {
   externo: { geo: 'rectangle', color: 'grey', dash: 'dashed' },
 }
 
-const NOTA_STYLE: Record<EstiloNota, { prefix: string; color: Color; font: Font; size: Size }> = {
-  'palavra-chave': { prefix: '• ', color: 'violet', font: 'draw', size: 'm' },
-  lista: { prefix: '– ', color: 'black', font: 'draw', size: 'm' },
-  formula: { prefix: '', color: 'blue', font: 'mono', size: 'm' },
+const NOTA_STYLE: Record<EstiloNota, { prefix: string; color: Color; font: Font }> = {
+  'palavra-chave': { prefix: '• ', color: 'violet', font: 'draw' },
+  lista: { prefix: '– ', color: 'black', font: 'draw' },
+  formula: { prefix: '', color: 'blue', font: 'mono' },
 }
+
+const TAMANHO_FONTE: Record<TamanhoTexto, Size> = { pequeno: 's', medio: 'm', grande: 'l', titulo: 'xl' }
 
 const PREFIX = 'lousa_'
 const nodeId = (id: string) => createShapeId(`${PREFIX}no_${id}`)
@@ -40,6 +42,8 @@ const NOTES_HEADER_ID = createShapeId(`${PREFIX}notas_titulo`)
  */
 export class BoardRenderer {
   private aulaId: string | null = null
+  /** Último texto/estilo aplicado por forma (para só atualizar o que mudou). */
+  private readonly textos = new Map<TLShapeId, { text: string; color: Color; size: Size; font: Font }>()
 
   constructor(private readonly editor: Editor) {}
 
@@ -64,6 +68,7 @@ export class BoardRenderer {
   private clearAll(): void {
     const ids = [...this.editor.getCurrentPageShapeIds()]
     if (ids.length) this.editor.deleteShapes(ids)
+    this.textos.clear()
   }
 
   private renderTitle(board: BoardView): void {
@@ -201,20 +206,32 @@ export class BoardRenderer {
     for (const nota of board.notas) {
       const id = noteId(nota.id)
       wanted.add(id)
-      const { prefix, color, font, size } = NOTA_STYLE[nota.estilo]
-      this.upsertText(id, area.x, y, prefix + nota.texto, { color, font, size }, area.w)
+      const { prefix, color, font } = NOTA_STYLE[nota.estilo]
+      const size = TAMANHO_FONTE[nota.tamanho]
+      // "titulo" é um destaque grande: sem marcador de lista
+      const texto = nota.tamanho === 'titulo' ? nota.texto : prefix + nota.texto
+      this.upsertText(id, area.x, y, texto, { color: nota.cor ?? color, font, size }, area.w)
       y = (this.editor.getShapePageBounds(id)?.maxY ?? y + 40) + NOTE_GAP
     }
     this.deleteMissing(`${PREFIX}nota`, wanted)
   }
 
+  /** Cria, ou atualiza texto/estilo e anima a posição de um texto existente. */
   private upsertText(id: TLShapeId, x: number, y: number, text: string, style: { color: Color; font: Font; size: Size }, w: number): void {
+    // props explícitas: o tldraw valida o schema e rejeita qualquer campo extra
+    const { color, font, size } = style
     const existing = this.editor.getShape(id)
     if (!existing) {
-      // props explícitas: o tldraw valida o schema e rejeita qualquer campo extra
-      const { color, font, size } = style
       this.editor.createShape({ id, type: 'text', x, y, props: { richText: toRichText(text), color, font, size, autoSize: false, w } })
-    } else if (existing.x !== x || existing.y !== y) {
+      this.textos.set(id, { text, color, size, font })
+      return
+    }
+    const atual = this.textos.get(id)
+    if (!atual || atual.text !== text || atual.color !== color || atual.size !== size || atual.font !== font) {
+      this.editor.updateShape({ id, type: 'text', props: { richText: toRichText(text), color, font, size } })
+      this.textos.set(id, { text, color, size, font })
+    }
+    if (existing.x !== x || existing.y !== y) {
       this.editor.animateShape({ id, type: 'text', x, y }, { animation: { duration: MOVE_MS } })
     }
   }
