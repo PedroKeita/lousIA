@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { baixarImagem, enderecoPublico, validarUrl, type Resolver } from './rede.ts'
+import { baixarImagem, enderecoPublico, miniaturaWikimedia, validarUrl, type Resolver } from './rede.ts'
 import { pngHeader } from './fixtures.ts'
 
 const resolveTo =
@@ -99,5 +99,56 @@ describe('baixarImagem', () => {
     const r = await baixarImagem(`${base}/nada.png`, opts)
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toMatch(/404/)
+  })
+})
+
+describe('fallback de miniatura da Wikimedia', () => {
+  it('reconhece miniaturas e ordena as larguras padrão pela proximidade', () => {
+    const t = miniaturaWikimedia('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sol.png/400px-Sol.png')
+    expect(t?.largura).toBe(400)
+    expect(t?.alternativas).toEqual([330, 500, 250, 960, 1280])
+    expect(t?.comLargura(330)).toBe('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sol.png/330px-Sol.png')
+    expect(miniaturaWikimedia('https://upload.wikimedia.org/wikipedia/commons/a/ab/Sol.png')).toBeNull()
+    expect(miniaturaWikimedia('https://example.com/thumb/a/400px-Sol.png')).toBeNull()
+  })
+
+  describe('download', () => {
+    let server: Server
+    let porta: number
+    const pedidos: string[] = []
+    beforeAll(async () => {
+      server = createServer((req, res) => {
+        pedidos.push(req.url ?? '')
+        if (req.url?.endsWith('/330px-Sol.png')) return res.end(Buffer.from(pngHeader(330, 330)))
+        if (req.url?.includes('/thumb/')) return res.writeHead(400).end('bad width')
+        res.writeHead(404).end()
+      })
+      await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+      porta = (server.address() as AddressInfo).port
+    })
+    afterAll(() => new Promise<void>((r) => server.close(() => r())))
+    const opts = { resolver: resolveTo('127.0.0.1'), ipPermitido: () => true }
+
+    it('400 na largura pedida → tenta a largura padrão mais próxima', async () => {
+      pedidos.length = 0
+      const r = await baixarImagem(`http://upload.wikimedia.org:${porta}/wikipedia/commons/thumb/a/ab/Sol.png/400px-Sol.png`, opts)
+      expect(r.ok).toBe(true)
+      expect(pedidos).toEqual(['/wikipedia/commons/thumb/a/ab/Sol.png/400px-Sol.png', '/wikipedia/commons/thumb/a/ab/Sol.png/330px-Sol.png'])
+    })
+
+    it('se nenhuma largura serve, erro explica o que foi tentado (máx. 3 tentativas)', async () => {
+      pedidos.length = 0
+      const r = await baixarImagem(`http://upload.wikimedia.org:${porta}/wikipedia/commons/thumb/a/ab/Lua.png/1000px-Lua.png`, opts)
+      expect(r.ok).toBe(false)
+      if (!r.ok) expect(r.error).toMatch(/larguras padrão da Wikimedia \(960, 1280, 500 px\)/)
+      expect(pedidos).toHaveLength(4)
+    })
+
+    it('fora da Wikimedia, 400 é só erro (sem tentativas extras)', async () => {
+      pedidos.length = 0
+      const r = await baixarImagem(`http://img.test:${porta}/x/thumb/400px-A.png`, opts)
+      expect(r.ok).toBe(false)
+      expect(pedidos).toHaveLength(1)
+    })
   })
 })

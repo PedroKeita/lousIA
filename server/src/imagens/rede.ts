@@ -54,6 +54,54 @@ const privada = () => 'Endereços locais/privados (localhost, 10.x, 192.168.x, :
  */
 export async function baixarImagem(raw: string, opts: OpcoesFetch = {}): Promise<Result<Uint8Array>> {
   const deadline = Date.now() + (opts.timeoutMs ?? TIMEOUT_MS)
+  const primeira = await baixarAte(raw, opts, deadline)
+  if (primeira.ok || primeira.status !== 400) return primeira
+
+  // Wikimedia recusa (400) larguras de miniatura fora do padrão: tenta as larguras padrão mais próximas
+  const thumb = miniaturaWikimedia(raw)
+  if (!thumb) return primeira
+  for (const largura of thumb.alternativas.slice(0, MAX_TENTATIVAS_WIKIMEDIA)) {
+    if (Date.now() >= deadline) break
+    const r = await baixarAte(thumb.comLargura(largura), opts, deadline)
+    if (r.ok || r.status !== 400) return r
+  }
+  return { ok: false, error: `${primeira.error} Tentei também as larguras padrão da Wikimedia (${thumb.alternativas.slice(0, MAX_TENTATIVAS_WIKIMEDIA).join(', ')} px), sem sucesso.` }
+}
+
+/** Larguras de miniatura que a Wikimedia sempre gera. */
+export const LARGURAS_WIKIMEDIA = [250, 330, 500, 960, 1280] as const
+const MAX_TENTATIVAS_WIKIMEDIA = 3
+
+/**
+ * Reconhece uma miniatura da Wikimedia: https://upload.wikimedia.org/.../thumb/.../<N>px-<arquivo>
+ * Devolve as larguras padrão ordenadas da mais próxima para a mais distante de N.
+ */
+export function miniaturaWikimedia(raw: string): { largura: number; alternativas: number[]; comLargura: (w: number) => string } | null {
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return null
+  }
+  if (!/(^|\.)wikimedia\.org$/.test(url.hostname) || !url.pathname.includes('/thumb/')) return null
+  const m = /\/(\d+)px-([^/]+)$/.exec(url.pathname)
+  if (!m) return null
+  const largura = Number(m[1])
+  const alternativas = LARGURAS_WIKIMEDIA.filter((w) => w !== largura).sort((a, b) => Math.abs(a - largura) - Math.abs(b - largura))
+  return {
+    largura,
+    alternativas,
+    comLargura: (w) => {
+      const nova = new URL(url)
+      nova.pathname = url.pathname.replace(/\/\d+px-([^/]+)$/, `/${w}px-$1`)
+      return nova.toString()
+    },
+  }
+}
+
+type Download = { ok: true; value: Uint8Array } | { ok: false; error: string; status?: number }
+
+async function baixarAte(raw: string, opts: OpcoesFetch, deadline: number): Promise<Download> {
   let atual = raw
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     const url = validarUrl(atual)
@@ -70,8 +118,9 @@ export async function baixarImagem(raw: string, opts: OpcoesFetch = {}): Promise
 }
 
 type Resposta = { redirect: string } | { body: Uint8Array }
+type Resultado<T> = { ok: true; value: T } | { ok: false; error: string; status?: number }
 
-function requisitar(url: URL, opts: OpcoesFetch, deadline: number): Promise<Result<Resposta>> {
+function requisitar(url: URL, opts: OpcoesFetch, deadline: number): Promise<Resultado<Resposta>> {
   const resolver = opts.resolver ?? resolverPadrao
   const maxBytes = opts.maxBytes ?? MAX_BYTES
   const permitido = opts.ipPermitido ?? enderecoPublico
@@ -101,7 +150,7 @@ function requisitar(url: URL, opts: OpcoesFetch, deadline: number): Promise<Resu
       }
       if (status !== 200) {
         res.resume()
-        return resolve({ ok: false, error: `O servidor respondeu ${status}. Confira se o link é direto para a imagem.` })
+        return resolve({ ok: false, status, error: `O servidor respondeu ${status}. Confira se o link é direto para a imagem.` })
       }
       const declarado = Number(res.headers['content-length'] ?? 0)
       if (declarado > maxBytes) {
