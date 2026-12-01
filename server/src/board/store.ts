@@ -48,6 +48,11 @@ export class BoardStore {
     for (const l of this.comandoListeners) l(c)
   }
 
+  /** Troca o estado inteiro (carregado do disco, ou publicado por um relay). Recalcula o layout e publica. */
+  replace(state: BoardState): Promise<Result<BoardState>> {
+    return this.apply(() => ({ ok: true, value: state }))
+  }
+
   /** Aplica uma operação pura; se der certo, recalcula o layout e publica. */
   apply(op: (s: BoardState) => Result<BoardState>): Promise<Result<BoardState>> {
     const run = async (): Promise<Result<BoardState>> => {

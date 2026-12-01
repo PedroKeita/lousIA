@@ -8,6 +8,7 @@ import { BoardStore } from './board/store.ts'
 import { startBoardServer } from './http/server.ts'
 import { registerTools } from './mcp/tools.ts'
 import { log, protectStdout } from './log.ts'
+import { Persistencia } from './board/persistencia.ts'
 
 protectStdout()
 
@@ -28,10 +29,16 @@ function findStaticDir(): string | null {
 
 async function main(): Promise<void> {
   const store = new BoardStore()
+  const persistencia = new Persistencia()
+  const salvo = await persistencia.carregar()
+  if (salvo) {
+    await store.replace(salvo)
+    log(`lousa restaurada de ${persistencia.arquivo}`)
+  }
   const mcp = new McpServer({ name: 'lousia', version: '0.1.0' })
 
   let boardUrl = `http://localhost:${port}`
-  registerTools(mcp, store, () => boardUrl)
+  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s))
 
   // MCP primeiro: o Claude não pode esperar pela lousa para listar as ferramentas.
   await mcp.connect(new StdioServerTransport())
@@ -42,13 +49,15 @@ async function main(): Promise<void> {
   if (process.env.LOUSA_KEEPALIVE !== '1') {
     process.stdin.on('close', () => {
       log('cliente MCP desconectou; encerrando')
-      process.exit(0)
+      void persistencia.flush().finally(() => process.exit(0))
     })
   }
 
   try {
     const mode = await startBoardServer(store, port, findStaticDir())
     boardUrl = mode.url
+    // só o principal grava o arquivo: o relay publica o estado e o principal o adota
+    if (mode.mode === 'principal') store.subscribe(() => persistencia.salvar(store.getState()))
   } catch (err) {
     log('não foi possível subir a lousa (as ferramentas seguem funcionando)', err)
   }

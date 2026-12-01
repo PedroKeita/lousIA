@@ -77,6 +77,8 @@ export function registerTools(
   store: BoardStore,
   boardUrl: () => string,
   imagens: Dependencias = dependenciasPadrao(),
+  /** Arquiva a aula antes de lousa_limpar (Persistencia.arquivar). */
+  arquivar: (s: BoardState) => Promise<string | null> = async () => null,
 ): void {
   const erro = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] })
   const ok = (text: string) => ({ content: [{ type: 'text' as const, text: `${text} Lousa: ${boardUrl()}` }] })
@@ -101,7 +103,16 @@ export function registerTools(
       description: LIMPAR_DESC,
       inputSchema: { titulo: z.string().trim().min(1).max(80).describe('Título curto da aula, ex.: "Como funciona uma API REST".') },
     },
-    ({ titulo }) => respond((s) => ({ ok: true, value: limpar(s, titulo) }), () => `Lousa limpa. Título: "${titulo}".`),
+    async ({ titulo }) => {
+      let arquivo: string | null = null
+      try {
+        arquivo = await arquivar(store.getState())
+      } catch (err) {
+        return erro(`Não consegui arquivar a aula anterior, então não limpei a lousa (${err instanceof Error ? err.message : String(err)}).`)
+      }
+      const nota = arquivo ? ' A aula anterior foi arquivada no histórico.' : ''
+      return respond((s) => ({ ok: true, value: limpar(s, titulo) }), () => `Lousa limpa. Título: "${titulo}".${nota}`)
+    },
   )
 
   server.registerTool(

@@ -5,6 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { InboundMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
+import { BoardStateSchema } from '../board/schema.ts'
 import { NOME_CACHE, pastaCache } from '../imagens/cache.ts'
 import { FORMATOS, type Ext } from '../imagens/tipo.ts'
 
@@ -76,8 +77,11 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
     ws.on('message', (data) => {
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
-      if (parsed.data.type === 'publish') broadcast(parsed.data.board)
-      else sendAll(parsed.data.comando)
+      if (parsed.data.type === 'relay') return sendAll(parsed.data.comando)
+      // o principal ADOTA o estado do relay (fonte da verdade única, salva em disco); sem estado, só repassa a vista
+      const estado = BoardStateSchema.safeParse(parsed.data.state)
+      if (estado.success) void store.replace(estado.data)
+      else broadcast(parsed.data.board)
     })
   })
 
@@ -96,7 +100,7 @@ function startRelay(store: BoardStore, port: number): void {
   let socket: WebSocket | null = null
 
   const publish = (board: BoardView) => {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'publish', board } satisfies PublishMsg))
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'publish', board, state: store.getState() } satisfies PublishMsg))
   }
 
   const connect = () => {

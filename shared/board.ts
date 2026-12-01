@@ -93,7 +93,12 @@ export const ServerMsgSchema = z.union([SnapshotMsgSchema, ComandoSchema])
 export type ServerMsg = z.infer<typeof ServerMsgSchema>
 
 /** Outra instância do servidor (porta ocupada) → servidor principal. */
-export const PublishMsgSchema = z.object({ type: z.literal('publish'), board: BoardViewSchema })
+export const PublishMsgSchema = z.object({
+  type: z.literal('publish'),
+  board: BoardViewSchema,
+  /** Estado semântico do relay (validado no servidor): o principal adota e salva. */
+  state: z.unknown().optional(),
+})
 export type PublishMsg = z.infer<typeof PublishMsgSchema>
 /** Relay → principal: repassa um comando para as páginas. */
 export const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: ComandoSchema })
