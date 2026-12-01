@@ -10,7 +10,8 @@ import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { buscarImagens, formatarCandidatos } from '../imagens/busca.ts'
 import { BUSCAR_IMAGEM_DESC } from './manual.ts'
 import { resumirLousa } from '../board/resumo.ts'
-import { LEMBRETE, MODOS, PASSO_DESC, type Modo } from './manual.ts'
+import { LUGARES, pontoDe, type Lugar } from '../board/lugares.ts'
+import { CIRCULAR_DESC, LEMBRETE, MODOS, PASSO_DESC, type Modo } from './manual.ts'
 import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
@@ -423,6 +424,29 @@ export function registerTools(
       } catch (err) {
         return erro(`Não consegui pesquisar imagens agora (${err instanceof Error ? err.message : String(err)}). Tente de novo ou peça ao usuário o endereço da imagem.`)
       }
+    },
+  )
+
+  server.registerTool(
+    'lousa_circular',
+    {
+      description: CIRCULAR_DESC,
+      inputSchema: {
+        id: z.string().trim().min(1).max(32),
+        lugar: z.enum(Object.keys(LUGARES) as [Lugar, ...Lugar[]]).optional(),
+        x: z.number().min(0).max(1).optional(),
+        y: z.number().min(0).max(1).optional(),
+        raio: z.number().min(0.02).max(0.5).default(0.15),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ id, lugar, x, y, raio }) => {
+      const ids = todosOsIds(store.getState())
+      if (!ids.includes(id)) return erro(`O id '${id}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}.`)
+      const ponto = pontoDe(lugar, x, y)
+      if (!ponto) return erro('Informe o lugar (ex.: "canto_superior_direito") ou x e y entre 0 e 1 dentro da imagem.')
+      await store.comando({ type: 'circular', id, x: ponto.x, y: ponto.y, raio })
+      return ok(`Circulando um ponto dentro de '${id}' (${lugar ?? `x=${ponto.x}, y=${ponto.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`)
     },
   )
 

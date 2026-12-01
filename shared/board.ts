@@ -149,6 +149,14 @@ export const ComandoSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('destaque'), id: z.string(), estilo: z.enum(ESTILOS_DESTAQUE) }),
   /** Pede à página um PNG da lousa, enviado de volta por POST /api/exportar/<pedido>. */
   z.object({ type: z.literal('exportar_png'), pedido: z.string().regex(/^[a-f0-9]{16}$/) }),
+  /** Círculo temporário num ponto DENTRO de um elemento (x,y de 0 a 1 na caixa dele; raio também relativo). */
+  z.object({
+    type: z.literal('circular'),
+    id: z.string(),
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    raio: z.number().min(0.02).max(0.5),
+  }),
 ])
 export type Comando = z.infer<typeof ComandoSchema>
 

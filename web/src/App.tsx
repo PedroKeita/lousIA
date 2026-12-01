@@ -4,7 +4,7 @@ import 'tldraw/tldraw.css'
 import type { BoardView, Comando, Marcacao } from '../../shared/board.ts'
 import { BoardRenderer } from './board/renderer.ts'
 import { BoardCamera, pausarAoInteragir } from './board/camera.ts'
-import { destacar } from './board/destaque.ts'
+import { circularEm, destacar } from './board/destaque.ts'
 import { exportarPng } from './board/exportar.ts'
 import { marcacoesNaFrente, reclassificar, restaurarMarcacoes, vigiarMarcacoes } from './board/marcacoes.ts'
 import { connectBoard, type ConnectionStatus } from './ws/connection.ts'
@@ -97,7 +97,12 @@ export function App() {
           return
         }
         const alvo = c.type === 'camera' ? c.alvo : c.id
-        const ok = c.type === 'camera' ? camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo)) : destacar(editor, renderer.shapeIdsFor(c.id), c.estilo)
+        const ok =
+          c.type === 'camera'
+            ? camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo))
+            : c.type === 'circular'
+              ? circularEm(editor, renderer.shapeIdsFor(c.id), c.x, c.y, c.raio)
+              : destacar(editor, renderer.shapeIdsFor(c.id), c.estilo)
         if (!ok) console.warn(`[lousa] elemento '${alvo}' não está na lousa`)
       })
 

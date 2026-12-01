@@ -20,7 +20,7 @@ COMO DAR AULA:
 - Destaque (lousa_destacar) o que já está na lousa quando falar dele.
 - Apague (lousa_apagar) ou edite (lousa_editar) o que não serve mais; lousa_limpar só para um assunto novo (a aula anterior é arquivada).
 - "O que é isso?" sobre algo que o usuário marcou: chame lousa_ler.
-IMAGENS: use quando ajudam a entender (mapa, foto de objeto, esquema, gráfico), uma por ideia, junto da explicação. A imagem vira um nó e pode ser ligada pelo id. Qualquer imagem pública serve (uso pessoal e educacional), inclusive com direitos autorais e retratos públicos de figuras públicas/históricas com o nome na legenda; não use fotos de pessoas privadas. Wikimedia Commons (upload.wikimedia.org) tem links estáveis. Sem url da imagem: pesquise com lousa_buscar_imagem, escolha um candidato e use lousa_imagem com a url dele (cite a licença). Sem imagem boa: lousa_ilustracao (SVG simples com viewBox).`
+IMAGENS: use quando ajudam a entender (mapa, foto de objeto, esquema, gráfico), uma por ideia, junto da explicação. A imagem vira um nó e pode ser ligada pelo id. Qualquer imagem pública serve (uso pessoal e educacional), inclusive com direitos autorais e retratos públicos de figuras públicas/históricas com o nome na legenda; não use fotos de pessoas privadas. Wikimedia Commons (upload.wikimedia.org) tem links estáveis. Sem url da imagem: pesquise com lousa_buscar_imagem, escolha um candidato e use lousa_imagem com a url dele (cite a licença). Sem imagem boa: lousa_ilustracao (SVG simples com viewBox). CIRCULAR: "circule X" sobre uma imagem pede lousa_circular no elemento dela; sem lugar exato, estime x,y de 0 a 1 na caixa. Mapa do Brasil: x=(lon+74)/40, y=(5-lat)/39 (Ceará ≈ 0.86, 0.26). Quando circular, não dê zoom.`
 
 const GUIA: Record<Exclude<Modo, 'basico'>, string> = {
   idiomas: `MODO IDIOMAS (praticar inglês "en" ou espanhol "es"): converse no idioma praticado. Cada frase DELE com erro vira lousa_correcao (errado, certo, regra em uma linha em português); não corrija o que está certo. Palavras novas úteis viram lousa_vocabulario.`,
@@ -58,6 +58,7 @@ export const PASSO_DESC = 'Um passo da aula: acrescenta nós, ligações e anota
 export const DIAGRAMA_DESC = `Acrescenta nós e ligações ao diagrama (layout automático; máx. ${MAX_NOS} nós). Prefira lousa_passo.`
 export const ESCREVER_DESC = 'Escreve uma anotação na coluna à direita. Prefira lousa_passo.'
 export const IMAGEM_DESC = 'Coloca uma imagem (URL pública ou arquivo local) com legenda, como nó do diagrama. Até 5 MB.'
+export const CIRCULAR_DESC = 'Circula à mão um ponto DENTRO de um elemento (ex.: um estado). Dê lugar (ex.: centro) ou x,y de 0 a 1.'
 export const BUSCAR_IMAGEM_DESC = 'Pesquisa imagens livres na Wikimedia Commons por termo (em inglês); devolve url e licença.'
 export const ILUSTRACAO_DESC = 'Coloca uma ilustração SVG simples feita por você (até 20 KB, com viewBox), como nó do diagrama.'
 export const APAGAR_DESC = 'Apaga elementos pelo id (um nó leva as ligações dele). Ids inexistentes viram aviso.'
