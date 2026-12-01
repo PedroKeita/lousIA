@@ -1,4 +1,4 @@
-import { MAX_NOS, type Cor, type Correcao, type Marcacao, type Vocabulario, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
+import { MAX_NOS, TAMANHOS_TEXTO, type Cor, type Correcao, type Marcacao, type Vocabulario, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
 
 /** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
 export interface No {
@@ -197,6 +197,15 @@ export interface Edicao {
   readonly texto?: string
   readonly tamanho?: TamanhoTexto
   readonly cor?: Cor
+  /** Anotação: sobe ou desce um degrau de tamanho (pequeno → medio → grande → titulo). */
+  readonly ajuste?: 'aumentar' | 'diminuir'
+}
+
+/** Um degrau acima ou abaixo, sem passar das pontas da escala de tamanhos. */
+export function degrauDeTamanho(atual: TamanhoTexto, ajuste: 'aumentar' | 'diminuir'): TamanhoTexto {
+  const i = TAMANHOS_TEXTO.indexOf(atual)
+  const j = ajuste === 'aumentar' ? i + 1 : i - 1
+  return TAMANHOS_TEXTO[Math.min(TAMANHOS_TEXTO.length - 1, Math.max(0, j))]
 }
 
 export interface ResultadoEditar {
@@ -211,14 +220,15 @@ const palavras = (s: string) => s.trim().split(/\s+/).length
 
 /** Edita um elemento existente sem apagar nada. Falha se o id não existir ou o texto não couber. */
 export function editar(state: BoardState, id: string, ed: Edicao): Result<ResultadoEditar> {
-  if (ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined) {
-    return { ok: false, error: 'Informe ao menos um de: texto, tamanho, cor.' }
+  if (ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined && ed.ajuste === undefined) {
+    return { ok: false, error: 'Informe ao menos um de: texto, tamanho, cor, ajuste (aumentar/diminuir).' }
   }
   const no = state.nos.find((n) => n.id === id)
   if (no) return editarNo(state, no, ed)
   const nota = state.notas.find((n) => n.id === id)
   if (nota) {
-    const nova: Nota = { ...nota, ...(ed.texto !== undefined ? { texto: ed.texto } : {}), ...(ed.tamanho ? { tamanho: ed.tamanho } : {}), ...(ed.cor ? { cor: ed.cor } : {}) }
+    const tamanho = ed.tamanho ?? (ed.ajuste ? degrauDeTamanho(nota.tamanho, ed.ajuste) : undefined)
+    const nova: Nota = { ...nota, ...(ed.texto !== undefined ? { texto: ed.texto } : {}), ...(tamanho ? { tamanho } : {}), ...(ed.cor ? { cor: ed.cor } : {}) }
     return { ok: true, value: { state: { ...state, notas: state.notas.map((n) => (n.id === id ? nova : n)) }, alterado: 'nota', avisos: [] } }
   }
   return { ok: false, error: `O id '${id}' não está na lousa. Ids existentes: ${todosOsIds(state).join(', ') || '(nenhum)'}.` }
@@ -227,7 +237,7 @@ export function editar(state: BoardState, id: string, ed: Edicao): Result<Result
 function editarNo(state: BoardState, no: No, ed: Edicao): Result<ResultadoEditar> {
   const imagem = !!no.imagem
   const avisos: string[] = []
-  if (ed.tamanho) avisos.push(imagem ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
+  if (ed.tamanho || ed.ajuste) avisos.push(imagem ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
   if (imagem && ed.cor) avisos.push('Imagens não têm cor; cor ignorada.')
   if (ed.texto !== undefined) {
     const max = imagem ? LEGENDA_MAX : ROTULO_MAX

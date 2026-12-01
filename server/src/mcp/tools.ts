@@ -222,13 +222,14 @@ export function registerTools(
         id: z.string().trim().min(1).max(32),
         texto: z.string().trim().min(1).max(200).optional(),
         tamanho: TAMANHO_TEXTO.optional(),
+        ajuste: z.enum(['aumentar', 'diminuir']).optional(),
         cor: COR.optional(),
       },
     },
-    async ({ id, texto, tamanho, cor }) => {
+    async ({ id, texto, tamanho, ajuste, cor }) => {
       let info: ResultadoEditar | null = null
       const result = await store.apply((s) => {
-        const r = editar(s, id, { texto, tamanho, cor })
+        const r = editar(s, id, { texto, tamanho, ajuste, cor })
         if (!r.ok) return r
         info = r.value
         return { ok: true, value: r.value.state }
