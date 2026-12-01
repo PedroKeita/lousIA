@@ -1,7 +1,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
 import type { Ligacao, No } from '../board/state.ts'
 import { DIAGRAMA_ORIGEM, GAP, NOTAS_W, TITULO } from './regions.ts'
-import { LEGENDA_H } from '../../../shared/board.ts'
+import { alturaLegenda } from '../../../shared/board.ts'
 import { chooseBend } from './edgeBends.ts'
 
 export interface PlacedNode {
@@ -43,7 +43,10 @@ export function nodeWidth(rotulo: string): number {
 
 /** Imagem: tamanho fixo (proporção preservada) + faixa da legenda. Demais nós: pelo rótulo. */
 export function nodeSize(n: No): { width: number; height: number } {
-  if (n.imagem) return { width: Math.max(n.imagem.w, MIN_W), height: n.imagem.h + LEGENDA_H }
+  if (n.imagem) {
+    const width = Math.max(n.imagem.w, MIN_W)
+    return { width, height: n.imagem.h + alturaLegenda(n.rotulo, width) }
+  }
   return { width: nodeWidth(n.rotulo), height: NODE_H }
 }
 

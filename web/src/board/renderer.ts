@@ -1,5 +1,6 @@
 import { AssetRecordType, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
 import { Escrita, type TextoNovo } from './escrita.ts'
+import { alturaEstimadaTexto } from './alturaTexto.ts'
 import type { BoardView, Cor, EstiloNota, Imagem, TamanhoTexto, TipoNo } from '../../../shared/board.ts'
 
 const MOVE_MS = 300
@@ -79,6 +80,24 @@ export class BoardRenderer {
   /** Edição no meio da animação: para a animação (o updateShape seguinte grava o texto novo). */
   private textoMudou(id: TLShapeId, _texto: string): void {
     this.escrita.cancelar(id)
+  }
+
+  /**
+   * O tldraw guarda a medida de cada texto em cache e não remede quando uma fonte termina de carregar.
+   * Mexe na largura de forma imperceptível para forçar a nova medição (antes de reempilhar as anotações).
+   */
+  remedirTextos(): void {
+    const textos = this.editor
+      .getCurrentPageShapes()
+      .filter((s) => s.type === 'text' && s.id.startsWith(`shape:${PREFIX}`) && 'w' in s.props)
+    if (textos.length === 0) return
+    this.editor.run(() => {
+      for (const s of textos) {
+        const w = (s.props as { w: number }).w
+        const nova = Math.round(w) === w ? w + 0.01 : Math.round(w)
+        this.editor.updateShape({ id: s.id, type: 'text', props: { w: nova } })
+      }
+    })
   }
 
   /** Formas do tldraw que representam um elemento da lousa (nó, imagem + legenda, anotação). */
@@ -258,7 +277,10 @@ export class BoardRenderer {
       // "titulo" é um destaque grande: sem marcador de lista
       const texto = nota.tamanho === 'titulo' ? nota.texto : prefix + nota.texto
       this.upsertText(id, area.x, y, texto, { color: nota.cor ?? color, font, size }, area.w)
-      y = (this.editor.getShapePageBounds(id)?.maxY ?? y + 40) + NOTE_GAP
+      // altura = maior entre a medida do tldraw (pode estar velha se a fonte não carregou) e a estimativa;
+      // soma ao y de DESTINO (a forma pode estar no meio da animação, então maxY ainda seria o antigo)
+      const medida = this.editor.getShapePageBounds(id)?.h ?? 0
+      y += Math.max(medida, alturaEstimadaTexto(texto, size, area.w)) + NOTE_GAP
     }
     this.deleteMissing(`${PREFIX}nota`, wanted)
   }

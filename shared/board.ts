@@ -26,6 +26,15 @@ export type Cor = (typeof CORES)[number]
 
 /** Altura reservada para a legenda embaixo da imagem (dentro da caixa do nó). */
 export const LEGENDA_H = 44
+const LEGENDA_LINHA_H = 22
+const LEGENDA_LETRA_W = 8.5
+
+/** Altura reservada para a legenda: cresce com o número de linhas (legenda longa não invade o nó de baixo). */
+export function alturaLegenda(texto: string, largura: number): number {
+  const porLinha = Math.max(8, Math.floor(largura / LEGENDA_LETRA_W))
+  const linhas = Math.max(1, Math.ceil(texto.length / porLinha))
+  return Math.max(LEGENDA_H, linhas * LEGENDA_LINHA_H + 12)
+}
 
 export const ImagemSchema = z.object({
   /** Sempre servida pelo próprio servidor da lousa. */
@@ -55,6 +64,12 @@ export const MarcacaoSchema = z.object({
   texto: z.string().max(500).optional(),
   cobre: z.array(z.string().max(32)).max(50),
   toca: z.array(z.string().max(32)).max(50),
+  /** Elemento mais próximo quando o traço está ao lado/ao redor sem encostar. */
+  perto: z.array(z.string().max(32)).max(5).default([]),
+  /** Ids associados NO MOMENTO do desenho (não se perdem quando o layout move os elementos). */
+  ancora: z.array(z.string().max(32)).max(50).default([]),
+  /** Quando o usuário desenhou (ms desde 1970), para saber qual é a mais recente. */
+  criadaEm: z.number().nonnegative().default(0),
   shape: z.record(z.string(), z.unknown()).refine((s) => JSON.stringify(s).length <= MAX_MARCACAO_BYTES, 'marcação grande demais'),
 })
 export type Marcacao = z.infer<typeof MarcacaoSchema>
@@ -108,7 +123,13 @@ export const ComandoSchema = z.discriminatedUnion('type', [
 export type Comando = z.infer<typeof ComandoSchema>
 
 /** Servidor → página: a lousa inteira, ou um comando. */
-export const SnapshotMsgSchema = z.object({ type: z.literal('snapshot'), version: z.number(), board: BoardViewSchema })
+export const SnapshotMsgSchema = z.object({
+  type: z.literal('snapshot'),
+  version: z.number(),
+  board: BoardViewSchema,
+  /** Estado semântico do principal: os relays ADOTAM antes de operar (validado no servidor). A página ignora. */
+  state: z.unknown().optional(),
+})
 export const ServerMsgSchema = z.union([SnapshotMsgSchema, ComandoSchema])
 export type ServerMsg = z.infer<typeof ServerMsgSchema>
 

@@ -60,7 +60,7 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
   const broadcast = (board: BoardView) => {
     latest = board
     version += 1
-    const msg = JSON.stringify({ type: 'snapshot', version, board } satisfies ServerMsg)
+    const msg = JSON.stringify({ type: 'snapshot', version, board, state: store.getState() } satisfies ServerMsg)
     for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(msg)
   }
 
@@ -73,7 +73,7 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
   store.onComando(sendAll)
 
   wss.on('connection', (ws) => {
-    ws.send(JSON.stringify({ type: 'snapshot', version, board: latest } satisfies ServerMsg))
+    ws.send(JSON.stringify({ type: 'snapshot', version, board: latest, state: store.getState() } satisfies ServerMsg))
     ws.on('message', (data) => {
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
@@ -97,26 +97,40 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
   })
 }
 
-function startRelay(store: BoardStore, port: number): void {
+/**
+ * Relay: o PRINCIPAL é a fonte da verdade. O relay adota o estado de cada snapshot do principal
+ * (inclusive as marcações do usuário) e só publica o que ELE mudou depois disso.
+ * Assim um relay iniciado com uma lousa velha nunca atropela a aula mais nova do principal.
+ */
+export function startRelay(store: BoardStore, port: number, host = HOST): () => void {
   let socket: WebSocket | null = null
+  let parado = false
+  /** Último estado recebido do principal: igual a ele = nada novo para publicar. */
+  let recebido: string | null = null
 
   const publish = (board: BoardView) => {
+    const estado = JSON.stringify(store.getState())
+    if (recebido === null || estado === recebido) return // ainda não sincronizou, ou a mudança veio do principal
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'publish', board, state: store.getState() } satisfies PublishMsg))
   }
 
   const connect = () => {
-    socket = new WebSocket(`ws://${HOST}:${port}${WS_PATH}`)
-    socket.on('open', () => {
-      log('relay conectado ao servidor principal')
-      // publica o que já foi desenhado antes da conexão (ou durante uma queda)
-      if (store.getState().titulo !== null || store.getState().nos.length) publish(store.getView())
-    })
-    // do principal, o relay só aproveita as marcações do usuário (para lousa_ler responder nesta instância)
+    socket = new WebSocket(`ws://${host}:${port}${WS_PATH}`)
+    socket.on('open', () => log('relay conectado ao servidor principal (aguardando o estado dele)'))
     socket.on('message', (data) => {
       const msg = SnapshotMsgSchema.safeParse(safeJson(String(data)))
-      if (msg.success) void store.definirMarcacoes(msg.data.board.aulaId, msg.data.board.marcacoes)
+      if (!msg.success) return
+      const estado = BoardStateSchema.safeParse(msg.data.state)
+      if (!estado.success) return
+      const json = JSON.stringify(estado.data)
+      if (json === recebido) return
+      recebido = json
+      if (json !== JSON.stringify(store.getState())) void store.replace(estado.data)
     })
-    socket.on('close', () => setTimeout(connect, RELAY_RETRY_MS))
+    socket.on('close', () => {
+      recebido = null // reconectando: espera o estado do principal de novo antes de publicar
+      if (!parado) setTimeout(connect, RELAY_RETRY_MS)
+    })
     socket.on('error', () => {}) // 'close' vem em seguida e reconecta
   }
 
@@ -124,9 +138,15 @@ function startRelay(store: BoardStore, port: number): void {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'relay', comando } satisfies RelayCmdMsg))
   }
 
-  store.subscribe(publish)
-  store.onComando(relayComando)
+  const soltar = store.subscribe(publish)
+  const soltarComando = store.onComando(relayComando)
   connect()
+  return () => {
+    parado = true
+    soltar()
+    soltarComando()
+    socket?.close()
+  }
 }
 
 const IMAGENS_PREFIX = '/imagens/'

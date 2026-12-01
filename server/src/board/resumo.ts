@@ -1,4 +1,4 @@
-import type { BoardState } from './state.ts'
+import { todosOsIds, type BoardState } from './state.ts'
 
 const TIPO_MARCACAO: Record<string, string> = { desenho: 'desenho à mão', texto: 'texto escrito', forma: 'forma', seta: 'seta/linha', outro: 'marcação' }
 
@@ -26,15 +26,27 @@ export function resumirLousa(s: BoardState): string {
     for (const n of s.notas) linhas.push(`- ${n.id}: "${n.texto}" (${n.estilo}, ${n.tamanho}${n.cor ? `, ${n.cor}` : ''})`)
   }
 
-  linhas.push('', `Marcações do usuário (${s.marcacoes.length}):`)
-  if (s.marcacoes.length === 0) linhas.push('- nenhuma (o usuário não desenhou nada à mão)')
-  for (const m of s.marcacoes) {
-    const partes = [TIPO_MARCACAO[m.tipo] ?? m.tipo]
+  // a mais recente primeiro: em geral é sobre ela que o usuário está perguntando
+  const existentes = new Set(todosOsIds(s))
+  const so = (ids: readonly string[]) => ids.filter((id) => existentes.has(id))
+  const marcacoes = [...s.marcacoes].sort((a, b) => b.criadaEm - a.criadaEm)
+  linhas.push('', `Marcações do usuário (${marcacoes.length}, da mais recente para a mais antiga):`)
+  if (marcacoes.length === 0) linhas.push('- nenhuma (o usuário não desenhou nada à mão)')
+  marcacoes.forEach((m, i) => {
+    const cobre = so(m.cobre)
+    const toca = so(m.toca)
+    const perto = so(m.perto)
+    const ancora = so(m.ancora)
+    const partes = [`${i === 0 ? '(MAIS RECENTE) ' : ''}${TIPO_MARCACAO[m.tipo] ?? m.tipo}`]
     if (m.texto) partes.push(`com o texto "${m.texto}"`)
-    if (m.cobre.length) partes.push(`cobre: ${m.cobre.join(', ')}`)
-    if (m.toca.length) partes.push(`toca: ${m.toca.join(', ')}`)
-    if (!m.cobre.length && !m.toca.length) partes.push('não está sobre nenhum elemento')
+    partes.push(`cobre: ${cobre.join(', ') || '—'}`)
+    partes.push(`toca: ${toca.join(', ') || '—'}`)
+    partes.push(`perto: ${perto.join(', ') || '—'}`)
+    // âncora = o que o traço marcava quando foi desenhado (o layout pode ter mudado depois)
+    const novidade = ancora.filter((id) => !cobre.includes(id) && !toca.includes(id) && !perto.includes(id))
+    if (novidade.length) partes.push(`quando foi desenhada marcava: ${novidade.join(', ')}`)
+    if (!cobre.length && !toca.length && !perto.length && !ancora.length) partes.push('não está sobre nenhum elemento')
     linhas.push(`- ${partes.join('; ')}`)
-  }
+  })
   return linhas.join('\n')
 }

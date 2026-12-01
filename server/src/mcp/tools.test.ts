@@ -204,12 +204,15 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   })
 
   describe('lousa_ler + marcações do usuário', () => {
-    const marca = (id: string, cobre: string[], toca: string[] = [], texto?: string) => ({
+    const marca = (id: string, cobre: string[], toca: string[] = [], texto?: string, extra: { perto?: string[]; ancora?: string[]; criadaEm?: number } = {}) => ({
       id: `shape:${id}`,
       tipo: texto ? ('texto' as const) : ('desenho' as const),
       ...(texto ? { texto } : {}),
       cobre,
       toca,
+      perto: extra.perto ?? [],
+      ancora: extra.ancora ?? [...cobre, ...toca],
+      criadaEm: extra.criadaEm ?? 0,
       shape: { id: `shape:${id}`, type: texto ? 'text' : 'draw' },
     })
 
@@ -233,9 +236,34 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(r).toMatch(/- api: "API" \(processo\)/)
       expect(r).toMatch(/- cliente → api \("pede"\)/)
       expect(r).toMatch(/- http: "HTTP" \(palavra-chave, medio\)/)
-      expect(r).toMatch(/desenho à mão; cobre: api; toca: cliente/)
+      expect(r).toMatch(/desenho à mão; cobre: api; toca: cliente; perto: —/)
       expect(r).not.toMatch(/fantasma/)
-      expect(r).toMatch(/texto escrito; com o texto "isso aqui\?"; não está sobre nenhum elemento/)
+      expect(r).toMatch(/texto escrito; com o texto "isso aqui\?"; cobre: —; toca: —; perto: —; não está sobre nenhum elemento/)
+    })
+
+    it('lista a MAIS RECENTE primeiro, com perto e a âncora de quando foi desenhada', async () => {
+      await call('lousa_limpar', { titulo: 'Retratos' })
+      await call('lousa_diagrama', { nos: [{ id: 'jesus', rotulo: 'Retrato', tipo: 'conceito' }, { id: 'outro', rotulo: 'Outro', tipo: 'conceito' }] })
+      const aulaId = store.getState().aulaId
+      await store.definirMarcacoes(aulaId, [
+        marca('antiga', ['outro'], [], undefined, { criadaEm: 1000 }),
+        // relayout: o traço não cobre mais nada, mas foi desenhado em volta de "jesus"
+        marca('nova', [], [], undefined, { criadaEm: 2000, perto: ['outro'], ancora: ['jesus'] }),
+      ])
+      const linhas = text(await call('lousa_ler', {}))
+        .split(/\r?\n/)
+        .filter((l) => l.startsWith('- ') && l.includes('perto:'))
+      expect(linhas[0]).toMatch(/^- \(MAIS RECENTE\) desenho à mão; cobre: —; toca: —; perto: outro; quando foi desenhada marcava: jesus$/)
+      expect(linhas[1]).toMatch(/^- desenho à mão; cobre: outro; toca: —; perto: —$/)
+    })
+
+    it('id que esta instância ainda não conhece NÃO é descartado (aparece quando o elemento chega)', async () => {
+      await call('lousa_limpar', { titulo: 'Relay' })
+      await store.definirMarcacoes(store.getState().aulaId, [marca('c', ['jesus'])])
+      expect(store.getState().marcacoes[0].cobre).toEqual(['jesus'])
+      expect(text(await call('lousa_ler', {}))).not.toMatch(/jesus/)
+      await call('lousa_diagrama', { nos: [{ id: 'jesus', rotulo: 'Retrato', tipo: 'conceito' }] })
+      expect(text(await call('lousa_ler', {}))).toMatch(/cobre: jesus/)
     })
 
     it('marcações entram no snapshot, ignoram outra aula e não republicam se nada mudou', async () => {
