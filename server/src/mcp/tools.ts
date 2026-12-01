@@ -1,11 +1,14 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { IDIOMAS } from '../../../shared/board.ts'
 import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
+import { acrescentarVocabulario, corrigir } from '../board/state.ts'
 import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { resumirLousa } from '../board/resumo.ts'
+import { CORRECAO_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, ZOOM_DESC } from './manual.ts'
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
@@ -201,6 +204,49 @@ export function registerTools(
       await store.aguardar() // lê depois das operações já enfileiradas
       return { content: [{ type: 'text' as const, text: resumirLousa(store.getState()) }] }
     },
+  )
+
+  const IDIOMA = z.enum(IDIOMAS).describe('"en" (inglês) ou "es" (espanhol).')
+  const ID_OPCIONAL = ID.optional().describe('Id opcional (snake_case). Se omitir, é gerado.')
+
+  server.registerTool(
+    'lousa_correcao',
+    {
+      title: 'Corrigir frase (modo idiomas)',
+      description: CORRECAO_DESC,
+      inputSchema: {
+        errado: z.string().trim().min(1).max(300).describe('A frase (ou trecho) como o usuário disse.'),
+        certo: z.string().trim().min(1).max(300).describe('A forma correta.'),
+        explicacao: z.string().trim().min(1).max(300).optional().describe('A regra em uma linha, em português.'),
+        idioma: IDIOMA,
+        id: ID_OPCIONAL,
+      },
+    },
+    ({ errado, certo, explicacao, idioma, id }) =>
+      respond(
+        (s) => corrigir(s, { errado, certo, idioma, ...(explicacao ? { explicacao } : {}), ...(id ? { id } : {}) }),
+        (s) => `Correção escrita (${idioma}); ${s.correcoes.length} nesta aula.`,
+      ),
+  )
+
+  server.registerTool(
+    'lousa_vocabulario',
+    {
+      title: 'Cartão de vocabulário (modo idiomas)',
+      description: VOCABULARIO_DESC,
+      inputSchema: {
+        palavra: z.string().trim().min(1).max(80).describe('Palavra ou expressão no idioma praticado.'),
+        traducao: z.string().trim().min(1).max(120).describe('Tradução para o português.'),
+        exemplo: z.string().trim().min(1).max(300).describe('Frase curta de exemplo no idioma praticado.'),
+        idioma: IDIOMA,
+        id: ID_OPCIONAL,
+      },
+    },
+    ({ palavra, traducao, exemplo, idioma, id }) =>
+      respond(
+        (s) => acrescentarVocabulario(s, { palavra, traducao, exemplo, idioma, ...(id ? { id } : {}) }),
+        (s) => `Vocabulário "${palavra}" na lousa; ${s.vocabulario.length} nesta aula.`,
+      ),
   )
 
   server.registerTool(

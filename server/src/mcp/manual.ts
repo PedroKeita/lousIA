@@ -12,7 +12,8 @@ const COMO_DAR_AULA = `Como dar aula na lousa:
 - Use tamanho "titulo" em lousa_escrever só UMA vez por aula.
 - Destaque (lousa_destacar) o item que você está explicando quando ele já estiver na lousa.
 - Apague (lousa_apagar) ou edite (lousa_editar) o que não serve mais, em vez de limpar tudo; só use lousa_limpar para um assunto novo.
-- Se o usuário falar de algo que marcou na lousa ("o que é isso?"), chame lousa_ler.`
+- Se o usuário falar de algo que marcou na lousa ("o que é isso?"), chame lousa_ler.
+- Modo idiomas (praticar inglês/espanhol): erros dele viram lousa_correcao; palavras novas viram lousa_vocabulario.`
 
 export const LIMPAR_DESC = `Apaga a lousa e começa uma aula nova com este título (a aula anterior é arquivada no histórico).
 Chame no início de um ASSUNTO novo, antes de desenhar. Para continuar o mesmo assunto, não limpe: acrescente, edite ou apague partes.
@@ -68,6 +69,20 @@ Use sempre que for falar de algo que JÁ está na lousa: destaque o item que voc
 
 export const LER_DESC = `Lê o que está na lousa agora: título, elementos com seus ids, ligações, anotações e as MARCAÇÕES que o usuário desenhou ou escreveu à mão, com os ids dos elementos que cada marcação cobre ou toca.
 Use quando o usuário perguntar sobre algo que marcou ("o que é isso?", "explica essa parte que eu circulei") ou antes de editar/apagar, para saber os ids.`
+
+const MODO_IDIOMAS = `MODO IDIOMAS (o usuário pratica inglês ou espanhol conversando com você):
+- Responda e converse no idioma que ele está praticando.
+- A cada frase DELE que tiver erro, chame lousa_correcao com a frase errada, a corrigida e uma explicação curta (em português, a regra em uma linha). Não corrija o que está certo.
+- Cada palavra ou expressão nova útil vira lousa_vocabulario (palavra, tradução e um exemplo curto).
+- Tudo isso fica salvo na aula e vira flashcards depois.`
+
+export const CORRECAO_DESC = `Escreve uma CORREÇÃO na coluna "Correções" da lousa: o errado aparece riscado em vermelho, o certo em verde e a explicação embaixo.
+${MODO_IDIOMAS}
+idioma: "en" (inglês) ou "es" (espanhol). A resposta traz o id (para apagar/destacar).`
+
+export const VOCABULARIO_DESC = `Escreve um CARTÃO DE VOCABULÁRIO na coluna de anotações: [EN/ES] palavra — tradução, e um exemplo de uso.
+${MODO_IDIOMAS}
+Use para palavras novas que apareceram na conversa, não para as que o usuário já domina.`
 
 export const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`

@@ -22,7 +22,8 @@ export function pastaDados(): string {
   return join(raiz, '.lousa-cache')
 }
 
-export const temConteudo = (s: BoardState) => s.titulo !== null || s.nos.length > 0 || s.notas.length > 0
+export const temConteudo = (s: BoardState) =>
+  s.titulo !== null || s.nos.length > 0 || s.notas.length > 0 || s.correcoes.length > 0 || s.vocabulario.length > 0
 
 /** "Como funciona uma API REST!" → "como-funciona-uma-api-rest" */
 export function slug(texto: string): string {

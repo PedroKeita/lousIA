@@ -1,4 +1,4 @@
-import { AssetRecordType, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
+import { AssetRecordType, createShapeId, toRichText, type Editor, type TLRichText, type TLShapeId, type TLShapePartial } from 'tldraw'
 import { Escrita, type TextoNovo } from './escrita.ts'
 import { alturaEstimadaTexto } from './alturaTexto.ts'
 import type { BoardView, Cor, EstiloNota, Imagem, TamanhoTexto, TipoNo } from '../../../shared/board.ts'
@@ -37,6 +37,24 @@ const captionShapeId = (id: string) => createShapeId(`${PREFIX}leg_${id}`)
 const CAPTION_GAP = 6
 const TITLE_ID = createShapeId(`${PREFIX}titulo`)
 const NOTES_HEADER_ID = createShapeId(`${PREFIX}notas_titulo`)
+const CORRECOES_HEADER_ID = createShapeId(`${PREFIX}cabecalho_correcoes`)
+const vocabShapeId = (id: string) => createShapeId(`${PREFIX}voc_${id}`)
+/** Uma correção = até 3 textos: ~e (errado), ~c (certo), ~x (explicação). */
+const correcaoShapeId = (id: string, parte: string) => createShapeId(`${PREFIX}cor_${id}~${parte}`)
+
+type Marca = 'strike' | 'bold' | 'italic'
+
+/** Texto rico do tldraw (TipTap) com marcas opcionais; cada linha vira um parágrafo. */
+function textoRico(texto: string, marcas?: Marca[]): TLRichText {
+  if (!marcas?.length) return toRichText(texto)
+  return {
+    type: 'doc',
+    content: texto.split('\n').map((linha) => ({
+      type: 'paragraph',
+      ...(linha ? { content: [{ type: 'text', text: linha, marks: marcas.map((type) => ({ type })) }] } : {}),
+    })),
+  }
+}
 
 /**
  * Só renderiza: recebe a lousa inteira do servidor e deixa o tldraw igual a ela.
@@ -73,6 +91,7 @@ export class BoardRenderer {
       this.renderNodes(board)
       this.renderEdges(board)
       this.renderNotes(board)
+      this.renderCorrecoes(board)
     })
     if (animar) this.escrita.iniciar(this.novos)
   }
@@ -102,7 +121,8 @@ export class BoardRenderer {
 
   /** Formas do tldraw que representam um elemento da lousa (nó, imagem + legenda, anotação). */
   shapeIdsFor(id: string): TLShapeId[] {
-    return [nodeId(id), captionShapeId(id), noteId(id)].filter((sid) => this.editor.getShape(sid))
+    const correcao = ['e', 'c', 'x'].map((parte) => correcaoShapeId(id, parte))
+    return [nodeId(id), captionShapeId(id), noteId(id), vocabShapeId(id), ...correcao].filter((sid) => this.editor.getShape(sid))
   }
 
   private clearAll(): void {
@@ -261,8 +281,9 @@ export class BoardRenderer {
   /** As notas são empilhadas medindo a altura real de cada texto (quebras de linha não sobrepõem). */
   private renderNotes(board: BoardView): void {
     const area = board.areas.notas
-    if (board.notas.length === 0) {
+    if (board.notas.length === 0 && board.vocabulario.length === 0) {
       this.deleteMissing(`${PREFIX}nota`, new Set())
+      this.deleteMissing(`${PREFIX}voc_`, new Set())
       return
     }
     this.upsertText(NOTES_HEADER_ID, area.x, area.y, 'Anotações', { color: 'grey', font: 'draw', size: 'l' }, area.w)
@@ -282,24 +303,65 @@ export class BoardRenderer {
       const medida = this.editor.getShapePageBounds(id)?.h ?? 0
       y += Math.max(medida, alturaEstimadaTexto(texto, size, area.w)) + NOTE_GAP
     }
+    // modo idiomas: cartões de vocabulário logo depois das anotações
+    for (const v of board.vocabulario) {
+      const id = vocabShapeId(v.id)
+      wanted.add(id)
+      const texto = `[${v.idioma.toUpperCase()}] ${v.palavra} — ${v.traducao}\n"${v.exemplo}"`
+      this.upsertText(id, area.x, y, texto, { color: 'blue', font: 'draw', size: 's' }, area.w)
+      const medida = this.editor.getShapePageBounds(id)?.h ?? 0
+      y += Math.max(medida, alturaEstimadaTexto(texto, 's', area.w)) + NOTE_GAP
+    }
     this.deleteMissing(`${PREFIX}nota`, wanted)
+    this.deleteMissing(`${PREFIX}voc_`, wanted)
+  }
+
+  /** Modo idiomas: coluna "Correções" — errado riscado em vermelho, certo em verde, explicação em cinza. */
+  private renderCorrecoes(board: BoardView): void {
+    const area = board.areas.correcoes
+    const wanted = new Set<TLShapeId>()
+    if (area && board.correcoes.length) {
+      wanted.add(CORRECOES_HEADER_ID)
+      this.upsertText(CORRECOES_HEADER_ID, area.x, area.y, 'Correções', { color: 'grey', font: 'draw', size: 'l' }, area.w)
+      let y = area.y + NOTES_HEADER_H
+      for (const c of board.correcoes) {
+        const partes: { sufixo: string; texto: string; cor: Color; size: Size; marcas?: Marca[] }[] = [
+          { sufixo: 'e', texto: c.errado, cor: 'red', size: 'm', marcas: ['strike'] },
+          { sufixo: 'c', texto: `✓ ${c.certo}`, cor: 'green', size: 'm' },
+          ...(c.explicacao ? [{ sufixo: 'x', texto: c.explicacao, cor: 'grey' as Color, size: 's' as Size }] : []),
+        ]
+        for (const parte of partes) {
+          const id = correcaoShapeId(c.id, parte.sufixo)
+          wanted.add(id)
+          this.upsertText(id, area.x, y, parte.texto, { color: parte.cor, font: 'draw', size: parte.size }, area.w, parte.marcas)
+          // dentro do bloco: a estimativa é folgada; 85% dela mantém as 3 linhas juntas sem sobrepor
+          const medida = this.editor.getShapePageBounds(id)?.h ?? 0
+          y += Math.max(medida, alturaEstimadaTexto(parte.texto, parte.size, area.w) * 0.85)
+        }
+        y += NOTE_GAP * 2
+      }
+    }
+    this.deleteMissing(`${PREFIX}cor_`, wanted)
+    if (!wanted.has(CORRECOES_HEADER_ID) && this.editor.getShape(CORRECOES_HEADER_ID)) this.editor.deleteShapes([CORRECOES_HEADER_ID])
   }
 
   /** Cria, ou atualiza texto/estilo e anima a posição de um texto existente. */
-  private upsertText(id: TLShapeId, x: number, y: number, text: string, style: { color: Color; font: Font; size: Size }, w: number): void {
+  private upsertText(id: TLShapeId, x: number, y: number, text: string, style: { color: Color; font: Font; size: Size }, w: number, marcas?: Marca[]): void {
     // props explícitas: o tldraw valida o schema e rejeita qualquer campo extra
     const { color, font, size } = style
+    const richText = textoRico(text, marcas)
     const existing = this.editor.getShape(id)
     if (!existing) {
-      this.editor.createShape({ id, type: 'text', x, y, props: { richText: toRichText(text), color, font, size, autoSize: false, w } })
+      this.editor.createShape({ id, type: 'text', x, y, props: { richText, color, font, size, autoSize: false, w } })
       this.textos.set(id, { text, color, size, font })
-      if (id !== NOTES_HEADER_ID) this.novos.push({ id, type: 'text', texto: text })
+      // a escrita animada regrava o texto sem marcas: textos riscados aparecem prontos
+      if (id !== NOTES_HEADER_ID && id !== CORRECOES_HEADER_ID && !marcas?.length) this.novos.push({ id, type: 'text', texto: text })
       return
     }
     const atual = this.textos.get(id)
     if (!atual || atual.text !== text || atual.color !== color || atual.size !== size || atual.font !== font) {
       this.textoMudou(id, text)
-      this.editor.updateShape({ id, type: 'text', props: { richText: toRichText(text), color, font, size } })
+      this.editor.updateShape({ id, type: 'text', props: { richText, color, font, size } })
       this.textos.set(id, { text, color, size, font })
     }
     if (existing.x !== x || existing.y !== y) {

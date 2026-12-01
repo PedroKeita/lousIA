@@ -60,7 +60,17 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 | `lousa_editar` | `id`, `texto?`, `tamanho?`, `cor?` | Altera anotação, rótulo/cor de nó ou legenda de imagem, sem apagar nada |
 | `lousa_destacar` | `id`, `estilo?: "circular" \| "sublinhar" \| "piscar"` | Destaque temporário (~3 s) na página; não muda o estado |
 | `lousa_zoom` | `alvo: id \| "tudo"` | Aproxima a câmera de um elemento, ou volta à lousa inteira |
-| `lousa_ler` | (nada) | Resumo da lousa: título, elementos com ids, ligações, anotações e as **marcações do usuário** com o que cada uma cobre ou toca |
+| `lousa_ler` | (nada) | Resumo da lousa: título, elementos com ids, ligações, anotações, correções, vocabulário e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
+| `lousa_correcao` | `errado`, `certo`, `explicacao?`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: escreve na coluna **Correções**, com o errado riscado em vermelho, o certo em verde e a explicação embaixo |
+| `lousa_vocabulario` | `palavra`, `traducao`, `exemplo`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: cartão de vocabulário na coluna de anotações |
+
+### Modo idiomas
+
+Para praticar inglês ou espanhol conversando com o Claude. O "manual" pede a ele que converse no idioma praticado e que:
+- chame `lousa_correcao` a cada frase sua com erro;
+- transforme cada palavra nova em `lousa_vocabulario`.
+
+As correções e o vocabulário de cada aula ficam salvos em `lousa.json` e no histórico, e servem de base para os flashcards.
 
 - **Ids:** todo elemento (nó, imagem, ilustração, anotação) tem um id único na lousa inteira. Toda resposta lista os ids criados (`Ids criados: …`). Em `lousa_escrever`, o id é opcional e, se faltar, vira `nota_1`, `nota_2`…
 - **Cores:** paleta fechada com os nomes do tldraw: `black`, `grey`, `light-violet`, `violet`, `blue`, `light-blue`, `yellow`, `orange`, `green`, `light-green`, `light-red`, `red` e `white`. Hex não é aceito.

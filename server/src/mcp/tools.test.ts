@@ -52,7 +52,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/inclusive com direitos autorais/)
     expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/figuras públicas ou históricas/)
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_zoom'].sort(),
+      ['lousa_apagar', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_vocabulario', 'lousa_zoom'].sort(),
     )
     const imagem = tools.find((t) => t.name === 'lousa_imagem')!
     expect(imagem.description).toMatch(/Wikimedia/)
@@ -278,6 +278,52 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(views).toHaveLength(n + 1)
       await call('lousa_limpar', { titulo: 'B' })
       expect(views.at(-1)!.marcacoes).toEqual([])
+    })
+  })
+
+  describe('modo idiomas', () => {
+    it('lousa_correcao: guarda errado/certo/explicação, gera id e cria a coluna "Correções"', async () => {
+      await call('lousa_limpar', { titulo: 'English practice' })
+      expect(views.at(-1)!.areas.correcoes).toBeUndefined()
+      const r = await call('lousa_correcao', { errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês.', idioma: 'en' })
+      expect(r.isError).toBeFalsy()
+      expect(text(r)).toMatch(/Ids criados: correcao_1/)
+      const v = views.at(-1)!
+      expect(v.correcoes).toEqual([{ id: 'correcao_1', errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês.', idioma: 'en' }])
+      expect(v.areas.correcoes!.x).toBeGreaterThan(v.areas.notas.x + v.areas.notas.w)
+    })
+
+    it('lousa_vocabulario: cartão na aula; palavra repetida no mesmo idioma é recusada', async () => {
+      const r = await call('lousa_vocabulario', { palavra: 'however', traducao: 'porém', exemplo: 'It is late; however, I will go.', idioma: 'en' })
+      expect(text(r)).toMatch(/Ids criados: vocab_1/)
+      expect(views.at(-1)!.vocabulario[0]).toMatchObject({ palavra: 'however', traducao: 'porém', idioma: 'en' })
+      const dup = await call('lousa_vocabulario', { palavra: 'However', traducao: 'contudo', exemplo: 'x', idioma: 'en' })
+      expect(dup.isError).toBe(true)
+      expect((await call('lousa_vocabulario', { palavra: 'however', traducao: '?', exemplo: 'x', idioma: 'es' })).isError).toBeFalsy()
+    })
+
+    it('erros claros: errado igual ao certo, idioma inválido', async () => {
+      expect(text(await call('lousa_correcao', { errado: 'Hola', certo: 'Hola', idioma: 'es' }))).toMatch(/são iguais/)
+      expect((await call('lousa_correcao', { errado: 'a', certo: 'b', idioma: 'fr' })).isError).toBe(true)
+    })
+
+    it('correções e vocabulário entram no lousa_ler, podem ser apagados e destacados', async () => {
+      await call('lousa_correcao', { id: 'c1', errado: 'Yo soy 20 años', certo: 'Tengo 20 años', idioma: 'es' })
+      await call('lousa_vocabulario', { id: 'v1', palavra: 'sin embargo', traducao: 'porém', exemplo: 'Sin embargo, vino.', idioma: 'es' })
+      const ler = text(await call('lousa_ler', {}))
+      expect(ler).toMatch(/- c1 \[es\]: "Yo soy 20 años" → "Tengo 20 años"/)
+      expect(ler).toMatch(/- v1 \[es\]: sin embargo = porém/)
+      expect((await call('lousa_destacar', { id: 'c1' })).isError).toBeFalsy()
+      expect(text(await call('lousa_apagar', { ids: ['c1', 'v1'] }))).toMatch(/Apagados: c1, v1/)
+      expect(views.at(-1)!.correcoes).toEqual([])
+      expect(views.at(-1)!.areas.correcoes).toBeUndefined()
+    })
+
+    it('o manual explica o modo idiomas', async () => {
+      const { tools } = await client.listTools()
+      const desc = tools.find((t) => t.name === 'lousa_correcao')!.description!
+      expect(desc).toMatch(/A cada frase DELE que tiver erro, chame lousa_correcao/)
+      expect(desc).toMatch(/palavra .* nova .* lousa_vocabulario/)
     })
   })
 

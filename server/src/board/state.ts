@@ -1,4 +1,4 @@
-import { MAX_NOS, type Cor, type Marcacao, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
+import { MAX_NOS, type Cor, type Correcao, type Marcacao, type Vocabulario, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
 
 /** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
 export interface No {
@@ -29,6 +29,9 @@ export interface BoardState {
   readonly nos: readonly No[]
   readonly ligacoes: readonly Ligacao[]
   readonly notas: readonly Nota[]
+  /** Modo idiomas: frases corrigidas e vocabulário da aula (vão para os flashcards). */
+  readonly correcoes: readonly Correcao[]
+  readonly vocabulario: readonly Vocabulario[]
   /** O que o usuário desenhou à mão (fora do layout automático). */
   readonly marcacoes: readonly Marcacao[]
 }
@@ -37,7 +40,7 @@ export const MAX_NOTAS = 20
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
-export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], marcacoes: [] }
+export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], marcacoes: [] }
 
 export function limpar(state: BoardState, titulo: string): BoardState {
   return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
@@ -47,7 +50,7 @@ const ligKey = (l: { de: string; para: string }) => `${l.de}->${l.para}`
 
 /** Todos os ids da lousa (nós, imagens e anotações) num único espaço: nenhum id se repete entre tipos. */
 export function todosOsIds(state: BoardState): string[] {
-  return [...state.nos.map((n) => n.id), ...state.notas.map((n) => n.id)]
+  return [...state.nos.map((n) => n.id), ...state.notas.map((n) => n.id), ...state.correcoes.map((c) => c.id), ...state.vocabulario.map((v) => v.id)]
 }
 
 /** Ids presentes em `depois` que não estavam em `antes` (para as respostas listarem o que foi criado). */
@@ -177,6 +180,8 @@ export function apagar(state: BoardState, ids: readonly string[]): ResultadoApag
       ...state,
       nos: state.nos.filter((n) => !alvo.has(n.id)),
       notas: state.notas.filter((n) => !alvo.has(n.id)),
+      correcoes: state.correcoes.filter((c) => !alvo.has(c.id)),
+      vocabulario: state.vocabulario.filter((v) => !alvo.has(v.id)),
       ligacoes,
     },
     apagados,
@@ -240,4 +245,42 @@ export function definirMarcacoes(state: BoardState, aulaId: string, itens: reado
   if (aulaId !== state.aulaId) return state
   if (JSON.stringify(itens) === JSON.stringify(state.marcacoes)) return state
   return { ...state, marcacoes: [...itens] }
+}
+
+export const MAX_CORRECOES = 30
+export const MAX_VOCABULARIO = 30
+
+/** Próximo id livre no formato <prefixo>_N. */
+function gerarId(state: BoardState, prefixo: string, n: number): string {
+  const usados = new Set(todosOsIds(state))
+  while (usados.has(`${prefixo}_${n}`)) n++
+  return `${prefixo}_${n}`
+}
+
+function idLivre(state: BoardState, id: string | undefined): Result<null> {
+  if (id && todosOsIds(state).includes(id)) return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
+  return { ok: true, value: null }
+}
+
+export function corrigir(state: BoardState, nova: Omit<Correcao, 'id'> & { id?: string }): Result<BoardState> {
+  if (state.correcoes.length >= MAX_CORRECOES) {
+    return { ok: false, error: `Já há ${MAX_CORRECOES} correções nesta aula. Apague as antigas (lousa_apagar) ou comece outra aula.` }
+  }
+  const livre = idLivre(state, nova.id)
+  if (!livre.ok) return livre
+  if (nova.errado.trim() === nova.certo.trim()) return { ok: false, error: 'O "errado" e o "certo" são iguais: não há o que corrigir.' }
+  const c: Correcao = { ...nova, id: nova.id ?? gerarId(state, 'correcao', state.correcoes.length + 1) }
+  return { ok: true, value: { ...state, correcoes: [...state.correcoes, c] } }
+}
+
+export function acrescentarVocabulario(state: BoardState, novo: Omit<Vocabulario, 'id'> & { id?: string }): Result<BoardState> {
+  if (state.vocabulario.length >= MAX_VOCABULARIO) {
+    return { ok: false, error: `Já há ${MAX_VOCABULARIO} palavras nesta aula. Apague algumas (lousa_apagar) ou comece outra aula.` }
+  }
+  const livre = idLivre(state, novo.id)
+  if (!livre.ok) return livre
+  const repetida = state.vocabulario.find((v) => v.idioma === novo.idioma && v.palavra.toLowerCase() === novo.palavra.toLowerCase())
+  if (repetida) return { ok: false, error: `A palavra "${novo.palavra}" já está na lousa (id '${repetida.id}').` }
+  const v: Vocabulario = { ...novo, id: novo.id ?? gerarId(state, 'vocab', state.vocabulario.length + 1) }
+  return { ok: true, value: { ...state, vocabulario: [...state.vocabulario, v] } }
 }

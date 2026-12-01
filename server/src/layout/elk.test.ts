@@ -75,3 +75,15 @@ describe('layoutDiagram', () => {
     expect((await layoutDiagram([], [])).nodes).toEqual([])
   })
 })
+
+describe('areas', () => {
+  it('sem diagrama, as colunas começam na esquerda; com diagrama, ficam à direita dele', async () => {
+    const { areas } = await import('./regions.ts')
+    const vazio = areas({ w: 0, h: 0 }, true)
+    expect(vazio.notas.x).toBe(DIAGRAMA_ORIGEM.x)
+    expect(vazio.correcoes!.x).toBeGreaterThan(vazio.notas.x + vazio.notas.w)
+    const cheio = areas({ w: 900, h: 300 }, false)
+    expect(cheio.notas.x).toBeGreaterThan(900)
+    expect(cheio.correcoes).toBeUndefined()
+  })
+})

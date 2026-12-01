@@ -47,6 +47,13 @@ const AULA: Call[] = [
   ['lousa_zoom', { alvo: 'tudo' }],
   ['lousa_destacar', { id: 'json', estilo: 'piscar' }],
   ['lousa_ler', {}],
+  // modo idiomas: o usuário pratica inglês; cada erro vira correção, cada palavra nova vira vocabulário
+  ['lousa_limpar', { titulo: 'English practice: talking about yourself' }],
+  ['lousa_correcao', { errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês, não "to have".', idioma: 'en' }],
+  ['lousa_correcao', { errado: 'She don\'t like coffee', certo: 'She doesn\'t like coffee', explicacao: 'He/she/it no presente: does/doesn\'t.', idioma: 'en' }],
+  ['lousa_vocabulario', { palavra: 'however', traducao: 'porém, contudo', exemplo: 'It was late; however, we kept studying.', idioma: 'en' }],
+  ['lousa_vocabulario', { palavra: 'to look forward to', traducao: 'estar ansioso por', exemplo: 'I look forward to our next class.', idioma: 'en' }],
+  ['lousa_destacar', { id: 'correcao_1', estilo: 'circular' }],
 ]
 
 async function main(): Promise<void> {

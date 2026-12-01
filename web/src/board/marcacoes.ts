@@ -31,7 +31,7 @@ export interface Classificacao {
 
 /** Formas da LousIA → id do elemento da lousa (nó, imagem pela legenda, anotação). Ligações/título/temporárias: null. */
 export function elementoDaForma(shapeId: string): string | null {
-  const m = /^shape:lousa_(no|nota|leg)_(.+)$/.exec(shapeId)
+  const m = /^shape:lousa_(no|nota|leg|voc|cor)_([a-z0-9_]+)(?:~[a-z])?$/.exec(shapeId)
   return m ? m[2] : null
 }
 

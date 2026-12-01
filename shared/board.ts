@@ -49,6 +49,29 @@ export type Imagem = z.infer<typeof ImagemSchema>
 const BoxSchema = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
 export type Box = z.infer<typeof BoxSchema>
 
+export const IDIOMAS = ['en', 'es'] as const
+export type Idioma = (typeof IDIOMAS)[number]
+
+/** Modo idiomas: frase corrigida (o errado aparece riscado em vermelho, o certo em verde). */
+export const CorrecaoSchema = z.object({
+  id: z.string().max(32),
+  errado: z.string().max(300),
+  certo: z.string().max(300),
+  explicacao: z.string().max(300).optional(),
+  idioma: z.enum(IDIOMAS),
+})
+export type Correcao = z.infer<typeof CorrecaoSchema>
+
+/** Modo idiomas: cartão de vocabulário (fica na coluna de anotações). */
+export const VocabularioSchema = z.object({
+  id: z.string().max(32),
+  palavra: z.string().max(80),
+  traducao: z.string().max(120),
+  exemplo: z.string().max(300),
+  idioma: z.enum(IDIOMAS),
+})
+export type Vocabulario = z.infer<typeof VocabularioSchema>
+
 export const MAX_MARCACOES = 100
 export const MAX_MARCACAO_BYTES = 50 * 1024
 export const TIPOS_MARCACAO = ['desenho', 'texto', 'forma', 'seta', 'outro'] as const
@@ -104,7 +127,10 @@ export const BoardViewSchema = z.object({
       cor: z.enum(CORES).optional(),
     }),
   ),
-  areas: z.object({ titulo: BoxSchema, diagrama: BoxSchema, notas: BoxSchema }),
+  correcoes: z.array(CorrecaoSchema).default([]),
+  vocabulario: z.array(VocabularioSchema).default([]),
+  /** `correcoes` só tem largura quando há correções na aula. */
+  areas: z.object({ titulo: BoxSchema, diagrama: BoxSchema, notas: BoxSchema, correcoes: BoxSchema.optional() }),
   marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),
 })
 export type BoardView = z.infer<typeof BoardViewSchema>

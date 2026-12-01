@@ -4,7 +4,7 @@ const TIPO_MARCACAO: Record<string, string> = { desenho: 'desenho à mão', text
 
 /** Resumo em texto do estado da lousa, para o Claude "ler" o que está desenhado e o que o usuário marcou. */
 export function resumirLousa(s: BoardState): string {
-  if (s.titulo === null && s.nos.length === 0 && s.notas.length === 0 && s.marcacoes.length === 0) {
+  if (s.titulo === null && s.nos.length === 0 && s.notas.length === 0 && s.correcoes.length === 0 && s.vocabulario.length === 0 && s.marcacoes.length === 0) {
     return 'A lousa está vazia. Use lousa_limpar para começar uma aula.'
   }
   const linhas: string[] = [`Título: ${s.titulo ?? '(sem título)'}`]
@@ -24,6 +24,15 @@ export function resumirLousa(s: BoardState): string {
   if (s.notas.length) {
     linhas.push('', `Anotações (${s.notas.length}):`)
     for (const n of s.notas) linhas.push(`- ${n.id}: "${n.texto}" (${n.estilo}, ${n.tamanho}${n.cor ? `, ${n.cor}` : ''})`)
+  }
+
+  if (s.correcoes.length) {
+    linhas.push('', `Correções (${s.correcoes.length}):`)
+    for (const c of s.correcoes) linhas.push(`- ${c.id} [${c.idioma}]: "${c.errado}" → "${c.certo}"${c.explicacao ? ` (${c.explicacao})` : ''}`)
+  }
+  if (s.vocabulario.length) {
+    linhas.push('', `Vocabulário (${s.vocabulario.length}):`)
+    for (const v of s.vocabulario) linhas.push(`- ${v.id} [${v.idioma}]: ${v.palavra} = ${v.traducao} — "${v.exemplo}"`)
   }
 
   // a mais recente primeiro: em geral é sobre ela que o usuário está perguntando

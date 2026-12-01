@@ -68,6 +68,18 @@ describe('Persistencia', () => {
     expect(JSON.parse(await readFile(arquivo!, 'utf8')).estado.titulo).toBe('Sistema Solar')
   })
 
+  it('correções e vocabulário são salvos e voltam ao carregar', async () => {
+    const p = new Persistencia(pasta, 0)
+    const estado: BoardState = {
+      ...aula(),
+      correcoes: [{ id: 'c1', errado: 'I have 20 years', certo: 'I am 20 years old', idioma: 'en' }],
+      vocabulario: [{ id: 'v1', palavra: 'however', traducao: 'porém', exemplo: 'However, …', idioma: 'en' }],
+    }
+    p.salvar(estado)
+    await p.flush()
+    expect(await new Persistencia(pasta, 0).carregar()).toEqual(estado)
+  })
+
   it('slug remove acentos e símbolos', () => {
     expect(slug('Como funciona uma API REST?')).toBe('como-funciona-uma-api-rest')
     expect(slug('Ação & Reação!')).toBe('acao-reacao')

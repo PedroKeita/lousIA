@@ -101,12 +101,14 @@ export class BoardStore {
       }),
       ligacoes: state.ligacoes.map((l) => ({ ...l, bend: layout.bends[ligKey(l)] ?? 0 })),
       notas: [...state.notas],
-      areas: areas(layout.size),
+      correcoes: [...state.correcoes],
+      vocabulario: [...state.vocabulario],
+      areas: areas(layout.size, state.correcoes.length > 0),
       marcacoes: [...state.marcacoes],
     }
   }
 }
 
 function emptyView(state: BoardState): BoardView {
-  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], areas: areas({ w: 0, h: 0 }), marcacoes: [] }
+  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], areas: areas({ w: 0, h: 0 }, false), marcacoes: [] }
 }
