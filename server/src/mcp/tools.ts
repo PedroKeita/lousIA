@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { IDIOMAS } from '../../../shared/board.ts'
-import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_NOS, NIVEL_ZOOM_MAX, NIVEL_ZOOM_MIN, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
+import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_CELULA, MAX_COLUNAS, MAX_LINHAS_TABELA, MAX_NOS, NIVEL_ZOOM_MAX, NIVEL_ZOOM_MIN, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { acrescentarVocabulario, corrigir, esconder, revelar, type ResultadoProva } from '../board/state.ts'
-import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type Posicao, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
+import { acrescentarDiagrama, acrescentarImagem, apagar, definirTabela, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type Posicao, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { buscarImagens, formatarCandidatos } from '../imagens/busca.ts'
@@ -19,7 +19,7 @@ import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
 import { dataIso, montarNota } from '../obsidian/nota.ts'
 import { pedirPng } from '../obsidian/png.ts'
 import { registrarHistorico, type Historico } from './historico.ts'
-import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, VER_DESC, ZOOM_DESC } from './manual.ts'
+import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, TABELA_DESC, VER_DESC, ZOOM_DESC } from './manual.ts'
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
 
@@ -156,7 +156,7 @@ export function registerTools(
     },
   )
 
-  server.registerTool(
+  registrar('avulsas')(
     'lousa_diagrama',
     {
       description: DIAGRAMA_DESC,
@@ -172,7 +172,7 @@ export function registerTools(
       ),
   )
 
-  server.registerTool(
+  registrar('avulsas')(
     'lousa_escrever',
     {
       description: ESCREVER_DESC,
@@ -192,6 +192,24 @@ export function registerTools(
         (s) => `Anotação escrita (${estilo}${tamanho ? `, ${tamanho}` : ''}${cor ? `, ${cor}` : ''}); ${s.notas.length} na coluna.${aviso}`,
       )
     },
+  )
+
+  server.registerTool(
+    'lousa_tabela',
+    {
+      description: TABELA_DESC,
+      inputSchema: {
+        id: ID,
+        titulo: z.string().trim().min(1).max(80).optional(),
+        colunas: z.array(z.string().trim().max(MAX_CELULA)).min(2).max(MAX_COLUNAS).describe('cabeçalho; 1ª vazia = coluna de rótulos'),
+        linhas: z.array(z.array(z.string().trim().max(MAX_CELULA)).max(MAX_COLUNAS)).min(1).max(MAX_LINHAS_TABELA),
+      },
+    },
+    ({ id, titulo, colunas, linhas }) =>
+      respond(
+        (s) => definirTabela(s, { id, ...(titulo ? { titulo } : {}), colunas, linhas }),
+        () => `Tabela '${id}' na lousa (${colunas.length} colunas × ${linhas.length} linhas). Para mudar, reenvie com o mesmo id.`,
+      ),
   )
 
   server.registerTool(
@@ -516,7 +534,7 @@ export function registerTools(
     if (!img.ok) return { isError: true, content: [{ type: 'text' as const, text: img.error }] }
     return respond(
       (s) => acrescentarImagem(s, id, legenda, img.value),
-      (s) => `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nos.length}/${MAX_NOS} nós. Ligue-a com lousa_diagrama usando o id '${id}'.`,
+      (s) => `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nos.length}/${MAX_NOS} nós. Ligue-a com lousa_passo usando o id '${id}'.`,
     )
   }
 

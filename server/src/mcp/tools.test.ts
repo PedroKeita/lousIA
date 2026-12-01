@@ -59,11 +59,11 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   it('lista as ferramentas, com descrições CURTAS (o custo de tokens fica sob controle)', async () => {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_circular', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_flashcards', 'lousa_buscar_imagem', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_prova', 'lousa_revelar', 'lousa_vocabulario', 'lousa_ver', 'lousa_zoom', 'obsidian_buscar', 'obsidian_salvar_aula'].sort(),
+      ['lousa_apagar', 'lousa_circular', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_flashcards', 'lousa_buscar_imagem', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_prova', 'lousa_revelar', 'lousa_tabela', 'lousa_vocabulario', 'lousa_ver', 'lousa_zoom', 'obsidian_buscar', 'obsidian_salvar_aula'].sort(),
     )
     for (const t of tools) expect(t.description!.length, t.name).toBeLessThanOrEqual(220)
     // orçamento: a lista inteira (todos os modos) cabe em ~3.300 tokens (inclui busca e círculo) (≈ 3,5 caracteres/token)
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3450 * 3.5)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3600 * 3.5)
     expect(JSON.stringify(tools.find((t) => t.name === 'lousa_diagrama')!.inputSchema)).not.toMatch(/"x"|"y"/)
   })
 

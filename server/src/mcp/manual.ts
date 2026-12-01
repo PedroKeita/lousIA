@@ -6,7 +6,7 @@ import { MAX_NOS } from '../../../shared/board.ts'
  * As descrições das ferramentas ficam curtas: elas viajam em TODA mensagem e custam tokens.
  */
 
-export const MODOS = ['basico', 'idiomas', 'prova', 'flashcards', 'obsidian'] as const
+export const MODOS = ['basico', 'idiomas', 'prova', 'flashcards', 'obsidian', 'avulsas'] as const
 export type Modo = (typeof MODOS)[number]
 
 const BASICO = `Você é um professor que explica na LousIA, uma lousa que o usuário vê ao vivo em http://localhost:5175.
@@ -28,6 +28,7 @@ const GUIA: Record<Exclude<Modo, 'basico'>, string> = {
   prova: `MODO PROVA: depois de explicar, esconda 2–3 partes importantes (lousa_prova), peça para o usuário completar, confira e revele (lousa_revelar). Não diga a resposta antes de ele tentar.`,
   flashcards: `FLASHCARDS: no fim da aula (ou quando pedir), chame lousa_flashcards com 3–6 "extras" (perguntas boas sobre os conceitos, respostas curtas).`,
   obsidian: `OBSIDIAN: antes de explicar, veja o que o usuário já anotou (obsidian_buscar) e cite como [[Nome da nota]]. No fim, ofereça salvar a aula (obsidian_salvar_aula, com um resumo curto).`,
+  avulsas: `FERRAMENTAS AVULSAS: lousa_diagrama (só nós/ligações) e lousa_escrever (uma anotação) fazem partes do que lousa_passo faz; prefira lousa_passo.`,
 }
 
 /**
@@ -58,6 +59,7 @@ export const LIMPAR_DESC = 'Começa uma aula nova (assunto novo) com este títul
 export const PASSO_DESC = 'Um passo da aula: acrescenta nós, ligações e anotações de UMA ideia, e opcionalmente destaca ou dá zoom, numa chamada só.'
 export const DIAGRAMA_DESC = `Acrescenta nós e ligações ao diagrama (layout automático; máx. ${MAX_NOS} nós). Prefira lousa_passo.`
 export const ESCREVER_DESC = 'Escreve uma anotação na coluna à direita. Prefira lousa_passo.'
+export const TABELA_DESC = 'Tabela de verdade (grade com cabeçalho): use para comparar coisas (A × B) ou organizar dados. Mesmo id substitui.'
 export const IMAGEM_DESC = 'Coloca uma imagem (URL pública ou arquivo local) com legenda, como nó do diagrama. Até 5 MB.'
 export const CIRCULAR_DESC = 'Circula à mão um ponto DENTRO de um elemento (ex.: um estado). Dê lugar (ex.: centro) ou x,y de 0 a 1.'
 export const BUSCAR_IMAGEM_DESC = 'Pesquisa imagens livres na Wikimedia Commons por termo (em inglês); devolve url e licença.'

@@ -53,8 +53,9 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 |---|---|---|
 | `lousa_passo` | `nos?`, `ligacoes?`, `notas?`, `destacar?`, `zoom?` | **Recomendada:** um passo inteiro da aula (uma ideia) numa chamada só, aplicado de uma vez; se uma parte for inválida, nada é aplicado |
 | `lousa_limpar` | `titulo` | Arquiva a aula atual no histórico e começa outra |
-| `lousa_diagrama` | `nos: {id, rotulo, tipo}[]`, `ligacoes: {de, para, rotulo?}[]` | **Acrescenta** ao diagrama e recalcula o layout (máx. 12 nós) |
-| `lousa_escrever` | `id?`, `texto`, `estilo: "palavra-chave" \| "lista" \| "formula"`, `tamanho?: "pequeno" \| "medio" \| "grande" \| "titulo"`, `cor?` | Escreve na coluna de anotações |
+| `lousa_diagrama` (modo `avulsas`) | `nos: {id, rotulo, tipo}[]`, `ligacoes: {de, para, rotulo?}[]` | **Acrescenta** ao diagrama e recalcula o layout (máx. 12 nós). No modo básico, use `lousa_passo` |
+| `lousa_escrever` (modo `avulsas`) | `id?`, `texto`, `estilo: "palavra-chave" \| "lista" \| "formula"`, `tamanho?`, `cor?` | Escreve na coluna de anotações. No modo básico, use `lousa_passo` com `notas` |
+| `lousa_tabela` | `id`, `titulo?`, `colunas: string[]` (2–5; 1ª vazia = coluna de rótulos), `linhas: string[][]` (até 12) | Tabela de verdade (grade com cabeçalho), embaixo do diagrama. Mesmo `id` substitui (para acrescentar linhas) |
 | `lousa_imagem` | `id`, `origem` (URL ou arquivo local), `legenda`, `tamanho?: "pequena" \| "media" \| "grande"` | Coloca uma imagem com legenda **como um nó** do diagrama |
 | `lousa_ilustracao` | `id`, `svg` (até 20 KB), `legenda`, `tamanho?` | Coloca uma ilustração SVG desenhada pelo Claude, tratada igual a uma imagem |
 | `lousa_apagar` | `ids: string[]` | Apaga elementos (um nó leva as ligações dele); ids inexistentes viram aviso |
@@ -115,7 +116,7 @@ As correções e o vocabulário de cada aula ficam salvos em `lousa.json` e no h
 As ferramentas viajam em **toda** mensagem para o Claude, então o tamanho delas pesa no consumo:
 
 - **Manual nas instruções do servidor:** o "manual do professor" vai uma vez só, nas instruções do servidor MCP ([server/src/mcp/manual.ts](server/src/mcp/manual.ts)). As descrições das ferramentas têm uma ou duas frases.
-- **`LOUSA_MODOS`:** escolhe quais grupos de ferramentas ficam ligados. O padrão é `basico` (aula, imagens, edição, destaque, zoom e leitura). Os outros são `idiomas`, `prova`, `flashcards` e `obsidian`, ou `tudo`. Exemplo: `"env": { "LOUSA_MODOS": "basico,idiomas" }`.
+- **`LOUSA_MODOS`:** escolhe quais grupos de ferramentas ficam ligados. O padrão é `basico` (aula, imagens, edição, destaque, zoom e leitura). Os outros são `idiomas`, `prova`, `flashcards`, `obsidian` e `avulsas` (`lousa_diagrama` e `lousa_escrever`, que repetem partes do `lousa_passo`), ou `tudo`. Exemplo: `"env": { "LOUSA_MODOS": "basico,idiomas" }`.
 - **`lousa_passo`:** aplica uma ideia inteira numa chamada só. O manual pede 2 a 4 passos por resposta.
 - **Respostas curtas:** só os ids criados. O endereço da lousa aparece só no `lousa_limpar`, e o `lousa_ler` é resumido por padrão.
 
@@ -142,7 +143,7 @@ Um teste falha se a lista de ferramentas passar do orçamento, para o custo não
 
 ### Imagens
 
-- **Como nó:** uma imagem vira um nó do diagrama. Ela conta no limite de 12, entra no layout sem sobrepor nada (tamanho fixo pelo `tamanho`, mantendo a proporção) e pode ser ligada a outros nós com `lousa_diagrama`, usando o `id` dela.
+- **Como nó:** uma imagem vira um nó do diagrama. Ela conta no limite de 12, entra no layout sem sobrepor nada (tamanho fixo pelo `tamanho`, mantendo a proporção) e pode ser ligada a outros nós com `lousa_passo`, usando o `id` dela.
 - **Quem baixa:** o **servidor** baixa e valida a imagem e a guarda em `.lousa-cache/imagens/<sha256>.<ext>`. A página só carrega `http://localhost:5175/imagens/...`, então não há problema de CORS e a imagem continua lá depois de recarregar.
 - **Validação:**
   - Só aceita `http(s)` público. Recusa localhost e IPs privados, inclusive domínios que resolvem para eles, e revalida cada redirecionamento.

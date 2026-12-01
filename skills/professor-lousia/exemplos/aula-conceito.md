@@ -91,5 +91,5 @@ Chamadas:
 ---
 
 **Fechamento (depois de algumas trocas):**
-chamada `lousa_escrever {texto: "Luz + água + CO₂ → glicose + O₂ (na clorofila)", estilo: "palavra-chave", tamanho: "grande", cor: "green"}`
+chamada `lousa_passo {notas: [{texto: "Luz + água + CO₂ → glicose + O₂ (na clorofila)", estilo: "palavra-chave", tamanho: "grande", cor: "green"}]}`
 > Resumindo o que está na lousa: a planta usa a luz, capturada pela clorofila, para transformar água e gás carbônico em glicose, e solta oxigênio. Quer que eu faça umas perguntas no estilo da prova?

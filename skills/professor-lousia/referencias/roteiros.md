@@ -15,11 +15,12 @@ Escolha o roteiro pelo formato da ideia, não pela matéria. Cada roteiro diz o 
 4. Ciclo: se houver volta, ligue a última etapa à primeira. Destaque cada etapa enquanto narra.
 Máx. 6–7 nós; agrupe etapas pequenas.
 
-## 3. Comparação ("diferença entre A e B")
-1. Dois nós `conceito`: A e B.
-2. Para cada critério, uma anotação curta por lado. Coloque as anotações de A e B lado a lado: posicione a primeira com `lugar` e as outras com `ao_lado_de`/`abaixo_de` (veja `layout.md`).
-3. Semelhanças: um nó comum ligado aos dois ("ambos").
-4. Feche com a pergunta: "num caso X, é A ou B?"
+## 3. Comparação ("diferença entre A e B", "tabela comparativa")
+1. **`lousa_tabela`** com cabeçalho `["", "A", "B"]` e uma linha por critério (o que é, estrutura, quando usar, exemplo, sinais/pistas). É ela que faz a comparação; não use nós nem anotações soltas para isso.
+2. Explique linha por linha na fala, destacando a tabela (`lousa_destacar`) quando falar dela.
+3. Se ajudar, um diagrama pequeno ao lado da tabela: A e B como nós `conceito` ligados a um nó comum ("ambos") para as semelhanças.
+4. Armadilha clássica numa anotação `red` ("cuidado: com 'yesterday' nunca use present perfect").
+5. Feche com a pergunta: "num caso X, é A ou B?" — e, se ele acertar, acrescente o exemplo dele à tabela (reenvie com o mesmo id).
 
 ## 4. Linha do tempo / história
 1. Eventos como nós em ordem, ligados por "leva a" / "depois". O layout coloca em sequência.

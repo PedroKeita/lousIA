@@ -23,6 +23,8 @@ Comando do aluno tem prioridade: faça exatamente o que ele pediu, com uma chama
 | "apaga X", "tira isso" | `lousa_apagar {ids: [X]}` | Apagar nó leva as setas dele. |
 | "apaga tudo", "começa de novo" | `lousa_limpar {titulo}` | A aula anterior vai para o histórico. |
 | "apaga as aulas antigas / o histórico" | `lousa_historico {acao: "listar"}`, confirme quais, depois `{acao: "apagar", arquivo}` ou `{tudo: true}` | Não tem volta: confirme com o aluno ANTES de apagar. |
+| "faz uma tabela", "tabela comparativa", "compara em tabela", "põe num quadro" | `lousa_tabela {id, titulo, colunas: ["", "A", "B"], linhas: [[critério, a, b], …]}` | NUNCA monte tabela com nós ou anotações. |
+| "acrescenta uma linha / corrige a tabela" | `lousa_tabela` de novo, com o MESMO id e todas as linhas | Mesmo id substitui. |
 | "o que é isso que eu marquei?", "o que eu circulei?" | `lousa_ler` | Responda sobre o elemento que a marcação cobre/toca/está perto. |
 | "olha a lousa", "tá bagunçado", "tá sobrepondo" | `lousa_ver` | Depois corrija com `lousa_editar` (posição) ou `lousa_apagar`. |
 | "coloca uma imagem de X" | `lousa_buscar_imagem {termo em inglês}` → escolha → `lousa_imagem {id, origem: url, legenda}` | Cite a licença na fala. Sem resultado bom: tente outro termo, ou `lousa_ilustracao`. |

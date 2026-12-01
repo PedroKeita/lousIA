@@ -20,7 +20,7 @@ describe('LOUSA_MODOS', () => {
   it('padrão = só o básico; "tudo" liga todos; inválidos viram aviso', () => {
     expect([...lerModos(undefined).modos]).toEqual(['basico'])
     expect([...lerModos(' Idiomas , prova ').modos].sort()).toEqual(['basico', 'idiomas', 'prova'])
-    expect(lerModos('tudo').modos.size).toBe(5)
+    expect(lerModos('tudo').modos.size).toBe(6)
     expect(lerModos('basico,klingon').invalidos).toEqual(['klingon'])
   })
 
@@ -28,9 +28,9 @@ describe('LOUSA_MODOS', () => {
     const client = await conectar(lerModos(undefined).modos)
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_buscar_imagem', 'lousa_circular', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_historico', 'lousa_ver', 'lousa_zoom'].sort(),
+      ['lousa_apagar', 'lousa_destacar', 'lousa_editar', 'lousa_buscar_imagem', 'lousa_circular', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_historico', 'lousa_tabela', 'lousa_ver', 'lousa_zoom'].sort(),
     )
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2700 * 3.5) // ~2.700 tokens (inclui busca de imagens, lousa_circular, lousa_ver, lousa_historico e mover)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2600 * 3.5) // ~2.600 tokens (com lousa_tabela; lousa_diagrama e lousa_escrever ficaram no modo "avulsas")
     expect(client.getInstructions()).not.toMatch(/MODO IDIOMAS|MODO PROVA|OBSIDIAN/)
   })
 

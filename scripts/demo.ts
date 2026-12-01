@@ -71,7 +71,8 @@ async function main(): Promise<void> {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ['--import', 'tsx', 'server/src/index.ts'],
-    env: { ...process.env } as Record<string, string>,
+    // o demo usa ferramentas de todos os modos (inclusive as avulsas)
+    env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'tudo' } as Record<string, string>,
     stderr: 'inherit',
   })
   const client = new Client({ name: 'lousia-demo', version: '0.1.0' })
