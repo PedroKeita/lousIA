@@ -69,7 +69,8 @@ export function registerTools(
   const agora = obsidian.agora ?? (() => new Date())
 
   const erro = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] })
-  const ok = (text: string) => ({ content: [{ type: 'text' as const, text: `${text} Lousa: ${boardUrl()}` }] })
+  // respostas curtas: o endereço da lousa só aparece no lousa_limpar (cada resposta fica no contexto do Claude)
+  const ok = (text: string) => ({ content: [{ type: 'text' as const, text }] })
 
   /** Aplica a operação e responde com resumo + ids criados (calculados comparando antes/depois). */
   const respond = async (op: (s: BoardState) => Result<BoardState>, summary: (s: BoardState) => string) => {
@@ -82,7 +83,7 @@ export function registerTools(
     await store.publicado()
     const criados = idsCriados(antes, result.value)
     const ids = criados.length ? ` Ids criados: ${criados.join(', ')}.` : ''
-    return { content: [{ type: 'text' as const, text: `${summary(result.value)}${ids} Lousa: ${boardUrl()}` }] }
+    return { content: [{ type: 'text' as const, text: `${summary(result.value)}${ids}` }] }
   }
 
   server.registerTool(
@@ -98,7 +99,7 @@ export function registerTools(
       } catch (err) {
         return erro(`Não consegui arquivar a aula anterior, então não limpei a lousa (${err instanceof Error ? err.message : String(err)}).`)
       }
-      const nota = (arquivo ? ' A aula anterior foi arquivada no histórico.' : '') + (lembrado ? '' : ` ${LEMBRETE}`)
+      const nota = (arquivo ? ' A aula anterior foi arquivada no histórico.' : '') + ` Lousa: ${boardUrl()}` + (lembrado ? '' : ` ${LEMBRETE}`)
       lembrado = true
       return respond((s) => ({ ok: true, value: limpar(s, titulo) }), () => `Lousa limpa. Título: "${titulo}".${nota}`)
     },
@@ -257,10 +258,10 @@ export function registerTools(
 
   server.registerTool(
     'lousa_ler',
-    { description: LER_DESC, inputSchema: {}, annotations: { readOnlyHint: true } },
-    async () => {
+    { description: LER_DESC, inputSchema: { detalhe: z.enum(['resumo', 'completo']).default('resumo') }, annotations: { readOnlyHint: true } },
+    async ({ detalhe }) => {
       await store.aguardar() // lê depois das operações já enfileiradas
-      return { content: [{ type: 'text' as const, text: resumirLousa(store.getState()) }] }
+      return { content: [{ type: 'text' as const, text: resumirLousa(store.getState(), detalhe) }] }
     },
   )
 

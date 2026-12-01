@@ -80,7 +80,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
     expect(r.isError).toBeFalsy()
     expect(text(r)).toContain('3/12 nós')
-    expect(text(r)).toContain('http://localhost:5175')
+    expect(text(r)).not.toContain('http://localhost:5175') // respostas curtas: o endereço só vem no lousa_limpar
     const last = views.at(-1)!
     expect(last.titulo).toBe('API REST')
     expect(last.nos).toHaveLength(3)
@@ -240,7 +240,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       // a página manda o que o usuário circulou (inclui um id que não existe: é descartado)
       await store.definirMarcacoes(aulaId, [marca('c1', ['api'], ['cliente', 'fantasma']), marca('t1', [], [], 'isso aqui?')])
 
-      const r = text(await call('lousa_ler', {}))
+      const r = text(await call('lousa_ler', { detalhe: 'completo' }))
       expect(r).toMatch(/Título: API REST/)
       expect(r).toMatch(/- api: "API" \(processo\)/)
       expect(r).toMatch(/- cliente → api \("pede"\)/)
@@ -319,7 +319,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     it('correções e vocabulário entram no lousa_ler, podem ser apagados e destacados', async () => {
       await call('lousa_correcao', { id: 'c1', errado: 'Yo soy 20 años', certo: 'Tengo 20 años', idioma: 'es' })
       await call('lousa_vocabulario', { id: 'v1', palavra: 'sin embargo', traducao: 'porém', exemplo: 'Sin embargo, vino.', idioma: 'es' })
-      const ler = text(await call('lousa_ler', {}))
+      const ler = text(await call('lousa_ler', { detalhe: 'completo' }))
       expect(ler).toMatch(/- c1 \[es\]: "Yo soy 20 años" → "Tengo 20 años"/)
       expect(ler).toMatch(/- v1 \[es\]: sin embargo = porém/)
       expect((await call('lousa_destacar', { id: 'c1' })).isError).toBeFalsy()
@@ -362,7 +362,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
     it('lousa_ler avisa o que está escondido; apagar e limpar removem dos ocultos', async () => {
       await call('lousa_prova', { ids: ['http'] })
-      expect(text(await call('lousa_ler', {}))).toMatch(/Escondidos na prova \(1\): http — o usuário vê "\?"/)
+      expect(text(await call('lousa_ler', { detalhe: 'completo' }))).toMatch(/Escondidos na prova \(1\): http — o usuário vê "\?"/)
       await call('lousa_apagar', { ids: ['http'] })
       expect(views.at(-1)!.ocultos).toEqual([])
       await call('lousa_prova', { ids: ['api'] })
@@ -373,6 +373,23 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     it('o manual explica o modo prova', async () => {
       expect(client.getInstructions()).toMatch(/esconda 2–3 partes importantes \(lousa_prova\), peça para o usuário completar/)
     })
+  })
+
+  it('lousa_ler padrão é curto (uma linha por grupo) e mantém as marcações completas', async () => {
+    await call('lousa_limpar', { titulo: 'API REST' })
+    await call('lousa_passo', {
+      nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }],
+      ligacoes: [{ de: 'cliente', para: 'api' }],
+      notas: [{ id: 'http', texto: 'HTTP', estilo: 'palavra-chave' }],
+    })
+    await store.definirMarcacoes(store.getState().aulaId, [
+      { id: 'shape:m', tipo: 'desenho', cobre: ['api'], toca: [], perto: [], ancora: ['api'], criadaEm: 1, shape: {} },
+    ])
+    const curto = text(await call('lousa_ler', {}))
+    const completo = text(await call('lousa_ler', { detalhe: 'completo' }))
+    expect(curto.split(/\r?\n/).slice(0, 3)).toEqual(['Título: API REST · 2 nós, 1 ligações', 'Nós: cliente "Cliente"; api "API"', 'Anotações: http "HTTP"'])
+    expect(curto).toMatch(/\(MAIS RECENTE\) desenho à mão; cobre: api/)
+    expect(curto.length).toBeLessThan(completo.length)
   })
 
   describe('lousa_passo', () => {

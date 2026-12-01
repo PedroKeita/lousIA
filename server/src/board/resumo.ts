@@ -3,11 +3,25 @@ import { todosOsIds, type BoardState } from './state.ts'
 const TIPO_MARCACAO: Record<string, string> = { desenho: 'desenho à mão', texto: 'texto escrito', forma: 'forma', seta: 'seta/linha', outro: 'marcação' }
 
 /** Resumo em texto do estado da lousa, para o Claude "ler" o que está desenhado e o que o usuário marcou. */
-export function resumirLousa(s: BoardState): string {
+const corta = (t: string, n = 40) => (t.length > n ? `${t.slice(0, n - 1)}…` : t)
+
+/** Versão curta (padrão): uma linha por grupo, ids com rótulo; marcações sempre completas. */
+function resumoCurto(s: BoardState): string[] {
+  const linhas = [`Título: ${s.titulo ?? '(sem título)'} · ${s.nos.length} nós, ${s.ligacoes.length} ligações`]
+  if (s.nos.length) linhas.push(`Nós: ${s.nos.map((n) => `${n.id} "${corta(n.rotulo, 24)}"${n.imagem ? ' [imagem]' : ''}`).join('; ')}`)
+  if (s.notas.length) linhas.push(`Anotações: ${s.notas.map((n) => `${n.id} "${corta(n.texto)}"`).join('; ')}`)
+  if (s.correcoes.length) linhas.push(`Correções: ${s.correcoes.map((c) => `${c.id} "${corta(c.errado, 30)}"`).join('; ')}`)
+  if (s.vocabulario.length) linhas.push(`Vocabulário: ${s.vocabulario.map((v) => `${v.id} ${v.palavra}`).join('; ')}`)
+  if (s.ocultos.length) linhas.push(`Escondidos na prova: ${s.ocultos.join(', ')} (não diga a resposta antes de ele tentar)`)
+  return linhas
+}
+
+export function resumirLousa(s: BoardState, detalhe: 'resumo' | 'completo' = 'completo'): string {
   if (s.titulo === null && s.nos.length === 0 && s.notas.length === 0 && s.correcoes.length === 0 && s.vocabulario.length === 0 && s.marcacoes.length === 0) {
     return 'A lousa está vazia. Use lousa_limpar para começar uma aula.'
   }
-  const linhas: string[] = [`Título: ${s.titulo ?? '(sem título)'}`]
+  const linhas: string[] = detalhe === 'resumo' ? resumoCurto(s) : [`Título: ${s.titulo ?? '(sem título)'}`]
+  if (detalhe === 'resumo') return [...linhas, ...marcacoesEmTexto(s)].join('\n')
 
   const diagrama = s.nos.filter((n) => !n.imagem)
   const imagens = s.nos.filter((n) => n.imagem)
@@ -39,11 +53,18 @@ export function resumirLousa(s: BoardState): string {
     linhas.push('', `Escondidos na prova (${s.ocultos.length}): ${s.ocultos.join(', ')} — o usuário vê "?" no lugar; não diga a resposta antes de ele tentar.`)
   }
 
+  linhas.push(...marcacoesEmTexto(s))
+  return linhas.join('\n')
+}
+
+/** Marcações do usuário, da mais recente para a mais antiga (iguais nos dois formatos). */
+function marcacoesEmTexto(s: BoardState): string[] {
+  const linhas: string[] = []
   // a mais recente primeiro: em geral é sobre ela que o usuário está perguntando
   const existentes = new Set(todosOsIds(s))
   const so = (ids: readonly string[]) => ids.filter((id) => existentes.has(id))
   const marcacoes = [...s.marcacoes].sort((a, b) => b.criadaEm - a.criadaEm)
-  linhas.push('', `Marcações do usuário (${marcacoes.length}, da mais recente para a mais antiga):`)
+  linhas.push(`Marcações do usuário (${marcacoes.length}, da mais recente para a mais antiga):`)
   if (marcacoes.length === 0) linhas.push('- nenhuma (o usuário não desenhou nada à mão)')
   marcacoes.forEach((m, i) => {
     const cobre = so(m.cobre)
@@ -61,5 +82,5 @@ export function resumirLousa(s: BoardState): string {
     if (!cobre.length && !toca.length && !perto.length && !ancora.length) partes.push('não está sobre nenhum elemento')
     linhas.push(`- ${partes.join('; ')}`)
   })
-  return linhas.join('\n')
+  return linhas
 }

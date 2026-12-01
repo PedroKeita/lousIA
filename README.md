@@ -51,6 +51,7 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 
 | Ferramenta | Entrada | O que faz |
 |---|---|---|
+| `lousa_passo` | `nos?`, `ligacoes?`, `notas?`, `destacar?`, `zoom?` | **Recomendada:** um passo inteiro da aula (uma ideia) numa chamada só, aplicado de uma vez; se uma parte for inválida, nada é aplicado |
 | `lousa_limpar` | `titulo` | Arquiva a aula atual no histórico e começa outra |
 | `lousa_diagrama` | `nos: {id, rotulo, tipo}[]`, `ligacoes: {de, para, rotulo?}[]` | **Acrescenta** ao diagrama e recalcula o layout (máx. 12 nós) |
 | `lousa_escrever` | `id?`, `texto`, `estilo: "palavra-chave" \| "lista" \| "formula"`, `tamanho?: "pequeno" \| "medio" \| "grande" \| "titulo"`, `cor?` | Escreve na coluna de anotações |
@@ -60,7 +61,7 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 | `lousa_editar` | `id`, `texto?`, `tamanho?`, `cor?` | Altera anotação, rótulo/cor de nó ou legenda de imagem, sem apagar nada |
 | `lousa_destacar` | `id`, `estilo?: "circular" \| "sublinhar" \| "piscar"` | Destaque temporário (~3 s) na página; não muda o estado |
 | `lousa_zoom` | `alvo: id \| "tudo"` | Aproxima a câmera de um elemento, ou volta à lousa inteira |
-| `lousa_ler` | (nada) | Resumo da lousa: título, elementos com ids, ligações, anotações, correções, vocabulário e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
+| `lousa_ler` | `detalhe?: "resumo" \| "completo"` | Resumo da lousa: título, elementos com ids, ligações, anotações, correções, vocabulário e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
 | `lousa_correcao` | `errado`, `certo`, `explicacao?`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: escreve na coluna **Correções**, com o errado riscado em vermelho, o certo em verde e a explicação embaixo |
 | `lousa_vocabulario` | `palavra`, `traducao`, `exemplo`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: cartão de vocabulário na coluna de anotações |
 | `lousa_prova` | `ids: string[]` | Modo prova: esconde elementos, com um "?" no lugar e sem mudar o layout |
@@ -108,6 +109,23 @@ As correções e o vocabulário de cada aula ficam salvos em `lousa.json` e no h
 
 - **Ids:** todo elemento (nó, imagem, ilustração, anotação) tem um id único na lousa inteira. Toda resposta lista os ids criados (`Ids criados: …`). Em `lousa_escrever`, o id é opcional e, se faltar, vira `nota_1`, `nota_2`…
 - **Cores:** paleta fechada com os nomes do tldraw: `black`, `grey`, `light-violet`, `violet`, `blue`, `light-blue`, `yellow`, `orange`, `green`, `light-green`, `light-red`, `red` e `white`. Hex não é aceito.
+
+### Economia de tokens
+
+As ferramentas viajam em **toda** mensagem para o Claude, então o tamanho delas pesa no consumo:
+
+- **Manual nas instruções do servidor:** o "manual do professor" vai uma vez só, nas instruções do servidor MCP ([server/src/mcp/manual.ts](server/src/mcp/manual.ts)). As descrições das ferramentas têm uma ou duas frases.
+- **`LOUSA_MODOS`:** escolhe quais grupos de ferramentas ficam ligados. O padrão é `basico` (aula, imagens, edição, destaque, zoom e leitura). Os outros são `idiomas`, `prova`, `flashcards` e `obsidian`, ou `tudo`. Exemplo: `"env": { "LOUSA_MODOS": "basico,idiomas" }`.
+- **`lousa_passo`:** aplica uma ideia inteira numa chamada só. O manual pede 2 a 4 passos por resposta.
+- **Respostas curtas:** só os ids criados. O endereço da lousa aparece só no `lousa_limpar`, e o `lousa_ler` é resumido por padrão.
+
+| Modos | Ferramentas | Tokens por mensagem (aprox.) |
+|---|---|---|
+| antes desta otimização | 17 | ~5.900 |
+| `basico` (padrão) | 11 | ~2.400 |
+| `tudo` | 18 | ~3.500 |
+
+Um teste falha se a lista de ferramentas passar do orçamento, para o custo não voltar a crescer sem ninguém perceber.
 
 ### Na página
 
