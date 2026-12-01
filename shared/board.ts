@@ -97,6 +97,31 @@ export const MarcacaoSchema = z.object({
 })
 export type Marcacao = z.infer<typeof MarcacaoSchema>
 
+export const MAX_COLUNAS = 5
+export const MAX_LINHAS_TABELA = 12
+export const MAX_CELULA = 120
+export const MAX_TABELAS = 4
+
+/** Tabela de verdade (grade com cabeçalho), ex.: comparação "present perfect × past simple". */
+export const TabelaSchema = z.object({
+  id: z.string().max(32),
+  titulo: z.string().max(80).optional(),
+  /** Cabeçalho: uma entrada por coluna. */
+  colunas: z.array(z.string().max(MAX_CELULA)).min(2).max(MAX_COLUNAS),
+  /** Cada linha tem exatamente uma célula por coluna. */
+  linhas: z.array(z.array(z.string().max(MAX_CELULA)).max(MAX_COLUNAS)).min(1).max(MAX_LINHAS_TABELA),
+})
+export type Tabela = z.infer<typeof TabelaSchema>
+
+/** Na view a tabela já vem posicionada e medida: x,y do canto, largura de cada coluna e altura de cada linha (cabeçalho = linha 0). */
+export const TabelaViewSchema = TabelaSchema.extend({
+  x: z.number(),
+  y: z.number(),
+  larguras: z.array(z.number().positive()),
+  alturas: z.array(z.number().positive()),
+})
+export type TabelaView = z.infer<typeof TabelaViewSchema>
+
 export const BoardViewSchema = z.object({
   /** Muda a cada `lousa_limpar`: a página apaga tudo quando ele muda. */
   aulaId: z.string(),
@@ -137,6 +162,7 @@ export const BoardViewSchema = z.object({
   /** `correcoes` só tem largura quando há correções na aula. */
   areas: z.object({ titulo: BoxSchema, diagrama: BoxSchema, notas: BoxSchema, correcoes: BoxSchema.optional() }),
   marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),
+  tabelas: z.array(TabelaViewSchema).max(MAX_TABELAS).default([]),
 })
 export type BoardView = z.infer<typeof BoardViewSchema>
 

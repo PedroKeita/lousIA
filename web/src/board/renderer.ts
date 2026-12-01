@@ -1,6 +1,7 @@
 import { AssetRecordType, createShapeId, toRichText, type Editor, type TLRichText, type TLShapeId, type TLShapePartial } from 'tldraw'
 import { Escrita, type TextoNovo } from './escrita.ts'
 import { alturaEstimadaTexto } from './alturaTexto.ts'
+import { renderTabelas } from './tabela.ts'
 import type { BoardView, Cor, EstiloNota, Imagem, TamanhoTexto, TipoNo } from '../../../shared/board.ts'
 
 const MOVE_MS = 300
@@ -103,6 +104,7 @@ export class BoardRenderer {
       this.renderEdges(board)
       this.renderNotes(board)
       this.renderCorrecoes(board)
+      renderTabelas(this.editor, board.tabelas, this.ocultos)
     })
     if (animar) this.escrita.iniciar(this.novos)
   }
@@ -133,7 +135,9 @@ export class BoardRenderer {
   /** Formas do tldraw que representam um elemento da lousa (nó, imagem + legenda, anotação). */
   shapeIdsFor(id: string): TLShapeId[] {
     const correcao = ['e', 'c', 'x'].map((parte) => correcaoShapeId(id, parte))
-    return [nodeId(id), captionShapeId(id), noteId(id), vocabShapeId(id), ...correcao].filter((sid) => this.editor.getShape(sid))
+    // tabela: todas as células e o título (prefixo lousa_tab_<id>~)
+    const tabela = [...this.editor.getCurrentPageShapeIds()].filter((sid) => sid.startsWith(`shape:${PREFIX}tab_${id}~`))
+    return [nodeId(id), captionShapeId(id), noteId(id), vocabShapeId(id), ...correcao, ...tabela].filter((sid) => this.editor.getShape(sid))
   }
 
   private clearAll(): void {

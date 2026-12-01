@@ -5,7 +5,7 @@ import type { Editor } from 'tldraw'
  * Legendas de imagem (leg) e cartões da prova (pv) ficam de fora: apagá-los não deve sumir com a imagem
  * nem com a resposta escondida.
  */
-const FORMA_DE_ELEMENTO = /^shape:lousa_(no|nota|voc|cor)_([a-z0-9_]+)(?:~[a-z])?$/
+const FORMA_DE_ELEMENTO = /^shape:lousa_(no|nota|voc|cor|tab)_([a-z0-9_]+)(?:~[a-z0-9]+)?$/
 
 /** Ids dos elementos da aula a partir das formas que o usuário removeu (sem repetição). */
 export function idsApagadosPeloUsuario(formasRemovidas: readonly string[]): string[] {

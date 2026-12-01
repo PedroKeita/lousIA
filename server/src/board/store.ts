@@ -1,6 +1,7 @@
 import type { BoardView, Comando, Marcacao } from '../../../shared/board.ts'
 import { layoutDiagram, ligKey, type Direction } from '../layout/elk.ts'
-import { areas } from '../layout/regions.ts'
+import { DIAGRAMA_ORIGEM, areas } from '../layout/regions.ts'
+import { GAP_TABELAS, posicionarTabelas } from '../layout/tabela.ts'
 import { EMPTY_BOARD, apagar, definirMarcacoes, type BoardState, type Result } from './state.ts'
 
 export type Listener = (view: BoardView) => void
@@ -123,14 +124,26 @@ export class BoardStore {
       correcoes: [...state.correcoes],
       vocabulario: [...state.vocabulario],
       ocultos: [...state.ocultos],
-      areas: areas(layout.size, state.correcoes.length > 0),
+      ...comTabelas(state, layout.size),
       marcacoes: [...state.marcacoes],
     }
   }
 }
 
+/**
+ * Tabelas embaixo do diagrama (ou no lugar dele, se não há nós). A área do diagrama cresce para
+ * caber as tabelas: assim a coluna de anotações fica sempre à direita delas, sem sobrepor.
+ */
+function comTabelas(state: BoardState, diagrama: { w: number; h: number }): Pick<BoardView, 'tabelas' | 'areas'> {
+  const temNos = diagrama.w > 0
+  const origem = { x: DIAGRAMA_ORIGEM.x, y: DIAGRAMA_ORIGEM.y + (temNos ? diagrama.h + GAP_TABELAS : 0) }
+  const { tabelas, bloco } = posicionarTabelas(state.tabelas, origem, state.posicoes)
+  const tamanho = bloco.h === 0 ? diagrama : { w: Math.max(diagrama.w, bloco.w), h: origem.y - DIAGRAMA_ORIGEM.y + bloco.h }
+  return { tabelas, areas: areas(tamanho, state.correcoes.length > 0) }
+}
+
 function emptyView(state: BoardState): BoardView {
-  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], areas: areas({ w: 0, h: 0 }, false), marcacoes: [] }
+  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], areas: areas({ w: 0, h: 0 }, false), marcacoes: [], tabelas: [] }
 }
 
 /**

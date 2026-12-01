@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CorrecaoSchema, VocabularioSchema, CORES, ESTILOS_NOTA, ImagemSchema, MAX_MARCACOES, MarcacaoSchema, TAMANHOS_TEXTO, TIPOS_NO_VIEW } from '../../../shared/board.ts'
+import { MAX_TABELAS, TabelaSchema, CorrecaoSchema, VocabularioSchema, CORES, ESTILOS_NOTA, ImagemSchema, MAX_MARCACOES, MarcacaoSchema, TAMANHOS_TEXTO, TIPOS_NO_VIEW } from '../../../shared/board.ts'
 import type { BoardState } from './state.ts'
 
 /**
@@ -37,4 +37,5 @@ export const BoardStateSchema = z.object({
   ocultos: z.array(z.string().max(32)).max(200).default([]),
   marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),
   posicoes: z.record(z.string().max(32), z.object({ x: z.number().finite(), y: z.number().finite() })).default({}),
+  tabelas: z.array(TabelaSchema).max(MAX_TABELAS).default([]),
 }) satisfies z.ZodType<BoardState, unknown>

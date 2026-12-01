@@ -3,7 +3,7 @@ import { BoardCamera, PAUSA_MS } from './camera.ts'
 import type { BoardView } from '../../../shared/board.ts'
 
 const box = { x: 0, y: 0, w: 100, h: 100 }
-const board: BoardView = { aulaId: '1', titulo: 'T', nos: [], ligacoes: [], notas: [], areas: { titulo: box, diagrama: box, notas: box }, marcacoes: [], correcoes: [], vocabulario: [], ocultos: [] }
+const board: BoardView = { aulaId: '1', titulo: 'T', nos: [], ligacoes: [], notas: [], areas: { titulo: box, diagrama: box, notas: box }, marcacoes: [], correcoes: [], vocabulario: [], ocultos: [], tabelas: [] }
 
 function setup() {
   let agora = 1_000

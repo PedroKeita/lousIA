@@ -19,6 +19,7 @@ const view = (over: Partial<BoardView> = {}): BoardView =>
       notas: { x: 864, y: 110, w: NOTAS_W, h: 500 },
     },
     marcacoes: [],
+    tabelas: [],
     ...over,
   }) as BoardView
 

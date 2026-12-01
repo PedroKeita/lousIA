@@ -32,7 +32,16 @@ function tamanhoDo(view: BoardView, id: string): Result<{ w: number; h: number }
   if (no) return { ok: true, value: { w: no.w, h: no.h } }
   const nota = view.notas.find((n) => n.id === id)
   if (nota) return { ok: true, value: { w: NOTAS_W, h: alturaNota(nota.texto) } }
+  const tabela = caixaDaTabela(view, id)
+  if (tabela) return { ok: true, value: { w: tabela.w, h: tabela.h } }
   return { ok: false, error: `O id '${id}' não está na lousa.` }
+}
+
+/** Tabela: a grade (sem o título); a posição dela já vem calculada na view. */
+function caixaDaTabela(view: BoardView, id: string): Caixa | null {
+  const t = view.tabelas.find((x) => x.id === id)
+  if (!t) return null
+  return { x: t.x, y: t.y, w: t.larguras.reduce((a, b) => a + b, 0), h: t.alturas.reduce((a, b) => a + b, 0) }
 }
 
 /**
@@ -48,6 +57,8 @@ function caixaDoAlvo(view: BoardView, id: string): Result<Caixa> {
     return { ok: true, value: { x: nota.x, y: nota.y, w, h } }
   }
   if (nota) return { ok: false, error: `A anotação '${id}' ainda está no empilhamento automático. Mova-a primeiro com lugar, e depois use ela como referência.` }
+  const tabela = caixaDaTabela(view, id)
+  if (tabela) return { ok: true, value: tabela }
   return { ok: false, error: `O alvo '${id}' não está na lousa.` }
 }
 

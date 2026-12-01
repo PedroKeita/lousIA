@@ -1,4 +1,4 @@
-import { MAX_NOS, TAMANHOS_TEXTO, type Cor, type Correcao, type Marcacao, type Vocabulario, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
+import { MAX_NOS, MAX_TABELAS, TAMANHOS_TEXTO, type Cor, type Tabela, type Correcao, type Marcacao, type Vocabulario, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
 
 /** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
 export interface No {
@@ -38,6 +38,8 @@ export interface BoardState {
   readonly marcacoes: readonly Marcacao[]
   /** Posições que o Claude escolheu (lousa_editar com lugar/ao_lado_de/abaixo_de), em coordenadas da página. Fixas: o layout automático não as move. */
   readonly posicoes: Readonly<Record<string, Posicao>>
+  /** Tabelas de verdade (grade), ex.: comparações. */
+  readonly tabelas: readonly Tabela[]
 }
 
 export interface Posicao {
@@ -49,7 +51,7 @@ export const MAX_NOTAS = 20
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
-export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], marcacoes: [], posicoes: {} }
+export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], marcacoes: [], posicoes: {}, tabelas: [] }
 
 export function limpar(state: BoardState, titulo: string): BoardState {
   return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
@@ -59,7 +61,7 @@ const ligKey = (l: { de: string; para: string }) => `${l.de}->${l.para}`
 
 /** Todos os ids da lousa (nós, imagens e anotações) num único espaço: nenhum id se repete entre tipos. */
 export function todosOsIds(state: BoardState): string[] {
-  return [...state.nos.map((n) => n.id), ...state.notas.map((n) => n.id), ...state.correcoes.map((c) => c.id), ...state.vocabulario.map((v) => v.id)]
+  return [...state.nos.map((n) => n.id), ...state.notas.map((n) => n.id), ...state.correcoes.map((c) => c.id), ...state.vocabulario.map((v) => v.id), ...state.tabelas.map((t) => t.id)]
 }
 
 /** Ids presentes em `depois` que não estavam em `antes` (para as respostas listarem o que foi criado). */
@@ -191,6 +193,7 @@ export function apagar(state: BoardState, ids: readonly string[]): ResultadoApag
       notas: state.notas.filter((n) => !alvo.has(n.id)),
       correcoes: state.correcoes.filter((c) => !alvo.has(c.id)),
       vocabulario: state.vocabulario.filter((v) => !alvo.has(v.id)),
+      tabelas: state.tabelas.filter((t) => !alvo.has(t.id)),
       ocultos: state.ocultos.filter((id) => !alvo.has(id)),
       ligacoes,
       posicoes: Object.fromEntries(Object.entries(state.posicoes).filter(([id]) => !alvo.has(id))),
@@ -364,4 +367,25 @@ export function revelar(state: BoardState, ids: readonly string[] | 'tudo'): Res
     alterados: state.ocultos.filter((id) => alvo.has(id)),
     inexistentes: [...alvo].filter((id) => !existentes.has(id)),
   }
+}
+
+/**
+ * Cria a tabela, ou substitui a que tem o mesmo id (assim dá para acrescentar uma linha reenviando a tabela).
+ * Linhas mais curtas que o cabeçalho ganham células vazias; mais longas são recusadas.
+ */
+export function definirTabela(state: BoardState, tabela: Tabela): Result<BoardState> {
+  const existente = state.tabelas.find((t) => t.id === tabela.id)
+  if (!existente && todosOsIds(state).includes(tabela.id)) {
+    return { ok: false, error: `O id '${tabela.id}' já está em uso por outro elemento. Escolha outro id para a tabela.` }
+  }
+  if (!existente && state.tabelas.length >= MAX_TABELAS) {
+    return { ok: false, error: `Já há ${MAX_TABELAS} tabelas nesta aula. Apague uma (lousa_apagar) ou reaproveite o id de uma delas.` }
+  }
+  const n = tabela.colunas.length
+  const longa = tabela.linhas.findIndex((l) => l.length > n)
+  if (longa >= 0) return { ok: false, error: `A linha ${longa + 1} tem ${tabela.linhas[longa].length} células, mas o cabeçalho tem ${n} colunas.` }
+  const linhas = tabela.linhas.map((l) => [...l, ...Array<string>(n - l.length).fill('')])
+  const nova: Tabela = { ...tabela, colunas: [...tabela.colunas], linhas }
+  const tabelas = existente ? state.tabelas.map((t) => (t.id === tabela.id ? nova : t)) : [...state.tabelas, nova]
+  return { ok: true, value: { ...state, tabelas } }
 }
