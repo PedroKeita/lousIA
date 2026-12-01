@@ -8,6 +8,7 @@ import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCr
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { resumirLousa } from '../board/resumo.ts'
+import { LEMBRETE } from './manual.ts'
 import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
@@ -20,15 +21,15 @@ import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, 
 const ID = z
   .string()
   .regex(/^[a-z0-9_]{1,32}$/, 'use snake_case: só letras minúsculas, números e _ (até 32 caracteres)')
-  .describe('Identificador curto em snake_case, ex.: "cliente", "banco_dados". Reutilize-o em ligações e em chamadas seguintes.')
+  .describe('snake_case, ex.: "banco_dados"')
 
 const palavras = (max: number) => (s: string) => s.trim().split(/\s+/).length <= max
 
-const TAMANHO_TEXTO = z.enum(TAMANHOS_TEXTO).describe('"pequeno", "medio" (padrão), "grande" ou "titulo" (só uma vez por aula).')
-const COR = z.enum(CORES).describe('Cor do texto (paleta da lousa). Omita para a cor padrão do estilo. Use cor para dar sentido (ex.: red = atenção), não para enfeitar.')
+const TAMANHO_TEXTO = z.enum(TAMANHOS_TEXTO)
+const COR = z.enum(CORES)
 
-const TAMANHO = z.enum(TAMANHOS_IMAGEM).default('media').describe('"pequena", "media" (padrão) ou "grande".')
-const LEGENDA = z.string().trim().min(1).max(80).describe('Legenda curta mostrada embaixo da imagem.')
+const TAMANHO = z.enum(TAMANHOS_IMAGEM).default('media')
+const LEGENDA = z.string().trim().min(1).max(80)
 
 export function registerTools(
   server: McpServer,
@@ -41,6 +42,8 @@ export function registerTools(
   obsidian: { pastaExportes: string | null; cofre?: () => Promise<Result<string>>; esperaPngMs?: number; agora?: () => Date } = { pastaExportes: null },
 ): void {
   const abrir = obsidian.cofre ?? (() => abrirCofre())
+  /** O lembrete curto do manual vai só no primeiro lousa_limpar de cada conexão. */
+  let lembrado = false
   const agora = obsidian.agora ?? (() => new Date())
 
   const erro = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] })
@@ -65,7 +68,7 @@ export function registerTools(
     {
       title: 'Limpar lousa',
       description: LIMPAR_DESC,
-      inputSchema: { titulo: z.string().trim().min(1).max(80).describe('Título curto da aula, ex.: "Como funciona uma API REST".') },
+      inputSchema: { titulo: z.string().trim().min(1).max(80) },
     },
     async ({ titulo }) => {
       let arquivo: string | null = null
@@ -74,7 +77,8 @@ export function registerTools(
       } catch (err) {
         return erro(`Não consegui arquivar a aula anterior, então não limpei a lousa (${err instanceof Error ? err.message : String(err)}).`)
       }
-      const nota = arquivo ? ' A aula anterior foi arquivada no histórico.' : ''
+      const nota = (arquivo ? ' A aula anterior foi arquivada no histórico.' : '') + (lembrado ? '' : ` ${LEMBRETE}`)
+      lembrado = true
       return respond((s) => ({ ok: true, value: limpar(s, titulo) }), () => `Lousa limpa. Título: "${titulo}".${nota}`)
     },
   )
@@ -89,22 +93,20 @@ export function registerTools(
           .array(
             z.object({
               id: ID,
-              rotulo: z.string().trim().min(1).max(40).refine(palavras(4), 'rótulo com no máximo 4 palavras').describe('Texto do nó, até 4 palavras.'),
+              rotulo: z.string().trim().min(1).max(40).refine(palavras(4), 'rótulo com no máximo 4 palavras').describe('até 4 palavras'),
               tipo: z.enum(TIPOS_NO),
             }),
           )
-          .max(MAX_NOS)
-          .describe('Nós novos desta parte da explicação (de preferência 1–3).'),
+          .max(MAX_NOS),
         ligacoes: z
           .array(
             z.object({
               de: ID,
               para: ID,
-              rotulo: z.string().trim().max(30).refine(palavras(3), 'rótulo da ligação com no máximo 3 palavras').optional().describe('Verbo curto, ex.: "envia", "consulta".'),
+              rotulo: z.string().trim().max(30).refine(palavras(3), 'rótulo da ligação com no máximo 3 palavras').optional().describe('verbo curto'),
             }),
           )
-          .default([])
-          .describe('Ligações novas. Podem citar ids de chamadas anteriores.'),
+          .default([]),
       },
     },
     ({ nos, ligacoes }) =>
@@ -120,8 +122,8 @@ export function registerTools(
       title: 'Escrever anotação',
       description: ESCREVER_DESC,
       inputSchema: {
-        id: ID.optional().describe('Id opcional (snake_case) para editar/apagar/destacar depois. Se omitir, é gerado (nota_1, nota_2…).'),
-        texto: z.string().trim().min(1).max(200).describe('O que escrever.'),
+        id: ID.optional(),
+        texto: z.string().trim().min(1).max(200),
         estilo: z.enum(ESTILOS_NOTA),
         tamanho: TAMANHO_TEXTO.optional(),
         cor: COR.optional(),
@@ -143,7 +145,7 @@ export function registerTools(
       title: 'Apagar elementos',
       description: APAGAR_DESC,
       inputSchema: {
-        ids: z.array(z.string().trim().min(1).max(32)).min(1).max(20).describe('Ids a apagar (nós, imagens, ilustrações ou anotações).'),
+        ids: z.array(z.string().trim().min(1).max(32)).min(1).max(20),
       },
     },
     async ({ ids }) => {
@@ -169,8 +171,8 @@ export function registerTools(
       title: 'Editar elemento',
       description: EDITAR_DESC,
       inputSchema: {
-        id: z.string().trim().min(1).max(32).describe('Id do elemento a alterar.'),
-        texto: z.string().trim().min(1).max(200).optional().describe('Novo texto (anotação), rótulo (nó, até 4 palavras) ou legenda (imagem).'),
+        id: z.string().trim().min(1).max(32),
+        texto: z.string().trim().min(1).max(200).optional(),
         tamanho: TAMANHO_TEXTO.optional(),
         cor: COR.optional(),
       },
@@ -198,8 +200,8 @@ export function registerTools(
       title: 'Destacar elemento',
       description: DESTACAR_DESC,
       inputSchema: {
-        id: z.string().trim().min(1).max(32).describe('Id do elemento que você está explicando agora.'),
-        estilo: z.enum(ESTILOS_DESTAQUE).default('circular').describe('"circular" (padrão), "sublinhar" ou "piscar".'),
+        id: z.string().trim().min(1).max(32),
+        estilo: z.enum(ESTILOS_DESTAQUE).default('circular'),
       },
     },
     async ({ id, estilo }) => {
@@ -219,8 +221,8 @@ export function registerTools(
     },
   )
 
-  const IDIOMA = z.enum(IDIOMAS).describe('"en" (inglês) ou "es" (espanhol).')
-  const ID_OPCIONAL = ID.optional().describe('Id opcional (snake_case). Se omitir, é gerado.')
+  const IDIOMA = z.enum(IDIOMAS)
+  const ID_OPCIONAL = ID.optional()
 
   server.registerTool(
     'lousa_correcao',
@@ -228,9 +230,9 @@ export function registerTools(
       title: 'Corrigir frase (modo idiomas)',
       description: CORRECAO_DESC,
       inputSchema: {
-        errado: z.string().trim().min(1).max(300).describe('A frase (ou trecho) como o usuário disse.'),
-        certo: z.string().trim().min(1).max(300).describe('A forma correta.'),
-        explicacao: z.string().trim().min(1).max(300).optional().describe('A regra em uma linha, em português.'),
+        errado: z.string().trim().min(1).max(300),
+        certo: z.string().trim().min(1).max(300),
+        explicacao: z.string().trim().min(1).max(300).optional().describe('regra em 1 linha, em português'),
         idioma: IDIOMA,
         id: ID_OPCIONAL,
       },
@@ -248,9 +250,9 @@ export function registerTools(
       title: 'Cartão de vocabulário (modo idiomas)',
       description: VOCABULARIO_DESC,
       inputSchema: {
-        palavra: z.string().trim().min(1).max(80).describe('Palavra ou expressão no idioma praticado.'),
-        traducao: z.string().trim().min(1).max(120).describe('Tradução para o português.'),
-        exemplo: z.string().trim().min(1).max(300).describe('Frase curta de exemplo no idioma praticado.'),
+        palavra: z.string().trim().min(1).max(80),
+        traducao: z.string().trim().min(1).max(120),
+        exemplo: z.string().trim().min(1).max(300),
         idioma: IDIOMA,
         id: ID_OPCIONAL,
       },
@@ -271,8 +273,7 @@ export function registerTools(
         extras: z
           .array(z.object({ frente: z.string().trim().min(1).max(300), verso: z.string().trim().min(1).max(800) }))
           .max(20)
-          .default([])
-          .describe('Cards de conceito escritos por você (pergunta → resposta curta), além dos gerados automaticamente.'),
+          .default([]),
       },
     },
     async ({ extras }) => {
@@ -312,7 +313,7 @@ export function registerTools(
 
   server.registerTool(
     'lousa_prova',
-    { title: 'Modo prova: esconder partes', description: PROVA_DESC, inputSchema: { ids: IDS.describe('Ids a esconder (2–3 partes importantes).') } },
+    { title: 'Modo prova: esconder partes', description: PROVA_DESC, inputSchema: { ids: IDS } },
     ({ ids }) => prova((s) => esconder(s, ids), 'esconder'),
   )
 
@@ -321,7 +322,7 @@ export function registerTools(
     {
       title: 'Modo prova: revelar',
       description: REVELAR_DESC,
-      inputSchema: { ids: z.union([z.literal('tudo'), IDS]).describe('Ids a revelar, ou "tudo".') },
+      inputSchema: { ids: z.union([z.literal('tudo'), IDS]) },
     },
     ({ ids }) => prova((s) => revelar(s, ids), 'revelar'),
   )
@@ -331,7 +332,7 @@ export function registerTools(
     {
       title: 'Buscar nas notas do Obsidian',
       description: OBSIDIAN_BUSCAR_DESC,
-      inputSchema: { consulta: z.string().trim().min(2).max(200).describe('Palavras-chave do assunto, ex.: "fotossíntese cloroplasto".') },
+      inputSchema: { consulta: z.string().trim().min(2).max(200) },
       annotations: { readOnlyHint: true },
     },
     async ({ consulta }) => {
@@ -351,7 +352,7 @@ export function registerTools(
     {
       title: 'Salvar a aula no Obsidian',
       description: OBSIDIAN_SALVAR_DESC,
-      inputSchema: { resumo: z.string().trim().max(4000).optional().describe('Resumo da aula em Markdown (3–8 linhas), escrito por você.') },
+      inputSchema: { resumo: z.string().trim().max(4000).optional().describe('3–8 linhas em Markdown') },
     },
     async ({ resumo }) => {
       const cofre = await abrir()
@@ -376,7 +377,7 @@ export function registerTools(
       title: 'Aproximar a lousa',
       description: ZOOM_DESC,
       inputSchema: {
-        alvo: z.string().trim().min(1).max(32).describe('Id de um elemento da lousa, ou "tudo" para ver a lousa inteira.'),
+        alvo: z.string().trim().min(1).max(32).describe('id ou "tudo"'),
       },
     },
     async ({ alvo }) => {
@@ -408,7 +409,7 @@ export function registerTools(
       description: IMAGEM_DESC,
       inputSchema: {
         id: ID,
-        origem: z.string().trim().min(1).max(2000).describe('URL https do arquivo de imagem, ou caminho local liberado.'),
+        origem: z.string().trim().min(1).max(2000),
         legenda: LEGENDA,
         tamanho: TAMANHO,
       },
@@ -423,7 +424,7 @@ export function registerTools(
       description: ILUSTRACAO_DESC,
       inputSchema: {
         id: ID,
-        svg: z.string().min(1).max(MAX_SVG_BYTES).describe('Documento SVG completo, começando com <svg ... viewBox="...">.'),
+        svg: z.string().min(1).max(MAX_SVG_BYTES),
         legenda: LEGENDA,
         tamanho: TAMANHO,
       },

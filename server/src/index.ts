@@ -7,6 +7,7 @@ import { DEFAULT_PORT } from '../../shared/board.ts'
 import { BoardStore } from './board/store.ts'
 import { startBoardServer } from './http/server.ts'
 import { registerTools } from './mcp/tools.ts'
+import { MODOS, instrucoes } from './mcp/manual.ts'
 import { log, protectStdout } from './log.ts'
 import { Persistencia } from './board/persistencia.ts'
 import { Deck } from './flashcards/deck.ts'
@@ -39,7 +40,8 @@ async function main(): Promise<void> {
     await store.replace(salvo)
     log(`lousa restaurada de ${persistencia.arquivo}`)
   }
-  const mcp = new McpServer({ name: 'lousia', version: '0.1.0' })
+  // o manual do professor vai UMA vez nas instruções do servidor (não em cada descrição de ferramenta)
+  const mcp = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instrucoes(new Set(MODOS)) })
 
   let boardUrl = `http://localhost:${port}`
   const deck = new Deck(persistencia.pasta)

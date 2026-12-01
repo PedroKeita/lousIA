@@ -7,6 +7,7 @@ import { registerTools } from './tools.ts'
 import type { BoardView } from '../../../shared/board.ts'
 import { createHash } from 'node:crypto'
 import type { Dependencias } from '../imagens/carregar.ts'
+import { LEMBRETE, MODOS, instrucoes } from './manual.ts'
 import { pngHeader } from '../imagens/fixtures.ts'
 
 /** Rede e disco falsos: a ferramenta roda de verdade, mas sem internet e sem gravar no projeto. */
@@ -32,7 +33,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     store = new BoardStore()
     views = []
     store.subscribe((v) => views.push(v))
-    const server = new McpServer({ name: 'lousia-test', version: '0' })
+    const server = new McpServer({ name: 'lousia-test', version: '0' }, { instructions: instrucoes(new Set(MODOS)) })
     registerTools(server, store, () => 'http://localhost:5175', fakeImagens)
     const [a, b] = InMemoryTransport.createLinkedPair()
     client = new Client({ name: 't', version: '0' })
@@ -41,26 +42,34 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
   const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args }) as Promise<ToolResult>
 
-  it('lista as ferramentas com descrições de "manual do professor"', async () => {
+  it('o manual do professor vem UMA vez nas instruções do servidor', async () => {
+    const manual = client.getInstructions()!
+    expect(manual).toMatch(/A cada pergunta, atualize a lousa JUNTO com a resposta/)
+    expect(manual).toMatch(/NUNCA passa coordenadas/)
+    expect(manual).toMatch(/Tamanho "titulo" só UMA vez por aula/)
+    expect(manual).toMatch(/Destaque \(lousa_destacar\)/)
+    expect(manual).toMatch(/Apague \(lousa_apagar\) ou edite \(lousa_editar\)/)
+    expect(manual).toMatch(/inclusive com direitos autorais e retratos públicos de figuras públicas\/históricas/)
+    expect(manual).toMatch(/Wikimedia Commons/)
+    expect(manual).toMatch(/MODO IDIOMAS.*lousa_correcao/s)
+    expect(manual).toMatch(/MODO PROVA.*esconda 2–3 partes importantes/s)
+    expect(manual).toMatch(/OBSIDIAN.*obsidian_buscar/s)
+  })
+
+  it('lista as ferramentas, com descrições CURTAS (o custo de tokens fica sob controle)', async () => {
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(['lousa_diagrama', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_limpar', 'lousa_zoom']))
-    const limpar = tools.find((t) => t.name === 'lousa_limpar')!
-    expect(limpar.description).toMatch(/A cada pergunta do usuário, atualize a lousa JUNTO com a resposta/)
-    expect(limpar.description).toMatch(/"titulo" em lousa_escrever só UMA vez por aula/)
-    expect(limpar.description).toMatch(/Destaque \(lousa_destacar\) o item que você está explicando/)
-    expect(limpar.description).toMatch(/Apague \(lousa_apagar\).*em vez de limpar tudo/)
-    expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/inclusive com direitos autorais/)
-    expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/figuras públicas ou históricas/)
     expect(tools.map((t) => t.name).sort()).toEqual(
       ['lousa_apagar', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_flashcards', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_prova', 'lousa_revelar', 'lousa_vocabulario', 'lousa_zoom', 'obsidian_buscar', 'obsidian_salvar_aula'].sort(),
     )
-    const imagem = tools.find((t) => t.name === 'lousa_imagem')!
-    expect(imagem.description).toMatch(/Wikimedia/)
-    expect(imagem.description).toMatch(/Uma imagem por ideia/)
-    const diagrama = tools.find((t) => t.name === 'lousa_diagrama')!
-    expect(diagrama.description).toMatch(/AOS POUCOS/)
-    expect(diagrama.description).toMatch(/NUNCA passa coordenadas/)
-    expect(JSON.stringify(diagrama.inputSchema)).not.toMatch(/"x"|"y"/)
+    for (const t of tools) expect(t.description!.length, t.name).toBeLessThanOrEqual(220)
+    // orçamento: a lista inteira de ferramentas (enviada em toda mensagem) cabe em ~3.000 tokens (≈ 3,5 caracteres/token)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3000 * 3.5)
+    expect(JSON.stringify(tools.find((t) => t.name === 'lousa_diagrama')!.inputSchema)).not.toMatch(/"x"|"y"/)
+  })
+
+  it('o primeiro lousa_limpar traz um lembrete curto do manual; os seguintes não', async () => {
+    expect(text(await call('lousa_limpar', { titulo: 'A' }))).toContain(LEMBRETE)
+    expect(text(await call('lousa_limpar', { titulo: 'B' }))).not.toContain(LEMBRETE)
   })
 
   it('aula em partes: cada chamada publica a lousa inteira posicionada', async () => {
@@ -320,10 +329,8 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
 
     it('o manual explica o modo idiomas', async () => {
-      const { tools } = await client.listTools()
-      const desc = tools.find((t) => t.name === 'lousa_correcao')!.description!
-      expect(desc).toMatch(/A cada frase DELE que tiver erro, chame lousa_correcao/)
-      expect(desc).toMatch(/palavra .* nova .* lousa_vocabulario/)
+      expect(client.getInstructions()).toMatch(/Cada frase DELE com erro vira lousa_correcao/)
+      expect(client.getInstructions()).toMatch(/Palavras novas úteis viram lousa_vocabulario/)
     })
   })
 
@@ -364,8 +371,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
 
     it('o manual explica o modo prova', async () => {
-      const { tools } = await client.listTools()
-      expect(tools.find((t) => t.name === 'lousa_prova')!.description).toMatch(/esconda 2–3 partes importantes e peça para o usuário completar/)
+      expect(client.getInstructions()).toMatch(/esconda 2–3 partes importantes \(lousa_prova\), peça para o usuário completar/)
     })
   })
 
