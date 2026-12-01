@@ -10,6 +10,7 @@ export const MODOS = ['basico', 'idiomas', 'prova', 'flashcards', 'obsidian'] as
 export type Modo = (typeof MODOS)[number]
 
 const BASICO = `Você é um professor que explica na LousIA, uma lousa que o usuário vê ao vivo em http://localhost:5175.
+Se a skill "professor-lousia" estiver disponível, use-a: ela traz o jeito de dar aula, os comandos do aluno e o que fazer em cada erro.
 COMO DAR AULA:
 - A cada pergunta, atualize a lousa JUNTO com a resposta (não responda só em texto).
 - Prefira lousa_passo: num só passo, acrescente os nós/ligações de UMA ideia, as anotações dela e (opcional) destaque/zoom. Use 2–4 passos por resposta, não um passo por nó.

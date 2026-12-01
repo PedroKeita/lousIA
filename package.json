@@ -8,6 +8,7 @@
     "dev:web": "vite",
     "demo": "tsx scripts/demo.ts",
     "build": "vite build && tsup",
+    "skill": "node scripts/empacotar-skill.mjs",
     "start": "node dist/server.js",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"

@@ -172,6 +172,18 @@ O Claude **nunca passa coordenadas**. O "manual do professor" (as descrições d
 
 Os erros voltam com `isError` e dizem o que corrigir.
 
+## Skill de professor (Claude Desktop)
+
+A pasta [skills/professor-lousia/](skills/professor-lousia/) ensina o Claude a dar aula na lousa: o ciclo da aula, o tom de professor, como obedecer aos comandos do aluno ("tira o zoom", "circula o Ceará", "põe lado a lado"), roteiros por tipo de assunto e o que fazer com cada erro das ferramentas. Ela só entra no contexto quando o assunto é estudo, então não pesa nas outras conversas.
+
+Para instalar:
+
+1. `npm run skill` gera `dist/professor-lousia.zip`.
+2. No Claude Desktop: Configurações → Capacidades → Skills → enviar o zip.
+3. Mudou algo na pasta? Rode `npm run skill` de novo e reenvie.
+
+O teste `server/src/mcp/skill.test.ts` falha se a skill citar uma ferramenta que não existe mais.
+
 ## Onde fica cada coisa
 
 | O quê | Arquivo |
