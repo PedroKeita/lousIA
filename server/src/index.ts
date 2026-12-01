@@ -9,6 +9,9 @@ import { startBoardServer } from './http/server.ts'
 import { registerTools } from './mcp/tools.ts'
 import { log, protectStdout } from './log.ts'
 import { Persistencia } from './board/persistencia.ts'
+import { lookup } from 'node:dns'
+
+const HOST_IMAGENS_RECOMENDADO = 'upload.wikimedia.org'
 
 protectStdout()
 
@@ -52,6 +55,10 @@ async function main(): Promise<void> {
       void persistencia.flush().finally(() => process.exit(0))
     })
   }
+
+  // Em algumas máquinas a PRIMEIRA resolução DNS de um processo leva vários segundos (depois o SO guarda em cache).
+  // Pré-aquece a fonte de imagens recomendada para a primeira lousa_imagem não estourar o prazo de 10 s.
+  lookup(HOST_IMAGENS_RECOMENDADO, { all: true }, () => {})
 
   try {
     const mode = await startBoardServer(store, port, findStaticDir())

@@ -44,6 +44,15 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   it('lista as ferramentas com descrições de "manual do professor"', async () => {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(['lousa_diagrama', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_limpar', 'lousa_zoom']))
+    const limpar = tools.find((t) => t.name === 'lousa_limpar')!
+    expect(limpar.description).toMatch(/A cada pergunta do usuário, atualize a lousa JUNTO com a resposta/)
+    expect(limpar.description).toMatch(/"titulo" em lousa_escrever só UMA vez por aula/)
+    expect(limpar.description).toMatch(/Destaque \(lousa_destacar\) o item que você está explicando/)
+    expect(limpar.description).toMatch(/Apague \(lousa_apagar\).*em vez de limpar tudo/)
+    expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/inclusive com direitos autorais/)
+    expect(tools.map((t) => t.name).sort()).toEqual(
+      ['lousa_apagar', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_zoom'].sort(),
+    )
     const imagem = tools.find((t) => t.name === 'lousa_imagem')!
     expect(imagem.description).toMatch(/Wikimedia/)
     expect(imagem.description).toMatch(/Uma imagem por ideia/)

@@ -1,4 +1,4 @@
-# LousIA: v0
+# LousIA
 
 Servidor **MCP** que dá ao Claude (Desktop ou Code) uma lousa. Você conversa com o Claude e ele chama as ferramentas da LousIA; uma página local (tldraw) mostra o diagrama sendo desenhado em tempo real.
 A visão completa está em [tutor-lousa-ia.md](tutor-lousa-ia.md). Esta versão não usa a API da Anthropic, porque roda na sua assinatura do Claude.
@@ -51,11 +51,32 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 
 | Ferramenta | Entrada | O que faz |
 |---|---|---|
-| `lousa_limpar` | `titulo` | Apaga tudo e começa uma aula |
+| `lousa_limpar` | `titulo` | Arquiva a aula atual no histórico e começa outra |
 | `lousa_diagrama` | `nos: {id, rotulo, tipo}[]`, `ligacoes: {de, para, rotulo?}[]` | **Acrescenta** ao diagrama e recalcula o layout (máx. 12 nós) |
-| `lousa_escrever` | `texto`, `estilo: "palavra-chave" \| "lista" \| "formula"` | Escreve na coluna de anotações |
-| `lousa_imagem` | `id`, `origem` (URL https ou arquivo local), `legenda`, `tamanho?: "pequena" \| "media" \| "grande"` | Coloca uma imagem com legenda **como um nó** do diagrama |
+| `lousa_escrever` | `id?`, `texto`, `estilo: "palavra-chave" \| "lista" \| "formula"`, `tamanho?: "pequeno" \| "medio" \| "grande" \| "titulo"`, `cor?` | Escreve na coluna de anotações |
+| `lousa_imagem` | `id`, `origem` (URL ou arquivo local), `legenda`, `tamanho?: "pequena" \| "media" \| "grande"` | Coloca uma imagem com legenda **como um nó** do diagrama |
 | `lousa_ilustracao` | `id`, `svg` (até 20 KB), `legenda`, `tamanho?` | Coloca uma ilustração SVG desenhada pelo Claude, tratada igual a uma imagem |
+| `lousa_apagar` | `ids: string[]` | Apaga elementos (um nó leva as ligações dele); ids inexistentes viram aviso |
+| `lousa_editar` | `id`, `texto?`, `tamanho?`, `cor?` | Altera anotação, rótulo/cor de nó ou legenda de imagem, sem apagar nada |
+| `lousa_destacar` | `id`, `estilo?: "circular" \| "sublinhar" \| "piscar"` | Destaque temporário (~3 s) na página; não muda o estado |
+| `lousa_zoom` | `alvo: id \| "tudo"` | Aproxima a câmera de um elemento, ou volta à lousa inteira |
+| `lousa_ler` | (nada) | Resumo da lousa: título, elementos com ids, ligações, anotações e as **marcações do usuário** com o que cada uma cobre ou toca |
+
+- **Ids:** todo elemento (nó, imagem, ilustração, anotação) tem um id único na lousa inteira. Toda resposta lista os ids criados (`Ids criados: …`). Em `lousa_escrever`, o id é opcional e, se faltar, vira `nota_1`, `nota_2`…
+- **Cores:** paleta fechada com os nomes do tldraw: `black`, `grey`, `light-violet`, `violet`, `blue`, `light-blue`, `yellow`, `orange`, `green`, `light-green`, `light-red`, `red` e `white`. Hex não é aceito.
+
+### Na página
+
+- **Enquadramento:** a lousa se enquadra sozinha a cada mudança. Se você der zoom ou arrastar a lousa, o enquadramento automático pausa por 15 s.
+- **Escrita à mão:** texto novo aparece letra por letra (~30 ms por letra, máx. 1,5 s). Ao recarregar, tudo aparece pronto. A animação fica desligada se o sistema pedir menos movimento (`prefers-reduced-motion`).
+- **Marcações:** o que **você** desenha ou escreve no tldraw vai para o servidor como "marcações", com os ids dos elementos que cada uma cobre ou toca. Elas não entram no layout, ficam salvas e voltam ao recarregar. É assim que o Claude responde "o que é isso?" sobre o que você circulou (`lousa_ler`).
+
+### Salvar a lousa
+
+- O estado fica em `.lousa-cache/lousa.json`, gravado a cada mudança (com debounce e escrita atômica) e carregado quando o servidor inicia. Por isso reiniciar o Claude Desktop ou fazer um build novo não apaga a lousa.
+- Se o arquivo estiver corrompido, a lousa começa vazia e o arquivo ruim é guardado como `lousa.json.bad`.
+- `lousa_limpar` arquiva a aula anterior em `.lousa-cache/historico/<data>_<titulo>.json`.
+- A variável opcional `LOUSA_DADOS_DIR` troca a pasta. No modo relay, só a instância principal grava: ela adota o estado publicado pela outra.
 
 ### Imagens
 
@@ -64,7 +85,9 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 - **Validação:**
   - Só aceita `http(s)` público. Recusa localhost e IPs privados, inclusive domínios que resolvem para eles, e revalida cada redirecionamento.
   - O tipo é decidido pelo conteúdo do arquivo: png, jpg, webp, gif ou svg.
-  - Limites: 5 MB e 10 s de download.
+  - Limites: 5 MB e 10 s de download, com até 3 redirecionamentos e um `User-Agent` que identifica a LousIA.
+  - Se uma miniatura da Wikimedia (`/thumb/…/NNNpx-…`) responder 400, o download tenta de novo nas larguras padrão mais próximas (250, 330, 500, 960, 1280).
+- **Direitos autorais:** a LousIA aceita qualquer imagem pública. Como a lousa é local e o uso é pessoal e educacional, o "manual" deixa o Claude usar imagens com direitos autorais quando elas ajudam a explicar.
 - **SVG:** é sanitizado, sem `script`, `foreignObject`, eventos `on*` ou `href` externo. Além disso, o servidor entrega SVG com uma CSP que bloqueia tudo.
 - **Arquivos locais** só funcionam dentro das pastas de `LOUSA_PASTAS_IMAGENS` (separadas por `;`). Sem essa variável, arquivo local é recusado:
 
@@ -78,23 +101,37 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 
 - **Pasta do cache:** a variável opcional `LOUSA_CACHE_DIR` troca o local do cache. Por padrão ele fica em `.lousa-cache/imagens` na raiz do projeto, e é essa mesma pasta que o modo relay usa para servir imagens gravadas por outra instância.
 
-O Claude **nunca passa coordenadas**. As descrições das ferramentas (o "manual do professor") pedem para ele desenhar aos poucos, acompanhando a explicação. Os erros voltam com `isError` e dizem o que corrigir.
+O Claude **nunca passa coordenadas**. O "manual do professor" (as descrições das ferramentas, em [server/src/mcp/manual.ts](server/src/mcp/manual.ts)) pede para ele:
+- atualizar a lousa a cada pergunta, junto com a resposta;
+- desenhar aos poucos;
+- usar `"titulo"` uma vez por aula;
+- destacar o que está explicando;
+- apagar ou editar o que não serve mais, em vez de limpar tudo.
+
+Os erros voltam com `isError` e dizem o que corrigir.
 
 ## Onde fica cada coisa
 
 | O quê | Arquivo |
 |---|---|
-| Ferramentas MCP + descrições ("manual do professor") | [server/src/mcp/tools.ts](server/src/mcp/tools.ts) |
+| Ferramentas MCP (schemas e handlers) | [server/src/mcp/tools.ts](server/src/mcp/tools.ts) |
+| "Manual do professor" (descrições lidas pelo Claude) | [server/src/mcp/manual.ts](server/src/mcp/manual.ts) |
 | Estado da lousa (fonte da verdade, regras, limite de 12) | [server/src/board/state.ts](server/src/board/state.ts) |
 | Store: aplica operações, recalcula layout, publica | [server/src/board/store.ts](server/src/board/store.ts) |
+| Salvar/carregar/arquivar a lousa | [server/src/board/persistencia.ts](server/src/board/persistencia.ts) |
+| Resumo para `lousa_ler` | [server/src/board/resumo.ts](server/src/board/resumo.ts) |
 | Layout (ELK, direção automática) + curvas das setas | [server/src/layout/](server/src/layout/) |
 | Imagens: download seguro, arquivo local, SVG, cache | [server/src/imagens/](server/src/imagens/) |
 | HTTP + WebSocket (+ modo relay) | [server/src/http/server.ts](server/src/http/server.ts) |
 | Contrato servidor ↔ página (mensagens WS, zod) | [shared/board.ts](shared/board.ts) |
 | Página: conexão WS / renderizador tldraw | [web/src/ws/connection.ts](web/src/ws/connection.ts) · [web/src/board/renderer.ts](web/src/board/renderer.ts) |
+| Página: câmera, destaque, marcações, escrita animada | [web/src/board/](web/src/board/) |
 
 **Por que ELK:** ele trata bem os rótulos das ligações e o espaçamento sem sobreposição, e tem manutenção ativa (o Dagre não tem).
 
 **Logs:** vão sempre para o stderr, porque o stdout é o canal do MCP. Até um `console.log` acidental é redirecionado.
 
-**WebSocket:** o servidor sempre manda a lousa inteira (`{type:"snapshot", version, board}`), já com as posições calculadas. Por isso, recarregar a página mantém a lousa.
+**WebSocket:**
+- O servidor sempre manda a lousa inteira (`{type:"snapshot", version, board}`), já com as posições calculadas. Por isso, recarregar a página mantém a lousa.
+- Câmera e destaque vão como comandos que não ficam guardados no estado: `{type:"camera", alvo}` e `{type:"destaque", id, estilo}`.
+- A página manda as suas marcações com `{type:"marcacoes", aulaId, itens}`.

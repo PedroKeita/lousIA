@@ -33,8 +33,20 @@ const AULA: Call[] = [
   // ilustração em SVG feita "pelo Claude" (não precisa de internet)
   ['lousa_ilustracao', { id: 'json_icone', legenda: 'Corpo em JSON', tamanho: 'pequena', svg: JSON_SVG }],
   ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'json', para: 'json_icone', rotulo: 'formato' }] }],
-  ['lousa_escrever', { texto: '2xx = sucesso, 4xx = erro do cliente', estilo: 'formula' }],
-  ['lousa_escrever', { texto: 'Sem estado (stateless)', estilo: 'palavra-chave' }],
+  ['lousa_escrever', { id: 'status', texto: '2xx = sucesso, 4xx = erro', estilo: 'formula' }],
+  // destaque e zoom: o professor aponta para o que está explicando
+  ['lousa_destacar', { id: 'rotas', estilo: 'circular' }],
+  ['lousa_zoom', { alvo: 'rotas' }],
+  ['lousa_escrever', { id: 'stateless', texto: 'Sem estado (stateless)', estilo: 'palavra-chave', tamanho: 'grande', cor: 'red' }],
+  ['lousa_destacar', { id: 'stateless', estilo: 'sublinhar' }],
+  // editar em vez de apagar e recriar
+  ['lousa_editar', { id: 'status', texto: '2xx = sucesso, 4xx = erro do cliente, 5xx = erro do servidor' }],
+  ['lousa_editar', { id: 'banco', cor: 'red' }],
+  // apagar o que não serve mais (a imagem leva a ligação dela junto)
+  ['lousa_apagar', { ids: ['modelo'] }],
+  ['lousa_zoom', { alvo: 'tudo' }],
+  ['lousa_destacar', { id: 'json', estilo: 'piscar' }],
+  ['lousa_ler', {}],
 ]
 
 async function main(): Promise<void> {
