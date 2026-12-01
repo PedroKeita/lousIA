@@ -8,6 +8,8 @@ export interface No {
   readonly tipo: TipoNo | TipoNoView
   /** Presente quando o nó é uma imagem (já validada e no cache). */
   readonly imagem?: Imagem
+  /** Cor escolhida com lousa_editar (senão, a cor do tipo). */
+  readonly cor?: Cor
 }
 export interface Ligacao {
   readonly de: string
@@ -179,4 +181,49 @@ export function apagar(state: BoardState, ids: readonly string[]): ResultadoApag
     inexistentes,
     ligacoesRemovidas: state.ligacoes.length - ligacoes.length,
   }
+}
+
+export interface Edicao {
+  readonly texto?: string
+  readonly tamanho?: TamanhoTexto
+  readonly cor?: Cor
+}
+
+export interface ResultadoEditar {
+  readonly state: BoardState
+  readonly alterado: 'no' | 'imagem' | 'nota'
+  readonly avisos: readonly string[]
+}
+
+const ROTULO_MAX = 40
+const LEGENDA_MAX = 80
+const palavras = (s: string) => s.trim().split(/\s+/).length
+
+/** Edita um elemento existente sem apagar nada. Falha se o id não existir ou o texto não couber. */
+export function editar(state: BoardState, id: string, ed: Edicao): Result<ResultadoEditar> {
+  if (ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined) {
+    return { ok: false, error: 'Informe ao menos um de: texto, tamanho, cor.' }
+  }
+  const no = state.nos.find((n) => n.id === id)
+  if (no) return editarNo(state, no, ed)
+  const nota = state.notas.find((n) => n.id === id)
+  if (nota) {
+    const nova: Nota = { ...nota, ...(ed.texto !== undefined ? { texto: ed.texto } : {}), ...(ed.tamanho ? { tamanho: ed.tamanho } : {}), ...(ed.cor ? { cor: ed.cor } : {}) }
+    return { ok: true, value: { state: { ...state, notas: state.notas.map((n) => (n.id === id ? nova : n)) }, alterado: 'nota', avisos: [] } }
+  }
+  return { ok: false, error: `O id '${id}' não está na lousa. Ids existentes: ${todosOsIds(state).join(', ') || '(nenhum)'}.` }
+}
+
+function editarNo(state: BoardState, no: No, ed: Edicao): Result<ResultadoEditar> {
+  const imagem = !!no.imagem
+  const avisos: string[] = []
+  if (ed.tamanho) avisos.push(imagem ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
+  if (imagem && ed.cor) avisos.push('Imagens não têm cor; cor ignorada.')
+  if (ed.texto !== undefined) {
+    const max = imagem ? LEGENDA_MAX : ROTULO_MAX
+    if (ed.texto.length > max) return { ok: false, error: `Texto longo demais para ${imagem ? 'a legenda' : 'o rótulo do nó'} (máx. ${max} caracteres).` }
+    if (!imagem && palavras(ed.texto) > 4) return { ok: false, error: 'Rótulo de nó com no máximo 4 palavras.' }
+  }
+  const novo: No = { ...no, ...(ed.texto !== undefined ? { rotulo: ed.texto } : {}), ...(ed.cor && !imagem ? { cor: ed.cor } : {}) }
+  return { ok: true, value: { state: { ...state, nos: state.nos.map((n) => (n.id === no.id ? novo : n)) }, alterado: imagem ? 'imagem' : 'no', avisos } }
 }

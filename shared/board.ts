@@ -55,6 +55,8 @@ export const BoardViewSchema = z.object({
       w: z.number(),
       h: z.number(),
       imagem: ImagemSchema.optional(),
+      /** Ausente = cor padrão do tipo. */
+      cor: z.enum(CORES).optional(),
     }),
   ),
   ligacoes: z.array(z.object({ de: z.string(), para: z.string(), rotulo: z.string().optional(), bend: z.number() })),

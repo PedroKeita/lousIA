@@ -44,6 +44,8 @@ export class BoardRenderer {
   private aulaId: string | null = null
   /** Último texto/estilo aplicado por forma (para só atualizar o que mudou). */
   private readonly textos = new Map<TLShapeId, { text: string; color: Color; size: Size; font: Font }>()
+  /** Último rótulo/cor/tamanho aplicado por nó ou legenda. */
+  private readonly nosAplicados = new Map<TLShapeId, string>()
 
   constructor(private readonly editor: Editor) {}
 
@@ -69,6 +71,7 @@ export class BoardRenderer {
     const ids = [...this.editor.getCurrentPageShapeIds()]
     if (ids.length) this.editor.deleteShapes(ids)
     this.textos.clear()
+    this.nosAplicados.clear()
   }
 
   private renderTitle(board: BoardView): void {
@@ -91,17 +94,24 @@ export class BoardRenderer {
       }
       if (n.tipo === 'imagem') continue // imagem sem dados: nada a desenhar
       const existing = this.editor.getShape(id)
+      const style = { ...TIPO_STYLE[n.tipo], ...(n.cor ? { color: n.cor } : {}) }
+      const aplicado = `${n.rotulo}|${style.color}|${n.w}x${n.h}`
       if (!existing) {
         this.editor.createShape({
           id,
           type: 'geo',
           x: n.x,
           y: n.y,
-          props: { ...TIPO_STYLE[n.tipo], w: n.w, h: n.h, fill: 'semi', size: 'm', font: 'draw', richText: toRichText(n.rotulo) },
+          props: { ...style, w: n.w, h: n.h, fill: 'semi', size: 'm', font: 'draw', richText: toRichText(n.rotulo) },
         })
-      } else if (existing.x !== n.x || existing.y !== n.y) {
-        moves.push({ id, type: 'geo', x: n.x, y: n.y })
+      } else {
+        // rótulo/cor editados (lousa_editar) ou caixa redimensionada pelo layout
+        if (this.nosAplicados.get(id) !== aplicado) {
+          this.editor.updateShape({ id, type: 'geo', props: { color: style.color, w: n.w, h: n.h, richText: toRichText(n.rotulo) } })
+        }
+        if (existing.x !== n.x || existing.y !== n.y) moves.push({ id, type: 'geo', x: n.x, y: n.y })
       }
+      this.nosAplicados.set(id, aplicado)
     }
     this.deleteMissing(`${PREFIX}no_`, wanted)
     this.deleteMissing(`${PREFIX}leg_`, wanted)
@@ -149,9 +159,13 @@ export class BoardRenderer {
         ...capPos,
         props: { richText: toRichText(n.rotulo), size: 's', color: 'black', font: 'draw', textAlign: 'middle', autoSize: false, w: n.w },
       })
-    } else if (caption.x !== capPos.x || caption.y !== capPos.y) {
-      moves.push({ id: captionId, type: 'text', ...capPos })
+    } else {
+      if (this.nosAplicados.get(captionId) !== n.rotulo) {
+        this.editor.updateShape({ id: captionId, type: 'text', props: { richText: toRichText(n.rotulo), w: n.w } })
+      }
+      if (caption.x !== capPos.x || caption.y !== capPos.y) moves.push({ id: captionId, type: 'text', ...capPos })
     }
+    this.nosAplicados.set(captionId, n.rotulo)
     return moves
   }
 

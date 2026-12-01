@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { CORES, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
-import { acrescentarDiagrama, acrescentarImagem, apagar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type Result } from '../board/state.ts'
+import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 
@@ -56,6 +56,9 @@ SVG: até 20 KB, com viewBox (ex.: viewBox="0 0 300 200"), só formas, caminhos 
 const APAGAR_DESC = `Apaga elementos da lousa pelo id (nós, imagens, ilustrações ou anotações) e recalcula o layout.
 Apagar um nó também apaga as ligações dele. Ids que não existem voltam como aviso, não como erro.
 Prefira apagar o que não serve mais a chamar lousa_limpar: assim o resto da explicação continua na lousa.`
+
+const EDITAR_DESC = `Altera um elemento que já está na lousa, sem apagar nada: o texto de uma anotação, o rótulo de um nó, a legenda de uma imagem, o tamanho ou a cor de uma anotação, ou a cor de um nó.
+Use para corrigir ou refinar o que já foi desenhado (ex.: o usuário entendeu errado e você reescreve a anotação) em vez de apagar e criar de novo.`
 
 const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`
@@ -177,6 +180,34 @@ export function registerTools(
       if (r.ligacoesRemovidas) partes.push(`${r.ligacoesRemovidas} ligação(ões) removida(s) junto.`)
       if (r.inexistentes.length) partes.push(`Aviso: estes ids não existem na lousa: ${r.inexistentes.join(', ')}.`)
       return ok(partes.join(' '))
+    },
+  )
+
+  server.registerTool(
+    'lousa_editar',
+    {
+      title: 'Editar elemento',
+      description: EDITAR_DESC,
+      inputSchema: {
+        id: z.string().trim().min(1).max(32).describe('Id do elemento a alterar.'),
+        texto: z.string().trim().min(1).max(200).optional().describe('Novo texto (anotação), rótulo (nó, até 4 palavras) ou legenda (imagem).'),
+        tamanho: TAMANHO_TEXTO.optional(),
+        cor: COR.optional(),
+      },
+    },
+    async ({ id, texto, tamanho, cor }) => {
+      let info: ResultadoEditar | null = null
+      const result = await store.apply((s) => {
+        const r = editar(s, id, { texto, tamanho, cor })
+        if (!r.ok) return r
+        info = r.value
+        return { ok: true, value: r.value.state }
+      })
+      if (!result.ok) return erro(result.error)
+      const r = info as ResultadoEditar | null
+      const oque = r?.alterado === 'nota' ? 'Anotação' : r?.alterado === 'imagem' ? 'Imagem' : 'Nó'
+      const avisos = r?.avisos.length ? ` Aviso: ${r.avisos.join(' ')}` : ''
+      return ok(`${oque} '${id}' alterado(a).${avisos}`)
     },
   )
 

@@ -138,6 +138,41 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
   })
 
+  describe('lousa_editar', () => {
+    beforeEach(async () => {
+      await call('lousa_diagrama', { nos: [{ id: 'api', rotulo: 'API', tipo: 'processo' }] })
+      await call('lousa_escrever', { id: 'dica', texto: 'Use GET', estilo: 'lista' })
+      await call('lousa_ilustracao', { id: 'fig', svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>', legenda: 'Figura' })
+    })
+
+    it('edita anotação: texto, tamanho e cor', async () => {
+      const r = await call('lousa_editar', { id: 'dica', texto: 'Use GET para ler', tamanho: 'grande', cor: 'green' })
+      expect(r.isError).toBeFalsy()
+      expect(views.at(-1)!.notas[0]).toEqual({ id: 'dica', texto: 'Use GET para ler', estilo: 'lista', tamanho: 'grande', cor: 'green' })
+    })
+
+    it('edita rótulo e cor de nó (layout recalculado), sem apagar nada', async () => {
+      const antes = views.at(-1)!.nos.find((n) => n.id === 'api')!
+      await call('lousa_editar', { id: 'api', texto: 'Servidor da API REST', cor: 'red' })
+      const depois = views.at(-1)!.nos.find((n) => n.id === 'api')!
+      expect(depois).toMatchObject({ rotulo: 'Servidor da API REST', cor: 'red' })
+      expect(depois.w).toBeGreaterThan(antes.w)
+      expect(views.at(-1)!.nos).toHaveLength(2)
+    })
+
+    it('em imagem, texto vira a legenda; tamanho/cor geram aviso', async () => {
+      const r = await call('lousa_editar', { id: 'fig', texto: 'Nova legenda', cor: 'red' })
+      expect(text(r)).toMatch(/Imagem 'fig' alterado\(a\)\. Aviso: Imagens não têm cor/)
+      expect(views.at(-1)!.nos.find((n) => n.id === 'fig')!.rotulo).toBe('Nova legenda')
+    })
+
+    it('erros claros: id inexistente, nada para mudar, rótulo de nó longo', async () => {
+      expect(text(await call('lousa_editar', { id: 'xyz', texto: 'a' }))).toMatch(/'xyz' não está na lousa/)
+      expect(text(await call('lousa_editar', { id: 'api' }))).toMatch(/ao menos um de/)
+      expect(text(await call('lousa_editar', { id: 'api', texto: 'um dois três quatro cinco' }))).toMatch(/4 palavras/)
+    })
+  })
+
   describe('lousa_zoom', () => {
     it('manda comando de câmera para um id existente ou "tudo"', async () => {
       const comandos: unknown[] = []
