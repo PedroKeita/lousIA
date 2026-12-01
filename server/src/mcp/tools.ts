@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { CORES, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
-import { acrescentarDiagrama, acrescentarImagem, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type Result } from '../board/state.ts'
+import { acrescentarDiagrama, acrescentarImagem, apagar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 
@@ -52,6 +52,10 @@ Formatos: png, jpg, webp, gif, svg. Limite 5 MB. Se der erro, leia a mensagem e 
 const ILUSTRACAO_DESC = `Desenha uma ILUSTRAÇÃO simples feita por você em SVG, quando não houver uma imagem boa disponível. Vira um nó do diagrama, igual a lousa_imagem.
 ${IMAGEM_GUIA}
 SVG: até 20 KB, com viewBox (ex.: viewBox="0 0 300 200"), só formas, caminhos e <text>. Sem scripts, eventos, imagens externas ou links (são removidos). Prefira traços simples e poucas cores.`
+
+const APAGAR_DESC = `Apaga elementos da lousa pelo id (nós, imagens, ilustrações ou anotações) e recalcula o layout.
+Apagar um nó também apaga as ligações dele. Ids que não existem voltam como aviso, não como erro.
+Prefira apagar o que não serve mais a chamar lousa_limpar: assim o resto da explicação continua na lousa.`
 
 const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`
@@ -149,6 +153,30 @@ export function registerTools(
         (s) => escrever(s, { id, texto, estilo, tamanho, cor }),
         (s) => `Anotação escrita (${estilo}${tamanho ? `, ${tamanho}` : ''}${cor ? `, ${cor}` : ''}); ${s.notas.length} na coluna.${aviso}`,
       )
+    },
+  )
+
+  server.registerTool(
+    'lousa_apagar',
+    {
+      title: 'Apagar elementos',
+      description: APAGAR_DESC,
+      inputSchema: {
+        ids: z.array(z.string().trim().min(1).max(32)).min(1).max(20).describe('Ids a apagar (nós, imagens, ilustrações ou anotações).'),
+      },
+    },
+    async ({ ids }) => {
+      let info: ResultadoApagar | null = null
+      const result = await store.apply((s) => {
+        info = apagar(s, ids)
+        return { ok: true, value: info.state }
+      })
+      if (!result.ok || !info) return erro('Não consegui apagar.')
+      const r: ResultadoApagar = info
+      const partes = [r.apagados.length ? `Apagados: ${r.apagados.join(', ')}.` : 'Nada foi apagado.']
+      if (r.ligacoesRemovidas) partes.push(`${r.ligacoesRemovidas} ligação(ões) removida(s) junto.`)
+      if (r.inexistentes.length) partes.push(`Aviso: estes ids não existem na lousa: ${r.inexistentes.join(', ')}.`)
+      return ok(partes.join(' '))
     },
   )
 

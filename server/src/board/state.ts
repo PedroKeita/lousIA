@@ -152,3 +152,31 @@ export function escrever(state: BoardState, nova: NovaNota): Result<BoardState> 
   }
   return { ok: true, value: { ...state, notas: [...state.notas, nota] } }
 }
+
+export interface ResultadoApagar {
+  readonly state: BoardState
+  readonly apagados: readonly string[]
+  readonly inexistentes: readonly string[]
+  /** Ligações removidas junto com os nós apagados. */
+  readonly ligacoesRemovidas: number
+}
+
+/** Apaga elementos pelo id (nós, imagens, anotações). Apagar um nó remove as ligações dele. Nunca falha. */
+export function apagar(state: BoardState, ids: readonly string[]): ResultadoApagar {
+  const alvo = new Set(ids)
+  const existentes = new Set(todosOsIds(state))
+  const apagados = [...alvo].filter((id) => existentes.has(id))
+  const inexistentes = [...alvo].filter((id) => !existentes.has(id))
+  const ligacoes = state.ligacoes.filter((l) => !alvo.has(l.de) && !alvo.has(l.para))
+  return {
+    state: {
+      ...state,
+      nos: state.nos.filter((n) => !alvo.has(n.id)),
+      notas: state.notas.filter((n) => !alvo.has(n.id)),
+      ligacoes,
+    },
+    apagados,
+    inexistentes,
+    ligacoesRemovidas: state.ligacoes.length - ligacoes.length,
+  }
+}

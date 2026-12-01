@@ -105,6 +105,39 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
   })
 
+  describe('lousa_apagar', () => {
+    it('apaga, recalcula o layout e avisa ids inexistentes', async () => {
+      await call('lousa_diagrama', {
+        nos: [
+          { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+          { id: 'api', rotulo: 'API', tipo: 'processo' },
+          { id: 'banco', rotulo: 'Banco', tipo: 'dado' },
+        ],
+        ligacoes: [{ de: 'cliente', para: 'api' }, { de: 'api', para: 'banco' }],
+      })
+      await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
+      const r = await call('lousa_apagar', { ids: ['banco', 'http', 'nao_existe'] })
+      expect(r.isError).toBeFalsy()
+      expect(text(r)).toMatch(/Apagados: banco, http\. 1 ligação\(ões\) removida\(s\) junto\. Aviso: estes ids não existem na lousa: nao_existe\./)
+      const v = views.at(-1)!
+      expect(v.nos.map((n) => n.id)).toEqual(['cliente', 'api'])
+      expect(v.ligacoes.map((l) => `${l.de}>${l.para}`)).toEqual(['cliente>api'])
+      expect(v.notas).toEqual([])
+    })
+
+    it('só ids inexistentes: não é erro', async () => {
+      const r = await call('lousa_apagar', { ids: ['x'] })
+      expect(r.isError).toBeFalsy()
+      expect(text(r)).toMatch(/Nada foi apagado\. Aviso/)
+    })
+
+    it('depois de apagar, o id pode ser reutilizado', async () => {
+      await call('lousa_escrever', { id: 'tmp', texto: 'a', estilo: 'lista' })
+      await call('lousa_apagar', { ids: ['tmp'] })
+      expect((await call('lousa_diagrama', { nos: [{ id: 'tmp', rotulo: 'Tmp', tipo: 'conceito' }] })).isError).toBeFalsy()
+    })
+  })
+
   describe('lousa_zoom', () => {
     it('manda comando de câmera para um id existente ou "tudo"', async () => {
       const comandos: unknown[] = []

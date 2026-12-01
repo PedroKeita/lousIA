@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_BOARD, MAX_NOTAS, acrescentarDiagrama, escrever, idsCriados, limpar, type BoardState, type No } from './state.ts'
+import { EMPTY_BOARD, MAX_NOTAS, acrescentarDiagrama, apagar, escrever, idsCriados, limpar, type BoardState, type No } from './state.ts'
 
 const no = (id: string): No => ({ id, rotulo: id, tipo: 'conceito' })
 const ok = (r: { ok: boolean; value?: BoardState; error?: string }): BoardState => {
@@ -85,5 +85,25 @@ describe('idsCriados', () => {
     const b = ok(escrever(ok(acrescentarDiagrama(a, [no('b')], [])), { texto: 'x', estilo: 'lista' }))
     expect(idsCriados(a, b)).toEqual(['b', 'nota_1'])
     expect(idsCriados(b, limpar(b, 'Nova'))).toEqual([])
+  })
+})
+
+describe('apagar', () => {
+  it('apaga nós e anotações; nó apagado leva as ligações dele; inexistentes viram aviso', () => {
+    const base = ok(
+      escrever(ok(acrescentarDiagrama(EMPTY_BOARD, [no('a'), no('b'), no('c')], [{ de: 'a', para: 'b' }, { de: 'b', para: 'c' }, { de: 'a', para: 'c' }])), {
+        id: 'nota_x',
+        texto: 'x',
+        estilo: 'lista',
+      }),
+    )
+    const r = apagar(base, ['b', 'nota_x', 'fantasma'])
+    expect(r.apagados).toEqual(['b', 'nota_x'])
+    expect(r.inexistentes).toEqual(['fantasma'])
+    expect(r.ligacoesRemovidas).toBe(2)
+    expect(r.state.nos.map((n) => n.id)).toEqual(['a', 'c'])
+    expect(r.state.ligacoes).toEqual([{ de: 'a', para: 'c' }])
+    expect(r.state.notas).toEqual([])
+    expect(base.nos).toHaveLength(3) // imutável
   })
 })
