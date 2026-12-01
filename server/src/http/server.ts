@@ -12,9 +12,10 @@ import { NOME_CACHE, pastaCache } from '../imagens/cache.ts'
 import { FORMATOS, type Ext } from '../imagens/tipo.ts'
 
 const HOST = '127.0.0.1'
-const RELAY_RETRY_MS = 2000
 /** Quanto o relay espera o eco da própria publicação antes de voltar a seguir o principal. */
 const ECO_MAX_MS = 3000
+/** Depois de tentar (sem sucesso) assumir a porta, quanto esperar para reconectar como relay. */
+const ASSUMIR_RETRY_MS = 500
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -35,7 +36,15 @@ export type BoardServerMode = { mode: 'principal'; url: string } | { mode: 'rela
  * Se a porta já estiver ocupada por outra instância da LousIA, vira "relay":
  * publica a lousa desta instância no servidor principal, que repassa para a página.
  */
-export async function startBoardServer(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null = null, opcoes: OpcoesApi = { pastaExportes: null }): Promise<BoardServerMode> {
+export async function startBoardServer(
+  store: BoardStore,
+  port: number,
+  staticDir: string | null,
+  deck: Deck | null = null,
+  opcoes: OpcoesApi = { pastaExportes: null },
+  /** Chamado se esta instância começar como relay e depois assumir a porta (o principal fechou). */
+  aoVirarPrincipal: () => void = () => {},
+): Promise<BoardServerMode> {
   const url = `http://localhost:${port}`
   try {
     await listenPrincipal(store, port, staticDir, deck, opcoes)
@@ -44,7 +53,18 @@ export async function startBoardServer(store: BoardStore, port: number, staticDi
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err
     log(`porta ${port} ocupada: outra instância já serve a lousa; esta vai publicar nela (relay)`)
-    startRelay(store, port)
+    // se o principal fechar, este relay tenta ASSUMIR a porta (senão a lousa ficaria fora do ar)
+    const assumir = async (): Promise<boolean> => {
+      try {
+        await listenPrincipal(store, port, staticDir, deck, opcoes)
+      } catch {
+        return false // outro relay assumiu primeiro: continua como relay dele
+      }
+      log(`o principal fechou: esta instância assumiu a lousa em ${url}`)
+      aoVirarPrincipal()
+      return true
+    }
+    startRelay(store, port, HOST, assumir)
     return { mode: 'relay', url }
   }
 }
@@ -76,8 +96,6 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
     for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(raw)
   }
 
-  store.subscribe(broadcast)
-  store.onComando(sendAll)
 
   wss.on('connection', (ws) => {
     ws.send(JSON.stringify({ type: 'snapshot', version, board: latest, state: store.getState() } satisfies ServerMsg))
@@ -99,6 +117,10 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
     http.listen(port, HOST, () => {
       http.off('error', reject)
       http.on('error', (err) => log('erro HTTP', err))
+      // só depois de conseguir a porta: tentativas frustradas (relay tentando assumir) não deixam ouvintes sobrando
+      latest = store.getView()
+      store.subscribe(broadcast)
+      store.onComando(sendAll)
       resolveListen()
     })
   })
@@ -109,7 +131,7 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
  * (inclusive as marcações do usuário) e só publica o que ELE mudou depois disso.
  * Assim um relay iniciado com uma lousa velha nunca atropela a aula mais nova do principal.
  */
-export function startRelay(store: BoardStore, port: number, host = HOST): () => void {
+export function startRelay(store: BoardStore, port: number, host = HOST, assumir: () => Promise<boolean> = async () => false): () => void {
   let socket: WebSocket | null = null
   let parado = false
   /** Último estado recebido do principal: igual a ele = nada novo para publicar. */
@@ -120,6 +142,8 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
    * voltaria a um estado velho e perderia o que acabou de fazer.
    */
   let aguardandoEco: { json: string; desde: number } | null = null
+  /** Principal de uma versão antiga (não manda o estado): publica como antes, sem esperar eco. */
+  let principalLegado = false
 
   /** JSON canônico (mesma ordem de chaves do schema) para comparar estados de forma estável. */
   const canonico = (estado: unknown) => JSON.stringify(BoardStateSchema.parse(estado))
@@ -128,7 +152,7 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
     const estado = canonico(store.getState())
     if (recebido === null || estado === recebido) return // ainda não sincronizou, ou a mudança veio do principal
     if (socket?.readyState !== WebSocket.OPEN) return
-    aguardandoEco = { json: estado, desde: Date.now() }
+    if (!principalLegado) aguardandoEco = { json: estado, desde: Date.now() }
     socket.send(JSON.stringify({ type: 'publish', board, state: store.getState() } satisfies PublishMsg))
   }
 
@@ -138,6 +162,14 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
     socket.on('message', (data) => {
       const msg = SnapshotMsgSchema.safeParse(safeJson(String(data)))
       if (!msg.success) return
+      if (msg.data.state === undefined) {
+        // principal antigo: não dá para sincronizar o estado, mas publicar ainda funciona
+        if (!principalLegado) log('o principal é de uma versão antiga da LousIA; reinicie-o para sincronizar tudo')
+        principalLegado = true
+        recebido ??= 'principal-legado'
+        return
+      }
+      principalLegado = false
       const estado = BoardStateSchema.safeParse(msg.data.state)
       if (!estado.success) return
       const json = JSON.stringify(estado.data)
@@ -159,7 +191,11 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
     socket.on('close', () => {
       aguardandoEco = null
       recebido = null // reconectando: espera o estado do principal de novo antes de publicar
-      if (!parado) setTimeout(connect, RELAY_RETRY_MS)
+      if (parado) return
+      void assumir().then((virou) => {
+        if (virou) encerrar()
+        else if (!parado) setTimeout(connect, ASSUMIR_RETRY_MS)
+      })
     })
     socket.on('error', () => {}) // 'close' vem em seguida e reconecta
   }
@@ -176,13 +212,15 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
   })
   const soltar = store.subscribe(publish)
   const soltarComando = store.onComando(relayComando)
-  connect()
-  return () => {
+  const encerrar = () => {
     parado = true
     soltar()
     soltarComando()
+    store.definirEsperaPublicacao(async () => {})
     socket?.close()
   }
+  connect()
+  return encerrar
 }
 
 const IMAGENS_PREFIX = '/imagens/'

@@ -2,11 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { BoardStore } from '../board/store.ts'
 import { EMPTY_BOARD, acrescentarDiagrama, limpar, type BoardState } from '../board/state.ts'
 import { startBoardServer, startRelay } from './server.ts'
+import { createServer } from 'node:http'
+import { WebSocketServer } from 'ws'
 
 const ok = (r: { ok: boolean; value?: BoardState; error?: string }): BoardState => {
   if (!r.ok) throw new Error(r.error)
   return r.value!
 }
+/** Porta livre de verdade (o sistema escolhe), para os testes não colidirem entre si. */
+async function portaLivre(): Promise<number> {
+  const srv = createServer()
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r))
+  const porta = (srv.address() as { port: number }).port
+  await new Promise<void>((r) => srv.close(() => r()))
+  return porta
+}
+
 const esperar = async (cond: () => boolean, ms = 3000) => {
   const fim = Date.now() + ms
   while (!cond()) {
@@ -17,7 +28,7 @@ const esperar = async (cond: () => boolean, ms = 3000) => {
 
 describe('relay ↔ principal', () => {
   it('BUG: relay com lousa velha NÃO atropela a aula do principal; operações do relay se somam a ela', async () => {
-    const porta = 5300 + Math.floor(Math.random() * 500)
+    const porta = await portaLivre()
     const principal = new BoardStore()
     const aula = ok(
       acrescentarDiagrama(limpar(EMPTY_BOARD, 'Reprodução'), [
@@ -53,7 +64,7 @@ describe('relay ↔ principal', () => {
   })
 
   it('BUG: a última operação de um relay que encerra logo em seguida não se perde', async () => {
-    const porta = 5300 + Math.floor(Math.random() * 500)
+    const porta = await portaLivre()
     const principal = new BoardStore()
     await principal.replace(limpar(EMPTY_BOARD, 'Aula'))
     await startBoardServer(principal, porta, null)
@@ -66,8 +77,56 @@ describe('relay ↔ principal', () => {
     await esperar(() => principal.getState().nos.some((n) => n.id === 'ultimo'))
   })
 
+  /** Principal "de versão antiga": manda snapshots SEM o estado e guarda o que recebe. */
+  async function principalAntigo(porta: number) {
+    const http = createServer()
+    const wss = new WebSocketServer({ server: http, path: '/ws' })
+    const recebidos: unknown[] = []
+    wss.on('connection', (ws) => {
+      ws.send(JSON.stringify({ type: 'snapshot', version: 1, board: { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], areas: { titulo: { x: 0, y: 0, w: 1, h: 1 }, diagrama: { x: 0, y: 0, w: 1, h: 1 }, notas: { x: 0, y: 0, w: 1, h: 1 } } } }))
+      ws.on('message', (d) => recebidos.push(JSON.parse(String(d))))
+    })
+    await new Promise<void>((r) => http.listen(porta, '127.0.0.1', r))
+    const fechar = () =>
+      new Promise<void>((r) => {
+        for (const c of wss.clients) c.terminate()
+        wss.close()
+        http.close(() => r())
+      })
+    return { recebidos, fechar }
+  }
+
+  it('BUG: com um principal de versão antiga (sem estado no snapshot), o relay ainda publica', async () => {
+    const porta = await portaLivre()
+    const antigo = await principalAntigo(porta)
+    const relay = new BoardStore()
+    const parar = startRelay(relay, porta)
+    try {
+      await new Promise((r) => setTimeout(r, 300))
+      await relay.apply((s) => ({ ok: true, value: limpar(s, 'Aula do Desktop') }))
+      await esperar(() => antigo.recebidos.some((m) => (m as { type: string }).type === 'publish'))
+    } finally {
+      parar()
+      await antigo.fechar()
+    }
+  })
+
+  it('BUG: quando o principal fecha, o relay assume a porta e a lousa continua no ar', async () => {
+    const porta = await portaLivre()
+    const antigo = await principalAntigo(porta)
+    const relay = new BoardStore()
+    await relay.replace(limpar(EMPTY_BOARD, 'Aula'))
+    let virou = false
+    const modo = await startBoardServer(relay, porta, null, null, { pastaExportes: null }, () => (virou = true))
+    expect(modo.mode).toBe('relay')
+    await antigo.fechar()
+    await esperar(() => virou, 5000)
+    const r = await fetch(`http://127.0.0.1:${porta}/api/flashcards/hoje`)
+    expect(r.status).toBe(503) // quem responde agora é a LousIA (sem baralho neste teste)
+  })
+
   it('BUG: várias operações rápidas no relay não se perdem com ecos atrasados do principal', async () => {
-    const porta = 5300 + Math.floor(Math.random() * 500)
+    const porta = await portaLivre()
     const principal = new BoardStore()
     await principal.replace(limpar(EMPTY_BOARD, 'Fotossíntese'))
     await startBoardServer(principal, porta, null)

@@ -64,9 +64,13 @@ async function main(): Promise<void> {
   lookup(HOST_IMAGENS_RECOMENDADO, { all: true }, () => {})
 
   try {
-    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes })
-    boardUrl = mode.url
     // só o principal grava o arquivo: o relay publica o estado e o principal o adota
+    const gravarEmDisco = () => {
+      store.subscribe(() => persistencia.salvar(store.getState()))
+      persistencia.salvar(store.getState())
+    }
+    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes }, gravarEmDisco)
+    boardUrl = mode.url
     if (mode.mode === 'principal') store.subscribe(() => persistencia.salvar(store.getState()))
   } catch (err) {
     log('não foi possível subir a lousa (as ferramentas seguem funcionando)', err)
