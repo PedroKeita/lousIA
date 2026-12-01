@@ -153,6 +153,22 @@ describe('Obsidian', () => {
       expect((await readFile(join(cofre, 'LousIA', 'anexos', '2026-12-01 - Fotossíntese.png')))[1]).toBe(0x50)
     })
 
+    it('lousa_ver devolve a captura da lousa como imagem PNG', async () => {
+      await montar(true)
+      const r = (await client.callTool({ name: 'lousa_ver', arguments: {} })) as { isError?: boolean; content: { type: string; data?: string; mimeType?: string }[] }
+      expect(r.isError).toBeFalsy()
+      expect(r.content[0].type).toBe('image')
+      expect(r.content[0].mimeType).toBe('image/png')
+      expect(Buffer.from(r.content[0].data ?? '', 'base64')[1]).toBe(0x50)
+    })
+
+    it('lousa_ver sem página aberta avisa em vez de inventar a imagem', async () => {
+      await montar(false)
+      const r = (await client.callTool({ name: 'lousa_ver', arguments: {} })) as { isError?: boolean; content: { text: string }[] }
+      expect(r.isError).toBe(true)
+      expect(r.content[0].text).toMatch(/página da lousa não estava aberta/)
+    })
+
     it('sem página aberta: salva sem imagem e avisa', async () => {
       await montar(false)
       const r = await call('obsidian_salvar_aula', {})

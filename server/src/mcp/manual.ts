@@ -66,6 +66,7 @@ export const EDITAR_DESC = 'Altera um elemento existente: texto/tamanho/cor de a
 export const DESTACAR_DESC = 'Destaca por ~3 s um elemento que você está explicando (circular, sublinhar ou piscar).'
 export const LER_DESC = 'Lê a lousa: elementos com ids e as marcações que o usuário desenhou (o que cada uma cobre/toca/está perto). detalhe "completo" traz tudo.'
 export const ZOOM_DESC = 'Aproxima a câmera de um elemento (id) ou "tudo"; volta sozinha em ~15 s.'
+export const VER_DESC = 'Captura a tela da lousa como imagem para você conferir o layout (sobreposições, legibilidade). Use com moderação: custa tokens.'
 export const CORRECAO_DESC = 'Modo idiomas: escreve na coluna "Correções" o errado (riscado), o certo e a regra.'
 export const VOCABULARIO_DESC = 'Modo idiomas: cartão de vocabulário (palavra, tradução, exemplo).'
 export const FLASHCARDS_DESC = 'Gera flashcards da aula (vocabulário, correções, conceitos + extras) no baralho com repetição espaçada.'

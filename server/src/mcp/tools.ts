@@ -17,7 +17,7 @@ import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
 import { dataIso, montarNota } from '../obsidian/nota.ts'
 import { pedirPng } from '../obsidian/png.ts'
-import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, ZOOM_DESC } from './manual.ts'
+import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, VER_DESC, ZOOM_DESC } from './manual.ts'
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
 
@@ -467,6 +467,20 @@ export function registerTools(
       }
       await store.comando({ type: 'camera', alvo })
       return ok(alvo === 'tudo' ? 'Mostrando a lousa inteira.' : `Aproximando '${alvo}' (o enquadramento automático volta em 15 s).`)
+    },
+  )
+
+  server.registerTool(
+    'lousa_ver',
+    {
+      description: VER_DESC,
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      if (!obsidian.pastaExportes) return erro('Não consigo capturar a lousa agora (pasta de exportação indisponível).')
+      const png = await pedirPng(store, obsidian.pastaExportes, obsidian.esperaPngMs)
+      if (!png) return erro('Não consegui capturar a lousa: a página da lousa não estava aberta. Peça ao usuário para abrir http://localhost:5175.')
+      return { content: [{ type: 'image' as const, data: Buffer.from(png).toString('base64'), mimeType: 'image/png' }] }
     },
   )
 
