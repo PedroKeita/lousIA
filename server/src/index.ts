@@ -44,12 +44,16 @@ async function main(): Promise<void> {
   const { modos, invalidos } = lerModos(process.env.LOUSA_MODOS)
   if (invalidos.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalidos.join(', ')}). Válidos: ${MODOS.join(', ')}, tudo`)
   log(`modos ligados: ${[...modos].join(', ')}`)
-  const mcp = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instrucoes(modos) })
-
   let boardUrl = `http://localhost:${port}`
   const deck = new Deck(persistencia.pasta)
   const pastaExportes = join(persistencia.pasta, 'exportes')
-  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck, { pastaExportes, modos })
+  // uma fábrica: o stdio (Desktop, direto) e o endpoint /mcp (puente) usam as mesmas ferramentas e o mesmo estado
+  const criarMcp = () => {
+    const servidor = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instrucoes(modos) })
+    registerTools(servidor, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck, { pastaExportes, modos })
+    return servidor
+  }
+  const mcp = criarMcp()
 
   // MCP primeiro: o Claude não pode esperar pela lousa para listar as ferramentas.
   await mcp.connect(new StdioServerTransport())
@@ -74,7 +78,7 @@ async function main(): Promise<void> {
       store.subscribe(() => persistencia.salvar(store.getState()))
       persistencia.salvar(store.getState())
     }
-    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes }, gravarEmDisco)
+    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes, criarMcp }, gravarEmDisco)
     boardUrl = mode.url
     if (mode.mode === 'principal') store.subscribe(() => persistencia.salvar(store.getState()))
   } catch (err) {

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { RespostaSchema, paraCsv, type Deck } from '../flashcards/deck.ts'
 import { log } from '../log.ts'
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { arquivoDoPedido } from '../obsidian/png.ts'
 
@@ -42,6 +43,8 @@ async function lerCorpo(req: IncomingMessage): Promise<unknown> {
 export interface OpcoesApi {
   /** Pasta compartilhada onde os PNGs exportados pela página são deixados para a ferramenta. */
   pastaExportes: string | null
+  /** Monta um servidor MCP com as ferramentas da lousa (para o endpoint /mcp usado pelo puente). */
+  criarMcp?: () => McpServer
 }
 
 /** POST /api/exportar/<pedido>: a página entrega o PNG da lousa pedido por obsidian_salvar_aula. */

@@ -6,6 +6,7 @@ import { InboundMsgSchema, SnapshotMsgSchema, WS_PATH, type BoardView, type Coma
 import type { BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
 import { tratarApi, type OpcoesApi } from './api.ts'
+import { MCP_PATH, criarRotaMcp } from './mcp-http.ts'
 import type { Deck } from '../flashcards/deck.ts'
 import { BoardStateSchema } from '../board/schema.ts'
 import { NOME_CACHE, pastaCache } from '../imagens/cache.ts'
@@ -70,8 +71,10 @@ export async function startBoardServer(
 }
 
 function listenPrincipal(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null, opcoes: OpcoesApi): Promise<void> {
+  const tratarMcp = opcoes.criarMcp ? criarRotaMcp(opcoes.criarMcp) : null
   const http = createServer((req, res) => {
     const handler = async () => {
+      if (tratarMcp && (req.url ?? '').split('?')[0] === MCP_PATH) return tratarMcp(req, res)
       if (await tratarApi(req, res, deck, port, opcoes)) return
       return (req.url ?? '').startsWith(IMAGENS_PREFIX) ? serveImagem(req, res) : serveStatic(req, res, staticDir)
     }
