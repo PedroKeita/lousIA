@@ -26,8 +26,13 @@ const AULA: Call[] = [
   // imagem real (Wikimedia Commons). Sem internet, a ferramenta devolve erro e a demo segue.
   ['lousa_imagem', { id: 'modelo', origem: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Client-server-model.svg', legenda: 'Modelo cliente-servidor', tamanho: 'pequena' }],
   ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'modelo', para: 'cliente', rotulo: 'exemplo' }] }],
-  ['lousa_diagrama', { nos: [{ id: 'rotas', rotulo: 'Rotas / recursos', tipo: 'conceito' }], ligacoes: [{ de: 'api', para: 'rotas', rotulo: 'roteia' }] }],
-  ['lousa_escrever', { texto: 'GET lê · POST cria · PUT atualiza · DELETE apaga', estilo: 'lista' }],
+  // lousa_passo: uma ideia inteira (nó + ligação + anotação + destaque) numa chamada só — menos tokens
+  ['lousa_passo', {
+    nos: [{ id: 'rotas', rotulo: 'Rotas / recursos', tipo: 'conceito' }],
+    ligacoes: [{ de: 'api', para: 'rotas', rotulo: 'roteia' }],
+    notas: [{ texto: 'GET lê · POST cria · PUT atualiza · DELETE apaga', estilo: 'lista' }],
+    destacar: 'rotas',
+  }],
   ['lousa_diagrama', { nos: [{ id: 'banco', rotulo: 'Banco de dados', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'banco', rotulo: 'consulta' }] }],
   ['lousa_diagrama', { nos: [{ id: 'json', rotulo: 'Resposta JSON', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'json', rotulo: 'gera' }, { de: 'json', para: 'cliente', rotulo: 'status + corpo' }] }],
   // ilustração em SVG feita "pelo Claude" (não precisa de internet)

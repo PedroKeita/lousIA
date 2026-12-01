@@ -11,7 +11,7 @@ describe('endpoint /mcp (puente → lousa)', () => {
     const store = new BoardStore()
     const criarMcp = () => {
       const s = new McpServer({ name: 'lousia', version: '0' })
-      registerTools(s, store, () => 'http://localhost', undefined, undefined, null)
+      registerTools(s, store, () => 'http://localhost', undefined, undefined, null, { pastaExportes: null })
       return s
     }
     const modo = await startBoardServer(store, porta, null, null, { pastaExportes: null, criarMcp })
@@ -32,12 +32,12 @@ describe('endpoint /mcp (puente → lousa)', () => {
 
     await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, sessao)
     const lista = await (await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, sessao)).json()
-    expect(lista.result.tools.map((t: { name: string }) => t.name)).toContain('lousa_diagrama')
+    expect(lista.result.tools.map((t: { name: string }) => t.name)).toContain('lousa_passo')
 
     const chamada = await (
-      await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'lousa_diagrama', arguments: { nos: [{ id: 'via_mcp', rotulo: 'Via MCP', tipo: 'conceito' }] } } }, sessao)
+      await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'lousa_passo', arguments: { nos: [{ id: 'via_mcp', rotulo: 'Via MCP', tipo: 'conceito' }] } } }, sessao)
     ).json()
-    expect(chamada.result.content[0].text).toMatch(/Ids criados: via_mcp/)
+    expect(chamada.result.content[0].text).toMatch(/ids: via_mcp/)
     expect(store.getState().nos.map((n) => n.id)).toEqual(['via_mcp']) // a mesma lousa que a página vê
 
     const semSessao = await post({ jsonrpc: '2.0', id: 4, method: 'tools/list' }, 'sessao-inexistente')
