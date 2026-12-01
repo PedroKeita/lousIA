@@ -8,7 +8,7 @@ import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCr
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { resumirLousa } from '../board/resumo.ts'
-import { LEMBRETE } from './manual.ts'
+import { LEMBRETE, MODOS, type Modo } from './manual.ts'
 import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
@@ -39,9 +39,16 @@ export function registerTools(
   /** Arquiva a aula antes de lousa_limpar (Persistencia.arquivar). */
   arquivar: (s: BoardState) => Promise<string | null> = async () => null,
   deck: Deck | null = null,
-  obsidian: { pastaExportes: string | null; cofre?: () => Promise<Result<string>>; esperaPngMs?: number; agora?: () => Date } = { pastaExportes: null },
+  obsidian: { pastaExportes: string | null; cofre?: () => Promise<Result<string>>; esperaPngMs?: number; agora?: () => Date; modos?: ReadonlySet<Modo> } = {
+    pastaExportes: null,
+  },
 ): void {
   const abrir = obsidian.cofre ?? (() => abrirCofre())
+  /** Modos desligados (LOUSA_MODOS) não registram as ferramentas deles: menos tokens em toda mensagem. */
+  const modos = obsidian.modos ?? new Set(MODOS)
+  const nada = (() => undefined) as unknown as typeof server.registerTool
+  const registrar = (modo: Modo): typeof server.registerTool => (modos.has(modo) ? server.registerTool.bind(server) : nada)
+
   /** O lembrete curto do manual vai só no primeiro lousa_limpar de cada conexão. */
   let lembrado = false
   const agora = obsidian.agora ?? (() => new Date())
@@ -224,7 +231,7 @@ export function registerTools(
   const IDIOMA = z.enum(IDIOMAS)
   const ID_OPCIONAL = ID.optional()
 
-  server.registerTool(
+  registrar('idiomas')(
     'lousa_correcao',
     {
       title: 'Corrigir frase (modo idiomas)',
@@ -244,7 +251,7 @@ export function registerTools(
       ),
   )
 
-  server.registerTool(
+  registrar('idiomas')(
     'lousa_vocabulario',
     {
       title: 'Cartão de vocabulário (modo idiomas)',
@@ -264,7 +271,7 @@ export function registerTools(
       ),
   )
 
-  server.registerTool(
+  registrar('flashcards')(
     'lousa_flashcards',
     {
       title: 'Gerar flashcards da aula',
@@ -311,13 +318,13 @@ export function registerTools(
 
   const IDS = z.array(z.string().trim().min(1).max(32)).min(1).max(20)
 
-  server.registerTool(
+  registrar('prova')(
     'lousa_prova',
     { title: 'Modo prova: esconder partes', description: PROVA_DESC, inputSchema: { ids: IDS } },
     ({ ids }) => prova((s) => esconder(s, ids), 'esconder'),
   )
 
-  server.registerTool(
+  registrar('prova')(
     'lousa_revelar',
     {
       title: 'Modo prova: revelar',
@@ -327,7 +334,7 @@ export function registerTools(
     ({ ids }) => prova((s) => revelar(s, ids), 'revelar'),
   )
 
-  server.registerTool(
+  registrar('obsidian')(
     'obsidian_buscar',
     {
       title: 'Buscar nas notas do Obsidian',
@@ -347,7 +354,7 @@ export function registerTools(
     },
   )
 
-  server.registerTool(
+  registrar('obsidian')(
     'obsidian_salvar_aula',
     {
       title: 'Salvar a aula no Obsidian',

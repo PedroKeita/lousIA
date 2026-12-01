@@ -29,6 +29,20 @@ const GUIA: Record<Exclude<Modo, 'basico'>, string> = {
   obsidian: `OBSIDIAN: antes de explicar, veja o que o usuário já anotou (obsidian_buscar) e cite como [[Nome da nota]]. No fim, ofereça salvar a aula (obsidian_salvar_aula, com um resumo curto).`,
 }
 
+/**
+ * LOUSA_MODOS: quais grupos de ferramentas ficam ligados (padrão "basico").
+ * Ex.: "basico,idiomas" ou "tudo". Nomes inválidos são ignorados e devolvidos para virar aviso.
+ */
+export function lerModos(env: string | undefined): { modos: Set<Modo>; invalidos: string[] } {
+  const pedidos = (env ?? '')
+    .split(',')
+    .map((m) => m.trim().toLowerCase())
+    .filter(Boolean)
+  if (pedidos.includes('tudo')) return { modos: new Set(MODOS), invalidos: pedidos.filter((m) => m !== 'tudo' && !MODOS.includes(m as Modo)) }
+  const validos = pedidos.filter((m): m is Modo => MODOS.includes(m as Modo))
+  return { modos: new Set<Modo>(['basico', ...validos]), invalidos: pedidos.filter((m) => !MODOS.includes(m as Modo)) }
+}
+
 /** Instruções do servidor: o manual completo, só com os modos ligados. */
 export function instrucoes(modos: ReadonlySet<Modo>): string {
   const extras = (Object.keys(GUIA) as (keyof typeof GUIA)[]).filter((m) => modos.has(m)).map((m) => GUIA[m])

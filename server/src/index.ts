@@ -7,7 +7,7 @@ import { DEFAULT_PORT } from '../../shared/board.ts'
 import { BoardStore } from './board/store.ts'
 import { startBoardServer } from './http/server.ts'
 import { registerTools } from './mcp/tools.ts'
-import { MODOS, instrucoes } from './mcp/manual.ts'
+import { MODOS, instrucoes, lerModos } from './mcp/manual.ts'
 import { log, protectStdout } from './log.ts'
 import { Persistencia } from './board/persistencia.ts'
 import { Deck } from './flashcards/deck.ts'
@@ -41,12 +41,15 @@ async function main(): Promise<void> {
     log(`lousa restaurada de ${persistencia.arquivo}`)
   }
   // o manual do professor vai UMA vez nas instruções do servidor (não em cada descrição de ferramenta)
-  const mcp = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instrucoes(new Set(MODOS)) })
+  const { modos, invalidos } = lerModos(process.env.LOUSA_MODOS)
+  if (invalidos.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalidos.join(', ')}). Válidos: ${MODOS.join(', ')}, tudo`)
+  log(`modos ligados: ${[...modos].join(', ')}`)
+  const mcp = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instrucoes(modos) })
 
   let boardUrl = `http://localhost:${port}`
   const deck = new Deck(persistencia.pasta)
   const pastaExportes = join(persistencia.pasta, 'exportes')
-  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck, { pastaExportes })
+  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck, { pastaExportes, modos })
 
   // MCP primeiro: o Claude não pode esperar pela lousa para listar as ferramentas.
   await mcp.connect(new StdioServerTransport())
