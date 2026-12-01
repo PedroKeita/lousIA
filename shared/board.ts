@@ -193,7 +193,10 @@ export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
 /** Página → servidor: as marcações atuais do usuário (lista completa, substitui a anterior). */
 export const MarcacoesMsgSchema = z.object({ type: z.literal('marcacoes'), aulaId: z.string(), itens: z.array(MarcacaoSchema).max(MAX_MARCACOES) })
 export type MarcacoesMsg = z.infer<typeof MarcacoesMsgSchema>
-export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarcacoesMsgSchema])
+/** Página → servidor: o usuário apagou elementos da lousa à mão (sem isso, o próximo snapshot os traria de volta). */
+export const ApagarMsgSchema = z.object({ type: z.literal('apagar'), aulaId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })
+export type ApagarMsg = z.infer<typeof ApagarMsgSchema>
+export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarcacoesMsgSchema, ApagarMsgSchema])
 
 export const WS_PATH = '/ws'
 export const DEFAULT_PORT = 5175

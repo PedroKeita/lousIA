@@ -1,7 +1,7 @@
 import type { BoardView, Comando, Marcacao } from '../../../shared/board.ts'
 import { layoutDiagram, ligKey, type Direction } from '../layout/elk.ts'
 import { areas } from '../layout/regions.ts'
-import { EMPTY_BOARD, definirMarcacoes, type BoardState, type Result } from './state.ts'
+import { EMPTY_BOARD, apagar, definirMarcacoes, type BoardState, type Result } from './state.ts'
 
 export type Listener = (view: BoardView) => void
 export type ComandoListener = (comando: Comando) => void
@@ -131,4 +131,12 @@ export class BoardStore {
 
 function emptyView(state: BoardState): BoardView {
   return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], areas: areas({ w: 0, h: 0 }, false), marcacoes: [] }
+}
+
+/**
+ * O usuário apagou elementos à mão na página: tira do estado (senão o próximo snapshot os recria).
+ * Mensagem de outra aula (página atrasada) é ignorada; ids que não existem são ignorados.
+ */
+export async function apagarPeloUsuario(store: BoardStore, aulaId: string, ids: readonly string[]): Promise<void> {
+  await store.apply((s) => (s.aulaId === aulaId ? { ok: true, value: apagar(s, ids).state } : { ok: false, error: 'aula diferente' }))
 }

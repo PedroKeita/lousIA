@@ -4,6 +4,7 @@ import 'tldraw/tldraw.css'
 import type { BoardView, Comando, Marcacao } from '../../shared/board.ts'
 import { BoardRenderer } from './board/renderer.ts'
 import { BoardCamera, pausarAoInteragir } from './board/camera.ts'
+import { vigiarExclusoes } from './board/exclusoes.ts'
 import { circularEm, destacar } from './board/destaque.ts'
 import { exportarPng } from './board/exportar.ts'
 import { marcacoesNaFrente, reclassificar, restaurarMarcacoes, vigiarMarcacoes } from './board/marcacoes.ts'
@@ -52,7 +53,8 @@ export function App() {
     }
 
     const desenhar = (board: BoardView, animar: boolean) => {
-      renderer.render(board, animar)
+      // o que vem do servidor entra como "remote": assim o vigia de exclusões só vê o que o USUÁRIO apaga
+      editor.store.mergeRemoteChanges(() => renderer.render(board, animar))
       restaurarMarcacoes(editor, board.marcacoes)
       marcacoesNaFrente(editor) // traços do usuário sempre acima de nós/imagens recém-criados
       // o layout pode ter movido os elementos: reclassifica mantendo a âncora
@@ -108,7 +110,12 @@ export function App() {
 
     conexao = connectBoard({ onSnapshot, onComando, onStatus: setStatus })
     const pararDeVigiar = vigiarMarcacoes(editor, enviarMarcacoes, () => marcacoes)
+    // o usuário apagou um elemento da aula à mão: o servidor tira do estado (senão o snapshot o recria)
+    const pararExclusoes = vigiarExclusoes(editor, (ids) => {
+      if (aulaId !== null) conexao?.enviar({ type: 'apagar', aulaId, ids })
+    })
     return () => {
+      pararExclusoes()
       document.fonts?.removeEventListener('loadingdone', reempilhar)
       clearTimeout(seguranca)
       pararDeVigiar()

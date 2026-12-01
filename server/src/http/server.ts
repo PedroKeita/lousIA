@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { WebSocket, WebSocketServer } from 'ws'
 import { InboundMsgSchema, SnapshotMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
-import type { BoardStore } from '../board/store.ts'
+import { apagarPeloUsuario, type BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
 import { tratarApi, type OpcoesApi } from './api.ts'
 import { MCP_PATH, criarRotaMcp } from './mcp-http.ts'
@@ -107,6 +107,7 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
       if (parsed.data.type === 'relay') return sendAll(parsed.data.comando)
       if (parsed.data.type === 'marcacoes') return void store.definirMarcacoes(parsed.data.aulaId, parsed.data.itens)
+      if (parsed.data.type === 'apagar') return void apagarPeloUsuario(store, parsed.data.aulaId, parsed.data.ids)
       // o principal ADOTA o estado do relay (fonte da verdade única, salva em disco); sem estado, só repassa a vista
       const estado = BoardStateSchema.safeParse(parsed.data.state)
       if (estado.success) void store.replace(estado.data)

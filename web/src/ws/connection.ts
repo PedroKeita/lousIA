@@ -1,4 +1,4 @@
-import { ServerMsgSchema, WS_PATH, type BoardView, type Comando, type MarcacoesMsg } from '../../../shared/board.ts'
+import { ServerMsgSchema, WS_PATH, type BoardView, type Comando, type ApagarMsg, type MarcacoesMsg } from '../../../shared/board.ts'
 
 export type ConnectionStatus = 'conectando' | 'conectado' | 'desconectado'
 
@@ -18,7 +18,7 @@ const RETRY_MS = 1500
  */
 export interface BoardConnection {
   /** Manda as marcações do usuário (ignorado se desconectado: o próximo envio leva a lista completa). */
-  enviar: (msg: MarcacoesMsg) => void
+  enviar: (msg: MarcacoesMsg | ApagarMsg) => void
   fechar: () => void
 }
 
