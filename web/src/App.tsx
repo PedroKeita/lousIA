@@ -41,7 +41,7 @@ export function App() {
     const onSnapshot = (board: BoardView, primeiro: boolean) =>
       seguro('desenhar o snapshot', () => {
         aulaId = board.aulaId
-        renderer.render(board)
+        renderer.render(board, !primeiro)
         restaurarMarcacoes(editor, board.marcacoes)
         camera.aposSnapshot(board, !primeiro)
       })

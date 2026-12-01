@@ -1,4 +1,5 @@
 import { AssetRecordType, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
+import { Escrita, type TextoNovo } from './escrita.ts'
 import type { BoardView, Cor, EstiloNota, Imagem, TamanhoTexto, TipoNo } from '../../../shared/board.ts'
 
 const MOVE_MS = 300
@@ -47,9 +48,21 @@ export class BoardRenderer {
   /** Último rótulo/cor/tamanho aplicado por nó ou legenda. */
   private readonly nosAplicados = new Map<TLShapeId, string>()
 
-  constructor(private readonly editor: Editor) {}
+  /** Textos criados neste render (para a escrita animada, depois que o layout já mediu tudo). */
+  private novos: TextoNovo[] = []
+  private readonly escrita: Escrita
+  private tituloAplicado: string | null = null
 
-  render(board: BoardView): void {
+  constructor(
+    private readonly editor: Editor,
+    escrita?: Escrita,
+  ) {
+    this.escrita = escrita ?? new Escrita(editor)
+  }
+
+  /** `animar` = false no primeiro snapshot (recarregar/reconectar): tudo aparece pronto. */
+  render(board: BoardView, animar = true): void {
+    this.novos = []
     this.editor.run(() => {
       if (board.aulaId !== this.aulaId) {
         this.clearAll()
@@ -60,6 +73,12 @@ export class BoardRenderer {
       this.renderEdges(board)
       this.renderNotes(board)
     })
+    if (animar) this.escrita.iniciar(this.novos)
+  }
+
+  /** Edição no meio da animação: para a animação (o updateShape seguinte grava o texto novo). */
+  private textoMudou(id: TLShapeId, _texto: string): void {
+    this.escrita.cancelar(id)
   }
 
   /** Formas do tldraw que representam um elemento da lousa (nó, imagem + legenda, anotação). */
@@ -70,6 +89,8 @@ export class BoardRenderer {
   private clearAll(): void {
     const ids = [...this.editor.getCurrentPageShapeIds()]
     if (ids.length) this.editor.deleteShapes(ids)
+    this.escrita.cancelarTodas()
+    this.tituloAplicado = null
     this.textos.clear()
     this.nosAplicados.clear()
   }
@@ -78,8 +99,16 @@ export class BoardRenderer {
     if (!board.titulo) return
     const { x, y } = board.areas.titulo
     const richText = toRichText(board.titulo)
-    if (this.editor.getShape(TITLE_ID)) this.editor.updateShape({ id: TITLE_ID, type: 'text', props: { richText } })
-    else this.editor.createShape({ id: TITLE_ID, type: 'text', x, y, props: { richText, size: 'xl', color: 'blue', font: 'draw' } })
+    if (this.editor.getShape(TITLE_ID)) {
+      if (this.tituloAplicado !== board.titulo) {
+        this.textoMudou(TITLE_ID, board.titulo)
+        this.editor.updateShape({ id: TITLE_ID, type: 'text', props: { richText } })
+      }
+    } else {
+      this.editor.createShape({ id: TITLE_ID, type: 'text', x, y, props: { richText, size: 'xl', color: 'blue', font: 'draw' } })
+      this.novos.push({ id: TITLE_ID, type: 'text', texto: board.titulo })
+    }
+    this.tituloAplicado = board.titulo
   }
 
   private renderNodes(board: BoardView): void {
@@ -104,9 +133,11 @@ export class BoardRenderer {
           y: n.y,
           props: { ...style, w: n.w, h: n.h, fill: 'semi', size: 'm', font: 'draw', richText: toRichText(n.rotulo) },
         })
+        this.novos.push({ id, type: 'geo', texto: n.rotulo })
       } else {
         // rótulo/cor editados (lousa_editar) ou caixa redimensionada pelo layout
         if (this.nosAplicados.get(id) !== aplicado) {
+          this.textoMudou(id, n.rotulo)
           this.editor.updateShape({ id, type: 'geo', props: { color: style.color, w: n.w, h: n.h, richText: toRichText(n.rotulo) } })
         }
         if (existing.x !== n.x || existing.y !== n.y) moves.push({ id, type: 'geo', x: n.x, y: n.y })
@@ -159,8 +190,10 @@ export class BoardRenderer {
         ...capPos,
         props: { richText: toRichText(n.rotulo), size: 's', color: 'black', font: 'draw', textAlign: 'middle', autoSize: false, w: n.w },
       })
+      this.novos.push({ id: captionId, type: 'text', texto: n.rotulo })
     } else {
       if (this.nosAplicados.get(captionId) !== n.rotulo) {
+        this.textoMudou(captionId, n.rotulo)
         this.editor.updateShape({ id: captionId, type: 'text', props: { richText: toRichText(n.rotulo), w: n.w } })
       }
       if (caption.x !== capPos.x || caption.y !== capPos.y) moves.push({ id: captionId, type: 'text', ...capPos })
@@ -238,10 +271,12 @@ export class BoardRenderer {
     if (!existing) {
       this.editor.createShape({ id, type: 'text', x, y, props: { richText: toRichText(text), color, font, size, autoSize: false, w } })
       this.textos.set(id, { text, color, size, font })
+      if (id !== NOTES_HEADER_ID) this.novos.push({ id, type: 'text', texto: text })
       return
     }
     const atual = this.textos.get(id)
     if (!atual || atual.text !== text || atual.color !== color || atual.size !== size || atual.font !== font) {
+      this.textoMudou(id, text)
       this.editor.updateShape({ id, type: 'text', props: { richText: toRichText(text), color, font, size } })
       this.textos.set(id, { text, color, size, font })
     }
