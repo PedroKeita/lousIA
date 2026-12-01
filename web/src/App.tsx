@@ -4,6 +4,7 @@ import 'tldraw/tldraw.css'
 import type { BoardView, Comando } from '../../shared/board.ts'
 import { BoardRenderer } from './board/renderer.ts'
 import { BoardCamera, pausarAoInteragir } from './board/camera.ts'
+import { destacar } from './board/destaque.ts'
 import { connectBoard, type ConnectionStatus } from './ws/connection.ts'
 import './app.css'
 
@@ -43,9 +44,8 @@ export function App() {
 
     const onComando = (c: Comando) =>
       seguro(`executar o comando ${c.type}`, () => {
-        if (c.type === 'camera' && !camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo))) {
-          console.warn(`[lousa] elemento '${c.alvo}' não está na lousa`)
-        }
+        const ok = c.type === 'camera' ? camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo)) : destacar(editor, renderer.shapeIdsFor(c.id), c.estilo)
+        if (!ok) console.warn(`[lousa] elemento '${c.type === 'camera' ? c.alvo : c.id}' não está na lousa`)
       })
 
     const desconectar = connectBoard({ onSnapshot, onComando, onStatus: setStatus })

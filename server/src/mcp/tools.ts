@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { CORES, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
+import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
@@ -59,6 +59,9 @@ Prefira apagar o que não serve mais a chamar lousa_limpar: assim o resto da exp
 
 const EDITAR_DESC = `Altera um elemento que já está na lousa, sem apagar nada: o texto de uma anotação, o rótulo de um nó, a legenda de uma imagem, o tamanho ou a cor de uma anotação, ou a cor de um nó.
 Use para corrigir ou refinar o que já foi desenhado (ex.: o usuário entendeu errado e você reescreve a anotação) em vez de apagar e criar de novo.`
+
+const DESTACAR_DESC = `Destaca por ~3 s um elemento da lousa (circula, sublinha ou faz piscar) sem mudar nada no desenho.
+Use quando for falar de algo que JÁ está na lousa: destaque o item que você está explicando naquele momento, para o usuário saber para onde olhar.`
 
 const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`
@@ -208,6 +211,24 @@ export function registerTools(
       const oque = r?.alterado === 'nota' ? 'Anotação' : r?.alterado === 'imagem' ? 'Imagem' : 'Nó'
       const avisos = r?.avisos.length ? ` Aviso: ${r.avisos.join(' ')}` : ''
       return ok(`${oque} '${id}' alterado(a).${avisos}`)
+    },
+  )
+
+  server.registerTool(
+    'lousa_destacar',
+    {
+      title: 'Destacar elemento',
+      description: DESTACAR_DESC,
+      inputSchema: {
+        id: z.string().trim().min(1).max(32).describe('Id do elemento que você está explicando agora.'),
+        estilo: z.enum(ESTILOS_DESTAQUE).default('circular').describe('"circular" (padrão), "sublinhar" ou "piscar".'),
+      },
+    },
+    async ({ id, estilo }) => {
+      const ids = todosOsIds(store.getState())
+      if (!ids.includes(id)) return erro(`O id '${id}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}.`)
+      await store.comando({ type: 'destaque', id, estilo })
+      return ok(`Destacando '${id}' (${estilo}, ~3 s).`)
     },
   )
 

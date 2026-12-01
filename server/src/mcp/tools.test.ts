@@ -173,6 +173,26 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
   })
 
+  describe('lousa_destacar', () => {
+    it('manda comando de destaque (padrão "circular") sem mudar o estado', async () => {
+      const comandos: unknown[] = []
+      store.onComando((c) => comandos.push(c))
+      await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
+      expect((await call('lousa_destacar', { id: 'http' })).isError).toBeFalsy()
+      expect((await call('lousa_destacar', { id: 'http', estilo: 'piscar' })).isError).toBeFalsy()
+      expect(comandos).toEqual([
+        { type: 'destaque', id: 'http', estilo: 'circular' },
+        { type: 'destaque', id: 'http', estilo: 'piscar' },
+      ])
+      expect(views).toHaveLength(1)
+    })
+
+    it('id inexistente ou estilo inválido voltam com isError', async () => {
+      expect((await call('lousa_destacar', { id: 'nada' })).isError).toBe(true)
+      expect((await call('lousa_destacar', { id: 'nada', estilo: 'girar' })).isError).toBe(true)
+    })
+  })
+
   describe('lousa_zoom', () => {
     it('manda comando de câmera para um id existente ou "tudo"', async () => {
       const comandos: unknown[] = []
