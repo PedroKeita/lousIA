@@ -87,7 +87,7 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
   - O tipo é decidido pelo conteúdo do arquivo: png, jpg, webp, gif ou svg.
   - Limites: 5 MB e 10 s de download, com até 3 redirecionamentos e um `User-Agent` que identifica a LousIA.
   - Se uma miniatura da Wikimedia (`/thumb/…/NNNpx-…`) responder 400, o download tenta de novo nas larguras padrão mais próximas (250, 330, 500, 960, 1280).
-- **Direitos autorais:** a LousIA aceita qualquer imagem pública. Como a lousa é local e o uso é pessoal e educacional, o "manual" deixa o Claude usar imagens com direitos autorais quando elas ajudam a explicar.
+- **Direitos autorais e pessoas:** a LousIA aceita qualquer imagem pública. Como a lousa é local e o uso é pessoal e educacional, o "manual" deixa o Claude usar imagens com direitos autorais e retratos públicos de figuras públicas ou históricas (com o nome na legenda), mas não fotos de pessoas comuns. A decisão final sobre cada imagem continua sendo do Claude.
 - **SVG:** é sanitizado, sem `script`, `foreignObject`, eventos `on*` ou `href` externo. Além disso, o servidor entrega SVG com uma CSP que bloqueia tudo.
 - **Arquivos locais** só funcionam dentro das pastas de `LOUSA_PASTAS_IMAGENS` (separadas por `;`). Sem essa variável, arquivo local é recusado:
 

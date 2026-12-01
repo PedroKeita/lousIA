@@ -49,6 +49,7 @@ export const IMAGEM_DESC = `Coloca uma IMAGEM na lousa, com legenda, como um nó
 ${IMAGEM_GUIA}
 origem: URL pública do ARQUIVO de imagem (não da página HTML); ou caminho de arquivo local, se o usuário tiver liberado a pasta.
 Pode usar qualquer imagem pública que ajude a explicar, inclusive com direitos autorais: a lousa é local, pessoal e para estudo. Para links que não quebram, a Wikimedia Commons (https://upload.wikimedia.org/...) é uma boa opção.
+Fotos de figuras públicas ou históricas (cientistas, inventores, autores, artistas, políticos, atletas) são material didático normal numa aula sobre elas ou sobre o trabalho delas: use o retrato público da pessoa (ex.: o da Wikimedia Commons), com o nome na legenda. Não use fotos de pessoas comuns/privadas.
 Formatos: png, jpg, webp, gif, svg. Limite 5 MB. Se der erro, leia a mensagem e tente outra imagem (ou use lousa_ilustracao).`
 
 export const ILUSTRACAO_DESC = `Desenha uma ILUSTRAÇÃO simples feita por você em SVG, quando não houver uma imagem boa disponível. Vira um nó do diagrama, igual a lousa_imagem.
