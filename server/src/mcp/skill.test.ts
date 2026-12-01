@@ -30,7 +30,8 @@ async function nomesDasFerramentas(): Promise<Set<string>> {
 describe('skill professor-lousia', () => {
   it('SKILL.md tem nome e descrição no cabeçalho', () => {
     const skill = readFileSync(join(PASTA_SKILL, 'SKILL.md'), 'utf8')
-    expect(skill).toMatch(/^---\nname: professor-lousia\ndescription: .{50,}\n---/)
+    // \r? : o checkout no Windows pode trazer CRLF
+    expect(skill).toMatch(/^---\r?\nname: professor-lousia\r?\ndescription: .{50,}\r?\n---/)
   })
 
   it('só cita ferramentas que existem no servidor (a skill não ensina chamada inexistente)', async () => {
