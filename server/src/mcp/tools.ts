@@ -8,8 +8,11 @@ import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCr
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { resumirLousa } from '../board/resumo.ts'
-import { CORRECAO_DESC, FLASHCARDS_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
+import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
+import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
+import { dataIso, montarNota } from '../obsidian/nota.ts'
+import { pedirPng } from '../obsidian/png.ts'
 import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, ZOOM_DESC } from './manual.ts'
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
@@ -35,7 +38,11 @@ export function registerTools(
   /** Arquiva a aula antes de lousa_limpar (Persistencia.arquivar). */
   arquivar: (s: BoardState) => Promise<string | null> = async () => null,
   deck: Deck | null = null,
+  obsidian: { pastaExportes: string | null; cofre?: () => Promise<Result<string>>; esperaPngMs?: number; agora?: () => Date } = { pastaExportes: null },
 ): void {
+  const abrir = obsidian.cofre ?? (() => abrirCofre())
+  const agora = obsidian.agora ?? (() => new Date())
+
   const erro = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] })
   const ok = (text: string) => ({ content: [{ type: 'text' as const, text: `${text} Lousa: ${boardUrl()}` }] })
 
@@ -47,6 +54,7 @@ export function registerTools(
       return op(s)
     })
     if (!result.ok) return { isError: true, content: [{ type: 'text' as const, text: result.error }] }
+    await store.publicado()
     const criados = idsCriados(antes, result.value)
     const ids = criados.length ? ` Ids criados: ${criados.join(', ')}.` : ''
     return { content: [{ type: 'text' as const, text: `${summary(result.value)}${ids} Lousa: ${boardUrl()}` }] }
@@ -145,6 +153,8 @@ export function registerTools(
         return { ok: true, value: info.state }
       })
       if (!result.ok || !info) return erro('Não consegui apagar.')
+    await store.publicado()
+      await store.publicado()
       const r: ResultadoApagar = info
       const partes = [r.apagados.length ? `Apagados: ${r.apagados.join(', ')}.` : 'Nada foi apagado.']
       if (r.ligacoesRemovidas) partes.push(`${r.ligacoesRemovidas} ligação(ões) removida(s) junto.`)
@@ -174,6 +184,7 @@ export function registerTools(
         return { ok: true, value: r.value.state }
       })
       if (!result.ok) return erro(result.error)
+      await store.publicado()
       const r = info as ResultadoEditar | null
       const oque = r?.alterado === 'nota' ? 'Anotação' : r?.alterado === 'imagem' ? 'Imagem' : 'Nó'
       const avisos = r?.avisos.length ? ` Aviso: ${r.avisos.join(' ')}` : ''
@@ -289,6 +300,7 @@ export function registerTools(
       return { ok: true, value: info.state }
     })
     if (!result.ok || !info) return erro(`Não consegui ${verbo}.`)
+    await store.publicado()
     const r: ResultadoProva = info
     const partes = [r.alterados.length ? `${verbo[0].toUpperCase()}${verbo.slice(1)}: ${r.alterados.join(', ')}.` : `Nada para ${verbo}.`]
     if (r.inexistentes.length) partes.push(`Aviso: estes ids não existem na lousa: ${r.inexistentes.join(', ')}.`)
@@ -312,6 +324,50 @@ export function registerTools(
       inputSchema: { ids: z.union([z.literal('tudo'), IDS]).describe('Ids a revelar, ou "tudo".') },
     },
     ({ ids }) => prova((s) => revelar(s, ids), 'revelar'),
+  )
+
+  server.registerTool(
+    'obsidian_buscar',
+    {
+      title: 'Buscar nas notas do Obsidian',
+      description: OBSIDIAN_BUSCAR_DESC,
+      inputSchema: { consulta: z.string().trim().min(2).max(200).describe('Palavras-chave do assunto, ex.: "fotossíntese cloroplasto".') },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ consulta }) => {
+      const cofre = await abrir()
+      if (!cofre.ok) return erro(cofre.error)
+      const achados = await buscar(cofre.value, consulta)
+      if (achados.length === 0) return ok(`Nenhuma nota do cofre fala de "${consulta}". Explique do zero (e talvez salve a aula depois com obsidian_salvar_aula).`)
+      const texto = achados
+        .map((a, i) => `${i + 1}. [[${a.nota}]] (${a.caminho})\n${a.trechos.map((t) => `   > ${t}`).join('\n')}`)
+        .join('\n\n')
+      return { content: [{ type: 'text' as const, text: `Notas do usuário sobre "${consulta}" (cite como [[Nome da nota]]):\n\n${texto}` }] }
+    },
+  )
+
+  server.registerTool(
+    'obsidian_salvar_aula',
+    {
+      title: 'Salvar a aula no Obsidian',
+      description: OBSIDIAN_SALVAR_DESC,
+      inputSchema: { resumo: z.string().trim().max(4000).optional().describe('Resumo da aula em Markdown (3–8 linhas), escrito por você.') },
+    },
+    async ({ resumo }) => {
+      const cofre = await abrir()
+      if (!cofre.ok) return erro(cofre.error)
+      await store.aguardar()
+      const s = store.getState()
+      if (s.titulo === null && s.nos.length === 0 && s.notas.length === 0 && s.correcoes.length === 0 && s.vocabulario.length === 0) {
+        return erro('A lousa está vazia: não há aula para salvar.')
+      }
+      const png = obsidian.pastaExportes ? await pedirPng(store, obsidian.pastaExportes, obsidian.esperaPngMs) : null
+      const data = agora()
+      const r = await salvarNoCofre(cofre.value, `${dataIso(data)} - ${s.titulo ?? 'Aula'}`, (anexo) => montarNota(s, { data, resumo, cards: cardsDaAula(s), anexo }), png)
+      if (!r.ok) return erro(r.error)
+      const imagem = r.value.anexo ? ` com a imagem da lousa (${r.value.anexo})` : ' (sem imagem: a página da lousa não estava aberta)'
+      return ok(`Aula salva no Obsidian em ${r.value.nota}${imagem}.`)
+    },
   )
 
   server.registerTool(

@@ -65,7 +65,25 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 | `lousa_vocabulario` | `palavra`, `traducao`, `exemplo`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: cartão de vocabulário na coluna de anotações |
 | `lousa_prova` | `ids: string[]` | Modo prova: esconde elementos, com um "?" no lugar e sem mudar o layout |
 | `lousa_revelar` | `ids: string[] \| "tudo"` | Revela o que foi escondido |
+| `obsidian_buscar` | `consulta` | Busca nas suas notas do Obsidian (título e conteúdo) e devolve trechos com `[[Nome da nota]]` |
+| `obsidian_salvar_aula` | `resumo?` | Salva a aula como nota nova em `LousIA/` no seu cofre, com um PNG da lousa |
 | `lousa_flashcards` | `extras?: {frente, verso}[]` | Gera flashcards da aula (vocabulário, correções, conceitos + extras) no baralho com repetição espaçada |
+
+### Obsidian
+
+Configure o caminho do seu cofre na variável **`LOUSA_OBSIDIAN`**:
+
+```json
+"lousia": {
+  "command": "C:\Program Files\nodejs\node.exe",
+  "args": ["C:\Users\<você>\Documents\projetos\lousAI\dist\server.js"],
+  "env": { "LOUSA_OBSIDIAN": "C:\Users\<você>\Documents\MeuCofre" }
+}
+```
+
+- **`obsidian_buscar`:** procura nas suas notas `.md` por título (peso maior) e conteúdo. Devolve as 5 melhores, com trechos, para o Claude explicar a partir do que você já estudou e citar `[[Nome da nota]]`. Ignora `.obsidian/` e `.trash/`, e lê no máximo 5.000 notas de até 1 MB cada.
+- **`obsidian_salvar_aula`:** cria `LousIA/AAAA-MM-DD - <título>.md` com frontmatter, resumo, conceitos, relações, anotações, correções, vocabulário e flashcards (no formato `frente::verso` do plugin *Spaced Repetition*). Também salva um **PNG da lousa** em `LousIA/anexos/`, que a página gera com o tldraw. Se a página não estiver aberta, a nota é salva sem a imagem.
+- **Segurança:** só lê e escreve **dentro do cofre**. Links que apontam para fora são ignorados, uma pasta `LousIA` que aponte para fora é recusada, e nenhuma nota existente é sobrescrita (o nome ganha `(2)`, `(3)`…).
 
 ### Modo prova
 

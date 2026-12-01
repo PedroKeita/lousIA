@@ -147,6 +147,8 @@ export type EstiloDestaque = (typeof ESTILOS_DESTAQUE)[number]
 export const ComandoSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('camera'), alvo: z.string() }),
   z.object({ type: z.literal('destaque'), id: z.string(), estilo: z.enum(ESTILOS_DESTAQUE) }),
+  /** Pede à página um PNG da lousa, enviado de volta por POST /api/exportar/<pedido>. */
+  z.object({ type: z.literal('exportar_png'), pedido: z.string().regex(/^[a-f0-9]{16}$/) }),
 ])
 export type Comando = z.infer<typeof ComandoSchema>
 

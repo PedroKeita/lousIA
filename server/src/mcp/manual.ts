@@ -13,6 +13,7 @@ const COMO_DAR_AULA = `Como dar aula na lousa:
 - Destaque (lousa_destacar) o item que você está explicando quando ele já estiver na lousa.
 - Apague (lousa_apagar) ou edite (lousa_editar) o que não serve mais, em vez de limpar tudo; só use lousa_limpar para um assunto novo.
 - Se o usuário falar de algo que marcou na lousa ("o que é isso?"), chame lousa_ler.
+- Obsidian: antes de explicar um assunto, veja o que o usuário já anotou (obsidian_buscar) e cite as notas; no fim, ofereça salvar a aula (obsidian_salvar_aula).
 - Modo prova: depois de explicar, esconda 2–3 partes (lousa_prova), peça para o usuário completar e revele (lousa_revelar).
 - Modo idiomas (praticar inglês/espanhol): erros dele viram lousa_correcao; palavras novas viram lousa_vocabulario.`
 
@@ -95,6 +96,12 @@ Como usar: depois de explicar, esconda 2–3 partes importantes e peça para o u
 Não esconda tudo de uma vez; não diga a resposta antes de ele tentar.`
 
 export const REVELAR_DESC = `Revela partes escondidas pelo modo prova (pelos ids), ou "tudo". Use depois que o usuário tentar responder.`
+
+export const OBSIDIAN_BUSCAR_DESC = `Busca nas notas do Obsidian do usuário (o que ele já estudou) por título e conteúdo, e devolve trechos com o nome de cada nota.
+Use no começo de uma explicação para basear a aula no que ele já sabe, e CITE as notas como [[Nome da nota]] ao usar algo delas. Só lê dentro do cofre configurado.`
+
+export const OBSIDIAN_SALVAR_DESC = `Salva a aula atual como uma nota nova no Obsidian do usuário (pasta "LousIA/"): título, data, seu resumo, conceitos, relações, anotações, correções, vocabulário, flashcards e uma imagem PNG da lousa.
+Chame no fim da aula ou quando ele pedir. Passe em "resumo" um resumo curto em Markdown escrito por você. Nunca sobrescreve notas existentes.`
 
 export const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`

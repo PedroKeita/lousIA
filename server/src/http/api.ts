@@ -1,8 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { RespostaSchema, paraCsv, type Deck } from '../flashcards/deck.ts'
 import { log } from '../log.ts'
+import { mkdir, rename, writeFile } from 'node:fs/promises'
+import { arquivoDoPedido } from '../obsidian/png.ts'
 
 const MAX_CORPO = 4 * 1024
+const MAX_PNG = 15 * 1024 * 1024
+const PNG_MAGICO = [0x89, 0x50, 0x4e, 0x47]
 /** Porta do Vite em `npm run dev` (a página de dev também pode responder cards). */
 const PORTA_DEV = 5173
 
@@ -20,21 +24,54 @@ function json(res: ServerResponse, status: number, corpo: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(corpo))
 }
 
-async function lerCorpo(req: IncomingMessage): Promise<unknown> {
+async function lerBytes(req: IncomingMessage, max: number): Promise<Buffer> {
   let total = 0
   const partes: Buffer[] = []
   for await (const chunk of req) {
     total += (chunk as Buffer).length
-    if (total > MAX_CORPO) throw new Error('corpo grande demais')
+    if (total > max) throw new Error('corpo grande demais')
     partes.push(chunk as Buffer)
   }
-  return JSON.parse(Buffer.concat(partes).toString('utf8'))
+  return Buffer.concat(partes)
+}
+
+async function lerCorpo(req: IncomingMessage): Promise<unknown> {
+  return JSON.parse((await lerBytes(req, MAX_CORPO)).toString('utf8'))
+}
+
+export interface OpcoesApi {
+  /** Pasta compartilhada onde os PNGs exportados pela página são deixados para a ferramenta. */
+  pastaExportes: string | null
+}
+
+/** POST /api/exportar/<pedido>: a página entrega o PNG da lousa pedido por obsidian_salvar_aula. */
+async function receberPng(req: IncomingMessage, res: ServerResponse, pedido: string, porta: number, pasta: string | null): Promise<void> {
+  if (!pasta) return json(res, 503, { erro: 'Exportação indisponível.' })
+  if (!origemPermitida(req.headers.origin, porta)) return json(res, 403, { erro: 'Origem não permitida.' })
+  if (req.headers['content-type'] !== 'image/png') return json(res, 415, { erro: 'Envie image/png.' })
+  let png: Buffer
+  try {
+    png = await lerBytes(req, MAX_PNG)
+  } catch {
+    return json(res, 413, { erro: 'Imagem grande demais.' })
+  }
+  if (!PNG_MAGICO.every((b, i) => png[i] === b)) return json(res, 400, { erro: 'Não é um PNG.' })
+  await mkdir(pasta, { recursive: true })
+  const destino = arquivoDoPedido(pasta, pedido)
+  await writeFile(`${destino}.tmp`, png)
+  await rename(`${destino}.tmp`, destino) // aparece inteiro para quem está esperando
+  json(res, 200, { ok: true })
 }
 
 /** Rotas /api/flashcards/*. Devolve false se a rota não é desta API. */
-export async function tratarApi(req: IncomingMessage, res: ServerResponse, deck: Deck | null, porta: number): Promise<boolean> {
+export async function tratarApi(req: IncomingMessage, res: ServerResponse, deck: Deck | null, porta: number, opcoes: OpcoesApi = { pastaExportes: null }): Promise<boolean> {
   const url = new URL(req.url ?? '/', 'http://x')
   if (!url.pathname.startsWith('/api/')) return false
+  const exportar = /^\/api\/exportar\/([a-f0-9]{16})$/.exec(url.pathname)
+  if (req.method === 'POST' && exportar) {
+    await receberPng(req, res, exportar[1], porta, opcoes.pastaExportes)
+    return true
+  }
   if (!deck) {
     json(res, 503, { erro: 'Flashcards indisponíveis nesta instância.' })
     return true

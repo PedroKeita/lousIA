@@ -5,6 +5,7 @@ import type { BoardView, Comando, Marcacao } from '../../shared/board.ts'
 import { BoardRenderer } from './board/renderer.ts'
 import { BoardCamera, pausarAoInteragir } from './board/camera.ts'
 import { destacar } from './board/destaque.ts'
+import { exportarPng } from './board/exportar.ts'
 import { marcacoesNaFrente, reclassificar, restaurarMarcacoes, vigiarMarcacoes } from './board/marcacoes.ts'
 import { connectBoard, type ConnectionStatus } from './ws/connection.ts'
 import { Revisao } from './revisao/Revisao.tsx'
@@ -91,8 +92,13 @@ export function App() {
 
     const onComando = (c: Comando) =>
       seguro(`executar o comando ${c.type}`, () => {
+        if (c.type === 'exportar_png') {
+          exportarPng(editor, c.pedido).catch((err) => console.error('[lousa] falha ao exportar o PNG da lousa', err))
+          return
+        }
+        const alvo = c.type === 'camera' ? c.alvo : c.id
         const ok = c.type === 'camera' ? camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo)) : destacar(editor, renderer.shapeIdsFor(c.id), c.estilo)
-        if (!ok) console.warn(`[lousa] elemento '${c.type === 'camera' ? c.alvo : c.id}' não está na lousa`)
+        if (!ok) console.warn(`[lousa] elemento '${alvo}' não está na lousa`)
       })
 
     conexao = connectBoard({ onSnapshot, onComando, onStatus: setStatus })
