@@ -14,7 +14,7 @@ import { Deck } from './flashcards/deck.ts'
 import { lookup } from 'node:dns'
 import { executarPuente } from './puente.ts'
 
-const HOST_IMAGENS_RECOMENDADO = 'upload.wikimedia.org'
+const HOSTS_IMAGENS_RECOMENDADOS = ['upload.wikimedia.org', 'commons.wikimedia.org'] // imagens e busca da Wikimedia
 
 protectStdout()
 
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
 
   // Em algumas máquinas a PRIMEIRA resolução DNS de um processo leva vários segundos (depois o SO guarda em cache).
   // Pré-aquece a fonte de imagens recomendada para a primeira lousa_imagem não estourar o prazo de 10 s.
-  lookup(HOST_IMAGENS_RECOMENDADO, { all: true }, () => {})
+  for (const host of HOSTS_IMAGENS_RECOMENDADOS) lookup(host, { all: true }, () => {})
 
   try {
     // só o principal grava o arquivo: o relay publica o estado e o principal o adota

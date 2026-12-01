@@ -7,6 +7,8 @@ import { acrescentarVocabulario, corrigir, esconder, revelar, type ResultadoProv
 import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
+import { buscarImagens, formatarCandidatos } from '../imagens/busca.ts'
+import { BUSCAR_IMAGEM_DESC } from './manual.ts'
 import { resumirLousa } from '../board/resumo.ts'
 import { LEMBRETE, MODOS, PASSO_DESC, type Modo } from './manual.ts'
 import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
@@ -408,6 +410,19 @@ export function registerTools(
       if (!r.ok) return erro(r.error)
       const imagem = r.value.anexo ? ` com a imagem da lousa (${r.value.anexo})` : ' (sem imagem: a página da lousa não estava aberta)'
       return ok(`Aula salva no Obsidian em ${r.value.nota}${imagem}.`)
+    },
+  )
+
+  server.registerTool(
+    'lousa_buscar_imagem',
+    { description: BUSCAR_IMAGEM_DESC, inputSchema: { termo: z.string().trim().min(2).max(100) }, annotations: { readOnlyHint: true } },
+    async ({ termo }) => {
+      try {
+        const candidatos = await buscarImagens(termo)
+        return ok(formatarCandidatos(termo, candidatos))
+      } catch (err) {
+        return erro(`Não consegui pesquisar imagens agora (${err instanceof Error ? err.message : String(err)}). Tente de novo ou peça ao usuário o endereço da imagem.`)
+      }
     },
   )
 
