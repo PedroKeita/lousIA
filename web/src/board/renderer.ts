@@ -1,10 +1,7 @@
-import { AssetRecordType, Box as TLBox, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
-import type { Box, BoardView, EstiloNota, Imagem, TipoNo } from '../../../shared/board.ts'
+import { AssetRecordType, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
+import type { BoardView, EstiloNota, Imagem, TipoNo } from '../../../shared/board.ts'
 
 const MOVE_MS = 300
-/** Margem da câmera: deixa o conteúdo longe da barra superior e da barra de ferramentas inferior do tldraw. */
-const CAMERA_INSET = 96
-const MAX_ZOOM = 1
 const NOTE_GAP = 14
 const NOTES_HEADER_H = 56
 
@@ -57,7 +54,11 @@ export class BoardRenderer {
       this.renderEdges(board)
       this.renderNotes(board)
     })
-    this.fitCamera(board)
+  }
+
+  /** Formas do tldraw que representam um elemento da lousa (nó, imagem + legenda, anotação). */
+  shapeIdsFor(id: string): TLShapeId[] {
+    return [nodeId(id), captionShapeId(id), noteId(id)].filter((sid) => this.editor.getShape(sid))
   }
 
   private clearAll(): void {
@@ -221,14 +222,5 @@ export class BoardRenderer {
   private deleteMissing(prefix: string, wanted: Set<TLShapeId>): void {
     const stale = [...this.editor.getCurrentPageShapeIds()].filter((id) => id.startsWith(`shape:${prefix}`) && !wanted.has(id))
     if (stale.length) this.editor.deleteShapes(stale)
-  }
-
-  /** Enquadra título + diagrama + anotações (medidas de verdade), sem passar de 100% de zoom. */
-  private fitCamera(board: BoardView): void {
-    const boxes: Box[] = [board.areas.titulo, board.areas.diagrama, board.areas.notas]
-    const measured = this.editor.getCurrentPageBounds()
-    const all = boxes.map((b) => new TLBox(b.x, b.y, b.w, b.h))
-    if (measured) all.push(measured)
-    this.editor.zoomToBounds(TLBox.Common(all), { inset: CAMERA_INSET, targetZoom: MAX_ZOOM, animation: { duration: MOVE_MS } })
   }
 }

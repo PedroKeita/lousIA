@@ -41,9 +41,9 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
   const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args }) as Promise<ToolResult>
 
-  it('lista as 5 ferramentas com descrições de "manual do professor"', async () => {
+  it('lista as ferramentas com descrições de "manual do professor"', async () => {
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name).sort()).toEqual(['lousa_diagrama', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_limpar'])
+    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(['lousa_diagrama', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_limpar', 'lousa_zoom']))
     const imagem = tools.find((t) => t.name === 'lousa_imagem')!
     expect(imagem.description).toMatch(/Wikimedia/)
     expect(imagem.description).toMatch(/Uma imagem por ideia/)
@@ -79,6 +79,28 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(text(e2)).toContain('Ids criados: verbos.')
     const dup = await call('lousa_escrever', { id: 'api', texto: 'x', estilo: 'lista' })
     expect(dup.isError).toBe(true)
+  })
+
+  describe('lousa_zoom', () => {
+    it('manda comando de câmera para um id existente ou "tudo"', async () => {
+      const comandos: unknown[] = []
+      store.onComando((c) => comandos.push(c))
+      await call('lousa_diagrama', { nos: [{ id: 'api', rotulo: 'API', tipo: 'processo' }] })
+      expect((await call('lousa_zoom', { alvo: 'api' })).isError).toBeFalsy()
+      expect((await call('lousa_zoom', { alvo: 'tudo' })).isError).toBeFalsy()
+      expect(comandos).toEqual([
+        { type: 'camera', alvo: 'api' },
+        { type: 'camera', alvo: 'tudo' },
+      ])
+      expect(views).toHaveLength(1) // zoom não muda o estado
+    })
+
+    it('id inexistente volta com isError listando os ids', async () => {
+      await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
+      const r = await call('lousa_zoom', { alvo: 'banco' })
+      expect(r.isError).toBe(true)
+      expect(text(r)).toMatch(/'banco' não está na lousa. Ids existentes: http/)
+    })
   })
 
   it('erro de regra volta com isError e mensagem para o Claude corrigir', async () => {

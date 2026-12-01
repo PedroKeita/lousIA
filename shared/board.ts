@@ -58,13 +58,31 @@ export const BoardViewSchema = z.object({
 })
 export type BoardView = z.infer<typeof BoardViewSchema>
 
-/** Servidor → página. */
-export const ServerMsgSchema = z.object({ type: z.literal('snapshot'), version: z.number(), board: BoardViewSchema })
+export const ESTILOS_DESTAQUE = ['circular', 'sublinhar', 'piscar'] as const
+export type EstiloDestaque = (typeof ESTILOS_DESTAQUE)[number]
+
+/**
+ * Comandos efêmeros (não mudam o estado da lousa): a página executa e esquece.
+ * `alvo` é o id de um elemento ou "tudo".
+ */
+export const ComandoSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('camera'), alvo: z.string() }),
+  z.object({ type: z.literal('destaque'), id: z.string(), estilo: z.enum(ESTILOS_DESTAQUE) }),
+])
+export type Comando = z.infer<typeof ComandoSchema>
+
+/** Servidor → página: a lousa inteira, ou um comando. */
+export const SnapshotMsgSchema = z.object({ type: z.literal('snapshot'), version: z.number(), board: BoardViewSchema })
+export const ServerMsgSchema = z.union([SnapshotMsgSchema, ComandoSchema])
 export type ServerMsg = z.infer<typeof ServerMsgSchema>
 
 /** Outra instância do servidor (porta ocupada) → servidor principal. */
 export const PublishMsgSchema = z.object({ type: z.literal('publish'), board: BoardViewSchema })
 export type PublishMsg = z.infer<typeof PublishMsgSchema>
+/** Relay → principal: repassa um comando para as páginas. */
+export const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: ComandoSchema })
+export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
+export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema])
 
 export const WS_PATH = '/ws'
 export const DEFAULT_PORT = 5175

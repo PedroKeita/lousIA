@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
-import { acrescentarDiagrama, acrescentarImagem, escrever, idsCriados, limpar, verificarEspacoParaImagem, type BoardState, type Result } from '../board/state.ts'
+import { acrescentarDiagrama, acrescentarImagem, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 
@@ -53,6 +53,9 @@ const ILUSTRACAO_DESC = `Desenha uma ILUSTRAÇÃO simples feita por você em SVG
 ${IMAGEM_GUIA}
 SVG: até 20 KB, com viewBox (ex.: viewBox="0 0 300 200"), só formas, caminhos e <text>. Sem scripts, eventos, imagens externas ou links (são removidos). Prefira traços simples e poucas cores.`
 
+const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
+Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`
+
 const TAMANHO = z.enum(TAMANHOS_IMAGEM).default('media').describe('"pequena", "media" (padrão) ou "grande".')
 const LEGENDA = z.string().trim().min(1).max(80).describe('Legenda curta mostrada embaixo da imagem.')
 
@@ -62,6 +65,9 @@ export function registerTools(
   boardUrl: () => string,
   imagens: Dependencias = dependenciasPadrao(),
 ): void {
+  const erro = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] })
+  const ok = (text: string) => ({ content: [{ type: 'text' as const, text: `${text} Lousa: ${boardUrl()}` }] })
+
   /** Aplica a operação e responde com resumo + ids criados (calculados comparando antes/depois). */
   const respond = async (op: (s: BoardState) => Result<BoardState>, summary: (s: BoardState) => string) => {
     let antes: BoardState = store.getState()
@@ -132,6 +138,25 @@ export function registerTools(
       },
     },
     ({ id, texto, estilo }) => respond((s) => escrever(s, { id, texto, estilo }), (s) => `Anotação escrita (${estilo}); ${s.notas.length} na coluna.`),
+  )
+
+  server.registerTool(
+    'lousa_zoom',
+    {
+      title: 'Aproximar a lousa',
+      description: ZOOM_DESC,
+      inputSchema: {
+        alvo: z.string().trim().min(1).max(32).describe('Id de um elemento da lousa, ou "tudo" para ver a lousa inteira.'),
+      },
+    },
+    async ({ alvo }) => {
+      const ids = todosOsIds(store.getState())
+      if (alvo !== 'tudo' && !ids.includes(alvo)) {
+        return erro(`O id '${alvo}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}. Use "tudo" para ver a lousa inteira.`)
+      }
+      await store.comando({ type: 'camera', alvo })
+      return ok(alvo === 'tudo' ? 'Mostrando a lousa inteira.' : `Aproximando '${alvo}' (o enquadramento automático volta em 15 s).`)
+    },
   )
 
   /** Fluxo comum: checa espaço (antes de baixar) → carrega → acrescenta o nó-imagem. */

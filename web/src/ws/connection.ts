@@ -1,27 +1,34 @@
-import { ServerMsgSchema, WS_PATH, type BoardView } from '../../../shared/board.ts'
+import { ServerMsgSchema, WS_PATH, type BoardView, type Comando } from '../../../shared/board.ts'
 
 export type ConnectionStatus = 'conectando' | 'conectado' | 'desconectado'
+
+export interface BoardHandlers {
+  /** `primeiro` = primeiro snapshot desta conexão (recarregar/reconectar): não animar. */
+  onSnapshot: (board: BoardView, primeiro: boolean) => void
+  onComando: (comando: Comando) => void
+  onStatus: (s: ConnectionStatus) => void
+}
 
 const RETRY_MS = 1500
 
 /**
- * Conecta ao servidor da lousa e entrega cada snapshot validado.
+ * Conecta ao servidor da lousa e entrega snapshots e comandos validados.
  * Reconecta sozinho; ao reconectar, o servidor manda o estado completo.
  * Devolve uma função para encerrar.
  */
-export function connectBoard(onSnapshot: (board: BoardView) => void, onStatus: (s: ConnectionStatus) => void): () => void {
+export function connectBoard(handlers: BoardHandlers): () => void {
   let socket: WebSocket | null = null
   let stopped = false
   let lastVersion = -1
   let retry: ReturnType<typeof setTimeout> | undefined
 
   const connect = () => {
-    onStatus('conectando')
+    handlers.onStatus('conectando')
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
     socket = new WebSocket(`${proto}://${location.host}${WS_PATH}`)
     socket.onopen = () => {
       lastVersion = -1
-      onStatus('conectado')
+      handlers.onStatus('conectado')
     }
     socket.onmessage = (ev) => {
       let json: unknown
@@ -33,16 +40,22 @@ export function connectBoard(onSnapshot: (board: BoardView) => void, onStatus: (
       }
       const parsed = ServerMsgSchema.safeParse(json)
       if (!parsed.success) {
-        console.warn('[lousa] snapshot inválido ignorado', parsed.error.issues)
+        console.warn('[lousa] mensagem inválida ignorada', parsed.error.issues)
         return
       }
-      if (parsed.data.version < lastVersion) return
-      lastVersion = parsed.data.version
-      onSnapshot(parsed.data.board)
+      const msg = parsed.data
+      if (msg.type !== 'snapshot') {
+        handlers.onComando(msg)
+        return
+      }
+      if (msg.version < lastVersion) return
+      const primeiro = lastVersion === -1
+      lastVersion = msg.version
+      handlers.onSnapshot(msg.board, primeiro)
     }
     socket.onclose = () => {
       if (stopped) return
-      onStatus('desconectado')
+      handlers.onStatus('desconectado')
       retry = setTimeout(connect, RETRY_MS)
     }
   }

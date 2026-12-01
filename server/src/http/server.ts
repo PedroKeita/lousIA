@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { WebSocket, WebSocketServer } from 'ws'
-import { PublishMsgSchema, WS_PATH, type BoardView, type PublishMsg, type ServerMsg } from '../../../shared/board.ts'
+import { InboundMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
 import { NOME_CACHE, pastaCache } from '../imagens/cache.ts'
@@ -63,14 +63,21 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
     for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(msg)
   }
 
+  const sendAll = (msg: ServerMsg) => {
+    const raw = JSON.stringify(msg)
+    for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(raw)
+  }
+
   store.subscribe(broadcast)
+  store.onComando(sendAll)
 
   wss.on('connection', (ws) => {
     ws.send(JSON.stringify({ type: 'snapshot', version, board: latest } satisfies ServerMsg))
     ws.on('message', (data) => {
-      const parsed = PublishMsgSchema.safeParse(safeJson(String(data)))
-      if (parsed.success) broadcast(parsed.data.board)
-      else log('mensagem WS ignorada (formato inválido)')
+      const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
+      if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
+      if (parsed.data.type === 'publish') broadcast(parsed.data.board)
+      else sendAll(parsed.data.comando)
     })
   })
 
@@ -104,7 +111,12 @@ function startRelay(store: BoardStore, port: number): void {
     socket.on('error', () => {}) // 'close' vem em seguida e reconecta
   }
 
+  const relayComando = (comando: Comando) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'relay', comando } satisfies RelayCmdMsg))
+  }
+
   store.subscribe(publish)
+  store.onComando(relayComando)
   connect()
 }
 

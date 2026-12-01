@@ -1,9 +1,10 @@
-import type { BoardView } from '../../../shared/board.ts'
+import type { BoardView, Comando } from '../../../shared/board.ts'
 import { layoutDiagram, ligKey, type Direction } from '../layout/elk.ts'
 import { areas } from '../layout/regions.ts'
 import { EMPTY_BOARD, type BoardState, type Result } from './state.ts'
 
 export type Listener = (view: BoardView) => void
+export type ComandoListener = (comando: Comando) => void
 
 /**
  * Guarda o estado atual (fonte da verdade), recalcula o layout a cada mudança
@@ -16,6 +17,7 @@ export class BoardStore {
   private direction: Direction = 'RIGHT'
   private queue: Promise<unknown> = Promise.resolve()
   private readonly listeners = new Set<Listener>()
+  private readonly comandoListeners = new Set<ComandoListener>()
 
   constructor() {
     this.view = emptyView(EMPTY_BOARD)
@@ -32,6 +34,18 @@ export class BoardStore {
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
+  }
+
+  /** Comandos efêmeros (câmera, destaque): não mudam o estado nem o snapshot. */
+  onComando(listener: ComandoListener): () => void {
+    this.comandoListeners.add(listener)
+    return () => this.comandoListeners.delete(listener)
+  }
+
+  /** Envia o comando depois das operações já enfileiradas (ex.: zoom num nó recém-criado). */
+  async comando(c: Comando): Promise<void> {
+    await this.queue
+    for (const l of this.comandoListeners) l(c)
   }
 
   /** Aplica uma operação pura; se der certo, recalcula o layout e publica. */

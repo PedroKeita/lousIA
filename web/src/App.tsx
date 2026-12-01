@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Tldraw, type Editor } from 'tldraw'
 import 'tldraw/tldraw.css'
+import type { BoardView, Comando } from '../../shared/board.ts'
 import { BoardRenderer } from './board/renderer.ts'
+import { BoardCamera, pausarAoInteragir } from './board/camera.ts'
 import { connectBoard, type ConnectionStatus } from './ws/connection.ts'
 import './app.css'
 
@@ -13,25 +15,48 @@ const STATUS_LABEL: Record<ConnectionStatus, string> = {
   desconectado: 'servidor desligado: reconectando…',
 }
 
+/** Um erro ao desenhar não pode derrubar a página: registra e espera a próxima mensagem. */
+function seguro(rotulo: string, fn: () => void): void {
+  try {
+    fn()
+  } catch (err) {
+    console.error(`[lousa] falha ao ${rotulo}; aguardando a próxima mensagem`, err)
+  }
+}
+
 export function App() {
+  const containerRef = useRef<HTMLDivElement>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [status, setStatus] = useState<ConnectionStatus>('conectando')
 
   useEffect(() => {
-    if (!editor) return
+    if (!editor || !containerRef.current) return
     const renderer = new BoardRenderer(editor)
-    const render = (board: Parameters<BoardRenderer['render']>[0]) => {
-      try {
+    const camera = new BoardCamera(editor)
+    const soltarGestos = pausarAoInteragir(containerRef.current, editor, camera)
+
+    const onSnapshot = (board: BoardView, primeiro: boolean) =>
+      seguro('desenhar o snapshot', () => {
         renderer.render(board)
-      } catch (err) {
-        console.error('[lousa] falha ao desenhar o snapshot; aguardando o próximo', err)
-      }
+        camera.aposSnapshot(board, !primeiro)
+      })
+
+    const onComando = (c: Comando) =>
+      seguro(`executar o comando ${c.type}`, () => {
+        if (c.type === 'camera' && !camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo))) {
+          console.warn(`[lousa] elemento '${c.alvo}' não está na lousa`)
+        }
+      })
+
+    const desconectar = connectBoard({ onSnapshot, onComando, onStatus: setStatus })
+    return () => {
+      desconectar()
+      soltarGestos()
     }
-    return connectBoard(render, setStatus)
   }, [editor])
 
   return (
-    <div className="app">
+    <div className="app" ref={containerRef}>
       <Tldraw onMount={setEditor} components={TLDRAW_COMPONENTS} />
       <div className={`status status-${status}`} role="status">
         <span className="dot" aria-hidden /> LousIA · {STATUS_LABEL[status]}
