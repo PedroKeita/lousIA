@@ -52,6 +52,20 @@ describe('relay ↔ principal', () => {
     }
   })
 
+  it('BUG: a última operação de um relay que encerra logo em seguida não se perde', async () => {
+    const porta = 5300 + Math.floor(Math.random() * 500)
+    const principal = new BoardStore()
+    await principal.replace(limpar(EMPTY_BOARD, 'Aula'))
+    await startBoardServer(principal, porta, null)
+    const relay = new BoardStore()
+    const parar = startRelay(relay, porta)
+    await esperar(() => relay.getState().titulo === 'Aula')
+    await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'ultimo', rotulo: 'Último', tipo: 'conceito' }], []))
+    await relay.publicado() // é o que as ferramentas fazem antes de responder
+    parar() // a instância fecha imediatamente (ex.: o Claude Desktop foi fechado)
+    await esperar(() => principal.getState().nos.some((n) => n.id === 'ultimo'))
+  })
+
   it('BUG: várias operações rápidas no relay não se perdem com ecos atrasados do principal', async () => {
     const porta = 5300 + Math.floor(Math.random() * 500)
     const principal = new BoardStore()

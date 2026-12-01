@@ -43,7 +43,8 @@ async function main(): Promise<void> {
 
   let boardUrl = `http://localhost:${port}`
   const deck = new Deck(persistencia.pasta)
-  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck)
+  const pastaExportes = join(persistencia.pasta, 'exportes')
+  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck, { pastaExportes })
 
   // MCP primeiro: o Claude não pode esperar pela lousa para listar as ferramentas.
   await mcp.connect(new StdioServerTransport())
@@ -54,7 +55,7 @@ async function main(): Promise<void> {
   if (process.env.LOUSA_KEEPALIVE !== '1') {
     process.stdin.on('close', () => {
       log('cliente MCP desconectou; encerrando')
-      void persistencia.flush().finally(() => process.exit(0))
+      void Promise.all([store.publicado(), persistencia.flush()]).finally(() => process.exit(0))
     })
   }
 
@@ -63,7 +64,7 @@ async function main(): Promise<void> {
   lookup(HOST_IMAGENS_RECOMENDADO, { all: true }, () => {})
 
   try {
-    const mode = await startBoardServer(store, port, findStaticDir(), deck)
+    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes })
     boardUrl = mode.url
     // só o principal grava o arquivo: o relay publica o estado e o principal o adota
     if (mode.mode === 'principal') store.subscribe(() => persistencia.salvar(store.getState()))

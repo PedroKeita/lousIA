@@ -42,6 +42,19 @@ export class BoardStore {
     return () => this.comandoListeners.delete(listener)
   }
 
+  /** Instância relay: espera o principal confirmar a última publicação. Principal: não há o que esperar. */
+  private esperaPublicacao: () => Promise<void> = async () => {}
+
+  definirEsperaPublicacao(fn: () => Promise<void>): void {
+    this.esperaPublicacao = fn
+  }
+
+  /** Resolve quando as mudanças já feitas chegaram ao servidor principal (a página já mostra). */
+  async publicado(): Promise<void> {
+    await this.queue
+    await this.esperaPublicacao()
+  }
+
   /** Resolve quando as operações já enfileiradas terminarem. */
   async aguardar(): Promise<void> {
     await this.queue

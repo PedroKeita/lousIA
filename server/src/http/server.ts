@@ -5,7 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { InboundMsgSchema, SnapshotMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
-import { tratarApi } from './api.ts'
+import { tratarApi, type OpcoesApi } from './api.ts'
 import type { Deck } from '../flashcards/deck.ts'
 import { BoardStateSchema } from '../board/schema.ts'
 import { NOME_CACHE, pastaCache } from '../imagens/cache.ts'
@@ -35,10 +35,10 @@ export type BoardServerMode = { mode: 'principal'; url: string } | { mode: 'rela
  * Se a porta já estiver ocupada por outra instância da LousIA, vira "relay":
  * publica a lousa desta instância no servidor principal, que repassa para a página.
  */
-export async function startBoardServer(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null = null): Promise<BoardServerMode> {
+export async function startBoardServer(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null = null, opcoes: OpcoesApi = { pastaExportes: null }): Promise<BoardServerMode> {
   const url = `http://localhost:${port}`
   try {
-    await listenPrincipal(store, port, staticDir, deck)
+    await listenPrincipal(store, port, staticDir, deck, opcoes)
     log(`lousa em ${url}`)
     return { mode: 'principal', url }
   } catch (err) {
@@ -49,10 +49,10 @@ export async function startBoardServer(store: BoardStore, port: number, staticDi
   }
 }
 
-function listenPrincipal(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null): Promise<void> {
+function listenPrincipal(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null, opcoes: OpcoesApi): Promise<void> {
   const http = createServer((req, res) => {
     const handler = async () => {
-      if (await tratarApi(req, res, deck, port)) return
+      if (await tratarApi(req, res, deck, port, opcoes)) return
       return (req.url ?? '').startsWith(IMAGENS_PREFIX) ? serveImagem(req, res) : serveStatic(req, res, staticDir)
     }
     handler().catch((err) => {
@@ -168,6 +168,12 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'relay', comando } satisfies RelayCmdMsg))
   }
 
+  // as ferramentas só respondem depois que o principal confirmou (eco) a mudança — assim nada se perde
+  // se esta instância for encerrada logo depois, e o Claude só segue quando a lousa já mostra a mudança
+  store.definirEsperaPublicacao(async () => {
+    const fim = Date.now() + ECO_MAX_MS / 2
+    while (aguardandoEco && socket?.readyState === WebSocket.OPEN && Date.now() < fim) await new Promise((r) => setTimeout(r, 20))
+  })
   const soltar = store.subscribe(publish)
   const soltarComando = store.onComando(relayComando)
   connect()
