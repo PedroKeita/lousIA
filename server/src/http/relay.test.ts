@@ -51,4 +51,28 @@ describe('relay ↔ principal', () => {
       parar()
     }
   })
+
+  it('BUG: várias operações rápidas no relay não se perdem com ecos atrasados do principal', async () => {
+    const porta = 5300 + Math.floor(Math.random() * 500)
+    const principal = new BoardStore()
+    await principal.replace(limpar(EMPTY_BOARD, 'Fotossíntese'))
+    await startBoardServer(principal, porta, null)
+    const relay = new BoardStore()
+    const parar = startRelay(relay, porta)
+    try {
+      await esperar(() => relay.getState().titulo === 'Fotossíntese')
+      // sem esperar entre as operações (como o Claude chamando ferramentas em sequência)
+      await relay.apply((s) => ({ ok: true, value: limpar(s, 'Fotossíntese 2') }))
+      await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'luz', rotulo: 'Luz', tipo: 'externo' }, { id: 'folha', rotulo: 'Folha', tipo: 'processo' }], []))
+      await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'glicose', rotulo: 'Glicose', tipo: 'dado' }], [{ de: 'folha', para: 'glicose' }]))
+      await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'sol', rotulo: 'Sol', tipo: 'externo' }], [{ de: 'sol', para: 'luz' }]))
+      await new Promise((r) => setTimeout(r, 600)) // deixa os ecos chegarem
+      const ids = ['luz', 'folha', 'glicose', 'sol']
+      expect(relay.getState().nos.map((n) => n.id)).toEqual(ids)
+      await esperar(() => principal.getState().nos.length === 4)
+      expect(principal.getState().nos.map((n) => n.id)).toEqual(ids)
+    } finally {
+      parar()
+    }
+  })
 })

@@ -13,6 +13,8 @@ import { FORMATOS, type Ext } from '../imagens/tipo.ts'
 
 const HOST = '127.0.0.1'
 const RELAY_RETRY_MS = 2000
+/** Quanto o relay espera o eco da própria publicação antes de voltar a seguir o principal. */
+const ECO_MAX_MS = 3000
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -112,11 +114,22 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
   let parado = false
   /** Último estado recebido do principal: igual a ele = nada novo para publicar. */
   let recebido: string | null = null
+  /**
+   * Depois de publicar, o principal ainda pode mandar snapshots ATRASADOS (de estados anteriores).
+   * Até o eco da nossa última publicação chegar, esses snapshots são ignorados — senão o relay
+   * voltaria a um estado velho e perderia o que acabou de fazer.
+   */
+  let aguardandoEco: { json: string; desde: number } | null = null
+
+  /** JSON canônico (mesma ordem de chaves do schema) para comparar estados de forma estável. */
+  const canonico = (estado: unknown) => JSON.stringify(BoardStateSchema.parse(estado))
 
   const publish = (board: BoardView) => {
-    const estado = JSON.stringify(store.getState())
+    const estado = canonico(store.getState())
     if (recebido === null || estado === recebido) return // ainda não sincronizou, ou a mudança veio do principal
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'publish', board, state: store.getState() } satisfies PublishMsg))
+    if (socket?.readyState !== WebSocket.OPEN) return
+    aguardandoEco = { json: estado, desde: Date.now() }
+    socket.send(JSON.stringify({ type: 'publish', board, state: store.getState() } satisfies PublishMsg))
   }
 
   const connect = () => {
@@ -128,11 +141,23 @@ export function startRelay(store: BoardStore, port: number, host = HOST): () => 
       const estado = BoardStateSchema.safeParse(msg.data.state)
       if (!estado.success) return
       const json = JSON.stringify(estado.data)
+      if (aguardandoEco) {
+        if (json === aguardandoEco.json) {
+          // eco da nossa publicação: o principal está em dia. NÃO adota: o relay já está nesse estado
+          // ou num mais novo (uma operação local pode estar no meio do layout).
+          aguardandoEco = null
+          recebido = json
+          return
+        }
+        if (Date.now() - aguardandoEco.desde < ECO_MAX_MS) return // eco atrasado de um estado anterior
+        aguardandoEco = null // o principal mudou por outra fonte: ele é a fonte da verdade
+      }
       if (json === recebido) return
       recebido = json
-      if (json !== JSON.stringify(store.getState())) void store.replace(estado.data)
+      if (json !== canonico(store.getState())) void store.replace(estado.data)
     })
     socket.on('close', () => {
+      aguardandoEco = null
       recebido = null // reconectando: espera o estado do principal de novo antes de publicar
       if (!parado) setTimeout(connect, RELAY_RETRY_MS)
     })
