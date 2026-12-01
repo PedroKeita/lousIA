@@ -5,6 +5,7 @@ import type { BoardView, Comando } from '../../shared/board.ts'
 import { BoardRenderer } from './board/renderer.ts'
 import { BoardCamera, pausarAoInteragir } from './board/camera.ts'
 import { destacar } from './board/destaque.ts'
+import { restaurarMarcacoes, vigiarMarcacoes } from './board/marcacoes.ts'
 import { connectBoard, type ConnectionStatus } from './ws/connection.ts'
 import './app.css'
 
@@ -36,9 +37,12 @@ export function App() {
     const camera = new BoardCamera(editor)
     const soltarGestos = pausarAoInteragir(containerRef.current, editor, camera)
 
+    let aulaId: string | null = null
     const onSnapshot = (board: BoardView, primeiro: boolean) =>
       seguro('desenhar o snapshot', () => {
+        aulaId = board.aulaId
         renderer.render(board)
+        restaurarMarcacoes(editor, board.marcacoes)
         camera.aposSnapshot(board, !primeiro)
       })
 
@@ -48,9 +52,13 @@ export function App() {
         if (!ok) console.warn(`[lousa] elemento '${c.type === 'camera' ? c.alvo : c.id}' não está na lousa`)
       })
 
-    const desconectar = connectBoard({ onSnapshot, onComando, onStatus: setStatus })
+    const conexao = connectBoard({ onSnapshot, onComando, onStatus: setStatus })
+    const pararDeVigiar = vigiarMarcacoes(editor, (itens) => {
+      if (aulaId !== null) conexao.enviar({ type: 'marcacoes', aulaId, itens })
+    })
     return () => {
-      desconectar()
+      pararDeVigiar()
+      conexao.fechar()
       soltarGestos()
     }
   }, [editor])

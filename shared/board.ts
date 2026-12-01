@@ -40,6 +40,25 @@ export type Imagem = z.infer<typeof ImagemSchema>
 const BoxSchema = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
 export type Box = z.infer<typeof BoxSchema>
 
+export const MAX_MARCACOES = 100
+export const MAX_MARCACAO_BYTES = 50 * 1024
+export const TIPOS_MARCACAO = ['desenho', 'texto', 'forma', 'seta', 'outro'] as const
+
+/**
+ * Algo que o USUÁRIO desenhou/escreveu à mão na página. Não entra no layout automático.
+ * `cobre` = elementos inteiros dentro da marcação; `toca` = elementos que ela cruza.
+ * `shape` = registro da forma no tldraw, para a página recriá-la ao recarregar.
+ */
+export const MarcacaoSchema = z.object({
+  id: z.string().min(1).max(80),
+  tipo: z.enum(TIPOS_MARCACAO),
+  texto: z.string().max(500).optional(),
+  cobre: z.array(z.string().max(32)).max(50),
+  toca: z.array(z.string().max(32)).max(50),
+  shape: z.record(z.string(), z.unknown()).refine((s) => JSON.stringify(s).length <= MAX_MARCACAO_BYTES, 'marcação grande demais'),
+})
+export type Marcacao = z.infer<typeof MarcacaoSchema>
+
 export const BoardViewSchema = z.object({
   /** Muda a cada `lousa_limpar`: a página apaga tudo quando ele muda. */
   aulaId: z.string(),
@@ -71,6 +90,7 @@ export const BoardViewSchema = z.object({
     }),
   ),
   areas: z.object({ titulo: BoxSchema, diagrama: BoxSchema, notas: BoxSchema }),
+  marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),
 })
 export type BoardView = z.infer<typeof BoardViewSchema>
 
@@ -103,7 +123,10 @@ export type PublishMsg = z.infer<typeof PublishMsgSchema>
 /** Relay → principal: repassa um comando para as páginas. */
 export const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: ComandoSchema })
 export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
-export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema])
+/** Página → servidor: as marcações atuais do usuário (lista completa, substitui a anterior). */
+export const MarcacoesMsgSchema = z.object({ type: z.literal('marcacoes'), aulaId: z.string(), itens: z.array(MarcacaoSchema).max(MAX_MARCACOES) })
+export type MarcacoesMsg = z.infer<typeof MarcacoesMsgSchema>
+export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarcacoesMsgSchema])
 
 export const WS_PATH = '/ws'
 export const DEFAULT_PORT = 5175

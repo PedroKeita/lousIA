@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { WebSocket, WebSocketServer } from 'ws'
-import { InboundMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
+import { InboundMsgSchema, SnapshotMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
 import { BoardStateSchema } from '../board/schema.ts'
@@ -78,6 +78,7 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
       if (parsed.data.type === 'relay') return sendAll(parsed.data.comando)
+      if (parsed.data.type === 'marcacoes') return void store.definirMarcacoes(parsed.data.aulaId, parsed.data.itens)
       // o principal ADOTA o estado do relay (fonte da verdade única, salva em disco); sem estado, só repassa a vista
       const estado = BoardStateSchema.safeParse(parsed.data.state)
       if (estado.success) void store.replace(estado.data)
@@ -110,7 +111,11 @@ function startRelay(store: BoardStore, port: number): void {
       // publica o que já foi desenhado antes da conexão (ou durante uma queda)
       if (store.getState().titulo !== null || store.getState().nos.length) publish(store.getView())
     })
-    socket.on('message', () => {}) // snapshots do principal não interessam ao relay
+    // do principal, o relay só aproveita as marcações do usuário (para lousa_ler responder nesta instância)
+    socket.on('message', (data) => {
+      const msg = SnapshotMsgSchema.safeParse(safeJson(String(data)))
+      if (msg.success) void store.definirMarcacoes(msg.data.board.aulaId, msg.data.board.marcacoes)
+    })
     socket.on('close', () => setTimeout(connect, RELAY_RETRY_MS))
     socket.on('error', () => {}) // 'close' vem em seguida e reconecta
   }

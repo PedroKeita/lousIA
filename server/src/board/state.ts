@@ -1,4 +1,4 @@
-import { MAX_NOS, type Cor, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
+import { MAX_NOS, type Cor, type Marcacao, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
 
 /** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
 export interface No {
@@ -29,13 +29,15 @@ export interface BoardState {
   readonly nos: readonly No[]
   readonly ligacoes: readonly Ligacao[]
   readonly notas: readonly Nota[]
+  /** O que o usuário desenhou à mão (fora do layout automático). */
+  readonly marcacoes: readonly Marcacao[]
 }
 
 export const MAX_NOTAS = 20
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
-export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [] }
+export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], marcacoes: [] }
 
 export function limpar(state: BoardState, titulo: string): BoardState {
   return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
@@ -226,4 +228,16 @@ function editarNo(state: BoardState, no: No, ed: Edicao): Result<ResultadoEditar
   }
   const novo: No = { ...no, ...(ed.texto !== undefined ? { rotulo: ed.texto } : {}), ...(ed.cor && !imagem ? { cor: ed.cor } : {}) }
   return { ok: true, value: { state: { ...state, nos: state.nos.map((n) => (n.id === no.id ? novo : n)) }, alterado: imagem ? 'imagem' : 'no', avisos } }
+}
+
+/**
+ * Troca as marcações do usuário (a página manda a lista completa).
+ * Ignora mensagens de outra aula. Devolve o MESMO estado se nada mudou (evita loops e gravações inúteis).
+ */
+export function definirMarcacoes(state: BoardState, aulaId: string, itens: readonly Marcacao[]): BoardState {
+  if (aulaId !== state.aulaId) return state
+  const ids = new Set(todosOsIds(state))
+  const limpas = itens.map((m) => ({ ...m, cobre: m.cobre.filter((id) => ids.has(id)), toca: m.toca.filter((id) => ids.has(id)) }))
+  if (JSON.stringify(limpas) === JSON.stringify(state.marcacoes)) return state
+  return { ...state, marcacoes: limpas }
 }

@@ -1,7 +1,7 @@
-import type { BoardView, Comando } from '../../../shared/board.ts'
+import type { BoardView, Comando, Marcacao } from '../../../shared/board.ts'
 import { layoutDiagram, ligKey, type Direction } from '../layout/elk.ts'
 import { areas } from '../layout/regions.ts'
-import { EMPTY_BOARD, type BoardState, type Result } from './state.ts'
+import { EMPTY_BOARD, definirMarcacoes, type BoardState, type Result } from './state.ts'
 
 export type Listener = (view: BoardView) => void
 export type ComandoListener = (comando: Comando) => void
@@ -42,6 +42,11 @@ export class BoardStore {
     return () => this.comandoListeners.delete(listener)
   }
 
+  /** Resolve quando as operações já enfileiradas terminarem. */
+  async aguardar(): Promise<void> {
+    await this.queue
+  }
+
   /** Envia o comando depois das operações já enfileiradas (ex.: zoom num nó recém-criado). */
   async comando(c: Comando): Promise<void> {
     await this.queue
@@ -51,6 +56,20 @@ export class BoardStore {
   /** Troca o estado inteiro (carregado do disco, ou publicado por um relay). Recalcula o layout e publica. */
   replace(state: BoardState): Promise<Result<BoardState>> {
     return this.apply(() => ({ ok: true, value: state }))
+  }
+
+  /** Atualiza só as marcações do usuário; não publica nada se não mudou. */
+  async definirMarcacoes(aulaId: string, itens: readonly Marcacao[]): Promise<void> {
+    const run = async () => {
+      const novo = definirMarcacoes(this.state, aulaId, itens)
+      if (novo === this.state) return
+      this.state = novo
+      this.view = { ...this.view, marcacoes: [...novo.marcacoes] } // layout não muda
+      for (const l of this.listeners) l(this.view)
+    }
+    const next = this.queue.then(run, run)
+    this.queue = next.catch(() => undefined)
+    return next
   }
 
   /** Aplica uma operação pura; se der certo, recalcula o layout e publica. */
@@ -83,10 +102,11 @@ export class BoardStore {
       ligacoes: state.ligacoes.map((l) => ({ ...l, bend: layout.bends[ligKey(l)] ?? 0 })),
       notas: [...state.notas],
       areas: areas(layout.size),
+      marcacoes: [...state.marcacoes],
     }
   }
 }
 
 function emptyView(state: BoardState): BoardView {
-  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], areas: areas({ w: 0, h: 0 }) }
+  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], areas: areas({ w: 0, h: 0 }), marcacoes: [] }
 }

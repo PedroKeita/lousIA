@@ -193,6 +193,56 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
   })
 
+  describe('lousa_ler + marcações do usuário', () => {
+    const marca = (id: string, cobre: string[], toca: string[] = [], texto?: string) => ({
+      id: `shape:${id}`,
+      tipo: texto ? ('texto' as const) : ('desenho' as const),
+      ...(texto ? { texto } : {}),
+      cobre,
+      toca,
+      shape: { id: `shape:${id}`, type: texto ? 'text' : 'draw' },
+    })
+
+    it('lousa vazia diz que está vazia', async () => {
+      expect(text(await call('lousa_ler', {}))).toMatch(/vazia/)
+    })
+
+    it('resume título, elementos, ligações, anotações e o que cada marcação cobre/toca', async () => {
+      await call('lousa_limpar', { titulo: 'API REST' })
+      await call('lousa_diagrama', {
+        nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }],
+        ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'pede' }],
+      })
+      await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
+      const aulaId = store.getState().aulaId
+      // a página manda o que o usuário circulou (inclui um id que não existe: é descartado)
+      await store.definirMarcacoes(aulaId, [marca('c1', ['api'], ['cliente', 'fantasma']), marca('t1', [], [], 'isso aqui?')])
+
+      const r = text(await call('lousa_ler', {}))
+      expect(r).toMatch(/Título: API REST/)
+      expect(r).toMatch(/- api: "API" \(processo\)/)
+      expect(r).toMatch(/- cliente → api \("pede"\)/)
+      expect(r).toMatch(/- http: "HTTP" \(palavra-chave, medio\)/)
+      expect(r).toMatch(/desenho à mão; cobre: api; toca: cliente/)
+      expect(r).not.toMatch(/fantasma/)
+      expect(r).toMatch(/texto escrito; com o texto "isso aqui\?"; não está sobre nenhum elemento/)
+    })
+
+    it('marcações entram no snapshot, ignoram outra aula e não republicam se nada mudou', async () => {
+      await call('lousa_limpar', { titulo: 'A' })
+      const aulaId = store.getState().aulaId
+      const n = views.length
+      await store.definirMarcacoes(aulaId, [marca('c1', [])])
+      expect(views).toHaveLength(n + 1)
+      expect(views.at(-1)!.marcacoes).toHaveLength(1)
+      await store.definirMarcacoes(aulaId, [marca('c1', [])])
+      await store.definirMarcacoes('outra-aula', [])
+      expect(views).toHaveLength(n + 1)
+      await call('lousa_limpar', { titulo: 'B' })
+      expect(views.at(-1)!.marcacoes).toEqual([])
+    })
+  })
+
   describe('lousa_zoom', () => {
     it('manda comando de câmera para um id existente ou "tudo"', async () => {
       const comandos: unknown[] = []

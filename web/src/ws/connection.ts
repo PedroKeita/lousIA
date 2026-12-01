@@ -1,4 +1,4 @@
-import { ServerMsgSchema, WS_PATH, type BoardView, type Comando } from '../../../shared/board.ts'
+import { ServerMsgSchema, WS_PATH, type BoardView, type Comando, type MarcacoesMsg } from '../../../shared/board.ts'
 
 export type ConnectionStatus = 'conectando' | 'conectado' | 'desconectado'
 
@@ -16,7 +16,13 @@ const RETRY_MS = 1500
  * Reconecta sozinho; ao reconectar, o servidor manda o estado completo.
  * Devolve uma função para encerrar.
  */
-export function connectBoard(handlers: BoardHandlers): () => void {
+export interface BoardConnection {
+  /** Manda as marcações do usuário (ignorado se desconectado: o próximo envio leva a lista completa). */
+  enviar: (msg: MarcacoesMsg) => void
+  fechar: () => void
+}
+
+export function connectBoard(handlers: BoardHandlers): BoardConnection {
   let socket: WebSocket | null = null
   let stopped = false
   let lastVersion = -1
@@ -61,9 +67,14 @@ export function connectBoard(handlers: BoardHandlers): () => void {
   }
 
   connect()
-  return () => {
-    stopped = true
-    clearTimeout(retry)
-    socket?.close()
+  return {
+    enviar: (msg) => {
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg))
+    },
+    fechar: () => {
+      stopped = true
+      clearTimeout(retry)
+      socket?.close()
+    },
   }
 }

@@ -5,6 +5,7 @@ import type { BoardStore } from '../board/store.ts'
 import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
+import { resumirLousa } from '../board/resumo.ts'
 
 /**
  * As descrições abaixo são o "manual do professor" que o Claude lê.
@@ -62,6 +63,9 @@ Use para corrigir ou refinar o que já foi desenhado (ex.: o usuário entendeu e
 
 const DESTACAR_DESC = `Destaca por ~3 s um elemento da lousa (circula, sublinha ou faz piscar) sem mudar nada no desenho.
 Use quando for falar de algo que JÁ está na lousa: destaque o item que você está explicando naquele momento, para o usuário saber para onde olhar.`
+
+const LER_DESC = `Lê o que está na lousa agora: título, elementos com seus ids, ligações, anotações e as MARCAÇÕES que o usuário desenhou ou escreveu à mão, com os ids dos elementos que cada marcação cobre ou toca.
+Use quando o usuário perguntar sobre algo que marcou ("o que é isso?", "explica essa parte que eu circulei") ou antes de editar/apagar, para saber os ids.`
 
 const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`
@@ -240,6 +244,15 @@ export function registerTools(
       if (!ids.includes(id)) return erro(`O id '${id}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}.`)
       await store.comando({ type: 'destaque', id, estilo })
       return ok(`Destacando '${id}' (${estilo}, ~3 s).`)
+    },
+  )
+
+  server.registerTool(
+    'lousa_ler',
+    { title: 'Ler a lousa', description: LER_DESC, inputSchema: {}, annotations: { readOnlyHint: true } },
+    async () => {
+      await store.aguardar() // lê depois das operações já enfileiradas
+      return { content: [{ type: 'text' as const, text: resumirLousa(store.getState()) }] }
     },
   )
 
