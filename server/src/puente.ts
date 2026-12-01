@@ -5,14 +5,29 @@
  * Logs vão só para stderr: stdout é o canal do protocolo MCP.
  */
 import { spawn } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { pastaDados } from './board/persistencia.ts'
 
 const PORTA = Number(process.env.LOUSA_PORT ?? 5175)
 const URL_MCP = `http://127.0.0.1:${PORTA}/mcp`
 const ESPERA_INICIO_MS = 15_000
 
 const log = (...a: unknown[]) => process.stderr.write(`[puente] ${a.map(String).join(' ')}\n`)
+
+/**
+ * Diário deste processo, em disco: uma linha por etapa (início, mensagens recebidas, respostas, saída).
+ * Serve para descobrir, quando um chat não conecta, se a mensagem inicial do Desktop chegou aqui.
+ */
+const DIARIO = `${pastaDados()}/puente.log`
+const diario = (evento: string) => {
+  try {
+    appendFileSync(DIARIO, `${new Date().toISOString()} pid=${process.pid} ${evento}\n`)
+  } catch {
+    /* o registro é opcional: nunca pode derrubar a ponte */
+  }
+}
 
 type Msg = { jsonrpc: '2.0'; id?: number | string | null; method?: string; params?: unknown; result?: unknown; error?: unknown }
 
@@ -105,6 +120,7 @@ async function tratar(msg: Msg): Promise<void> {
       r = await enviar(msg)
     }
     if (msg.method === 'initialize') sessao = r.sessao ?? sessao
+    diario(`respondido ${msg.method ?? `resposta ${msg.id}`} status=${r.status} mensagens=${r.corpo.length}`)
     for (const m of r.corpo) emitir(m)
     if (r.status >= 400 && msg.id !== undefined && r.corpo.length === 0) {
       emitir({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: `A lousa respondeu ${r.status}.` } })
@@ -117,9 +133,12 @@ async function tratar(msg: Msg): Promise<void> {
 
 /** Modo puente: ponte entre o stdio deste processo (o Desktop) e a lousa principal. Não cria estado próprio. */
 export async function executarPuente(): Promise<void> {
+  diario(`inicio argv=${process.argv.slice(2).join(' ')} porta=${PORTA}`)
   try {
     await garantirLousa()
+    diario('lousa disponivel')
   } catch (err) {
+    diario(`lousa indisponivel: ${err instanceof Error ? err.message : String(err)}`)
     log(err instanceof Error ? err.message : String(err))
     // ainda assim responde ao cliente: cada pedido vai receber o erro explicando
   }
@@ -127,6 +146,7 @@ export async function executarPuente(): Promise<void> {
   let fila: Promise<void> = Promise.resolve()
   createInterface({ input: process.stdin }).on('line', (linha) => {
     if (!linha.trim()) return
+    diario(`recebido: ${linha.slice(0, 160)}`)
     let msg: Msg
     try {
       msg = JSON.parse(linha) as Msg
@@ -138,6 +158,7 @@ export async function executarPuente(): Promise<void> {
   })
   // stdin fechou (o Claude fechou o chat): espera o que está pendente e sai sem forçar encerramento
   process.stdin.on('close', () => {
+    diario('stdin fechou (o Desktop encerrou esta conexao)')
     void fila.finally(() => {
       process.exitCode = 0
     })
