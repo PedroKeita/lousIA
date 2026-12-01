@@ -12,6 +12,7 @@ import { log, protectStdout } from './log.ts'
 import { Persistencia } from './board/persistencia.ts'
 import { Deck } from './flashcards/deck.ts'
 import { lookup } from 'node:dns'
+import { executarPuente } from './puente.ts'
 
 const HOST_IMAGENS_RECOMENDADO = 'upload.wikimedia.org'
 
@@ -32,7 +33,13 @@ function findStaticDir(): string | null {
   return null
 }
 
+/**
+ * Este processo é iniciado pelo Claude Desktop (sem LOUSA_KEEPALIVE): só faz a ponte para a lousa principal.
+ * Como o Desktop encerra e relança este processo a cada conversa, a lousa principal roda em segundo plano
+ * (processo separado, com LOUSA_KEEPALIVE=1) e sobrevive a isso.
+ */
 async function main(): Promise<void> {
+  if (process.env.LOUSA_KEEPALIVE !== '1') return executarPuente()
   const store = new BoardStore()
   const persistencia = new Persistencia()
   const salvo = await persistencia.carregar()

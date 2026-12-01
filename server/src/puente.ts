@@ -115,7 +115,8 @@ async function tratar(msg: Msg): Promise<void> {
   }
 }
 
-async function main(): Promise<void> {
+/** Modo puente: ponte entre o stdio deste processo (o Desktop) e a lousa principal. Não cria estado próprio. */
+export async function executarPuente(): Promise<void> {
   try {
     await garantirLousa()
   } catch (err) {
@@ -143,4 +144,4 @@ async function main(): Promise<void> {
   })
 }
 
-void main()
+

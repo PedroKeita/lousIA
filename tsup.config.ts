@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  entry: { server: 'server/src/index.ts', puente: 'server/src/puente.ts' },
+  entry: { server: 'server/src/index.ts' },
   outDir: 'dist',
   format: 'esm',
   platform: 'node',
