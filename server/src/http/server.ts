@@ -5,6 +5,8 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { InboundMsgSchema, SnapshotMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
+import { tratarApi } from './api.ts'
+import type { Deck } from '../flashcards/deck.ts'
 import { BoardStateSchema } from '../board/schema.ts'
 import { NOME_CACHE, pastaCache } from '../imagens/cache.ts'
 import { FORMATOS, type Ext } from '../imagens/tipo.ts'
@@ -31,10 +33,10 @@ export type BoardServerMode = { mode: 'principal'; url: string } | { mode: 'rela
  * Se a porta já estiver ocupada por outra instância da LousIA, vira "relay":
  * publica a lousa desta instância no servidor principal, que repassa para a página.
  */
-export async function startBoardServer(store: BoardStore, port: number, staticDir: string | null): Promise<BoardServerMode> {
+export async function startBoardServer(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null = null): Promise<BoardServerMode> {
   const url = `http://localhost:${port}`
   try {
-    await listenPrincipal(store, port, staticDir)
+    await listenPrincipal(store, port, staticDir, deck)
     log(`lousa em ${url}`)
     return { mode: 'principal', url }
   } catch (err) {
@@ -45,10 +47,13 @@ export async function startBoardServer(store: BoardStore, port: number, staticDi
   }
 }
 
-function listenPrincipal(store: BoardStore, port: number, staticDir: string | null): Promise<void> {
+function listenPrincipal(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null): Promise<void> {
   const http = createServer((req, res) => {
-    const handler = (req.url ?? '').startsWith(IMAGENS_PREFIX) ? serveImagem : serveStatic
-    handler(req, res, staticDir).catch((err) => {
+    const handler = async () => {
+      if (await tratarApi(req, res, deck, port)) return
+      return (req.url ?? '').startsWith(IMAGENS_PREFIX) ? serveImagem(req, res) : serveStatic(req, res, staticDir)
+    }
+    handler().catch((err) => {
       log('erro servindo arquivo', err)
       if (!res.headersSent) res.writeHead(500).end()
     })

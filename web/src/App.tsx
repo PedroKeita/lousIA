@@ -7,6 +7,7 @@ import { BoardCamera, pausarAoInteragir } from './board/camera.ts'
 import { destacar } from './board/destaque.ts'
 import { marcacoesNaFrente, reclassificar, restaurarMarcacoes, vigiarMarcacoes } from './board/marcacoes.ts'
 import { connectBoard, type ConnectionStatus } from './ws/connection.ts'
+import { Revisao } from './revisao/Revisao.tsx'
 import './app.css'
 
 const TLDRAW_COMPONENTS = { StylePanel: null }
@@ -108,6 +109,7 @@ export function App() {
   return (
     <div className="app" ref={containerRef}>
       <Tldraw onMount={setEditor} components={TLDRAW_COMPONENTS} />
+      <Revisao />
       <div className={`status status-${status}`} role="status">
         <span className="dot" aria-hidden /> LousIA · {STATUS_LABEL[status]}
       </div>

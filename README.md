@@ -63,6 +63,14 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 | `lousa_ler` | (nada) | Resumo da lousa: título, elementos com ids, ligações, anotações, correções, vocabulário e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
 | `lousa_correcao` | `errado`, `certo`, `explicacao?`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: escreve na coluna **Correções**, com o errado riscado em vermelho, o certo em verde e a explicação embaixo |
 | `lousa_vocabulario` | `palavra`, `traducao`, `exemplo`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: cartão de vocabulário na coluna de anotações |
+| `lousa_flashcards` | `extras?: {frente, verso}[]` | Gera flashcards da aula (vocabulário, correções, conceitos + extras) no baralho com repetição espaçada |
+
+### Flashcards
+
+- O baralho fica em `.lousa-cache/flashcards.json`. Cada card guarda o agendamento SM-2: intervalo, facilidade, repetições e próxima revisão. Um card com a mesma frente nunca é duplicado.
+- **Revisar:** o botão **"Revisar (N)"** na página abre os cards que vencem hoje. Você revela a resposta e marca *Errei* (o card volta amanhã), *Difícil* ou *Fácil* (o intervalo cresce).
+- **Anki:** `http://localhost:5175/api/flashcards.csv` baixa todos os cards no formato `frente;verso`. No Anki, use *Arquivo → Importar*, com separador ponto e vírgula e HTML ativado.
+- **Segurança:** a API só aceita respostas vindas da própria página da LousIA (checagem de `Origin` e JSON obrigatório). Assim, outros sites abertos no navegador não conseguem mexer no baralho.
 
 ### Modo idiomas
 

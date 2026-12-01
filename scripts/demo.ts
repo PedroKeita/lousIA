@@ -54,6 +54,8 @@ const AULA: Call[] = [
   ['lousa_vocabulario', { palavra: 'however', traducao: 'porém, contudo', exemplo: 'It was late; however, we kept studying.', idioma: 'en' }],
   ['lousa_vocabulario', { palavra: 'to look forward to', traducao: 'estar ansioso por', exemplo: 'I look forward to our next class.', idioma: 'en' }],
   ['lousa_destacar', { id: 'correcao_1', estilo: 'circular' }],
+  // fim da aula: vira flashcards (revisão com repetição espaçada no botão "Revisar" da página)
+  ['lousa_flashcards', { extras: [{ frente: 'Como dizer a idade em inglês?', verso: 'I am 20 (years old) — com "to be".' }] }],
 ]
 
 async function main(): Promise<void> {

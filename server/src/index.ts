@@ -9,6 +9,7 @@ import { startBoardServer } from './http/server.ts'
 import { registerTools } from './mcp/tools.ts'
 import { log, protectStdout } from './log.ts'
 import { Persistencia } from './board/persistencia.ts'
+import { Deck } from './flashcards/deck.ts'
 import { lookup } from 'node:dns'
 
 const HOST_IMAGENS_RECOMENDADO = 'upload.wikimedia.org'
@@ -41,7 +42,8 @@ async function main(): Promise<void> {
   const mcp = new McpServer({ name: 'lousia', version: '0.1.0' })
 
   let boardUrl = `http://localhost:${port}`
-  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s))
+  const deck = new Deck(persistencia.pasta)
+  registerTools(mcp, store, () => boardUrl, undefined, (s) => persistencia.arquivar(s), deck)
 
   // MCP primeiro: o Claude não pode esperar pela lousa para listar as ferramentas.
   await mcp.connect(new StdioServerTransport())
@@ -61,7 +63,7 @@ async function main(): Promise<void> {
   lookup(HOST_IMAGENS_RECOMENDADO, { all: true }, () => {})
 
   try {
-    const mode = await startBoardServer(store, port, findStaticDir())
+    const mode = await startBoardServer(store, port, findStaticDir(), deck)
     boardUrl = mode.url
     // só o principal grava o arquivo: o relay publica o estado e o principal o adota
     if (mode.mode === 'principal') store.subscribe(() => persistencia.salvar(store.getState()))

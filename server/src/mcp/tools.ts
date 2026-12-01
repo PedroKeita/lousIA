@@ -8,7 +8,8 @@ import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCr
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { resumirLousa } from '../board/resumo.ts'
-import { CORRECAO_DESC, VOCABULARIO_DESC } from './manual.ts'
+import { CORRECAO_DESC, FLASHCARDS_DESC, VOCABULARIO_DESC } from './manual.ts'
+import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, ZOOM_DESC } from './manual.ts'
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
@@ -33,6 +34,7 @@ export function registerTools(
   imagens: Dependencias = dependenciasPadrao(),
   /** Arquiva a aula antes de lousa_limpar (Persistencia.arquivar). */
   arquivar: (s: BoardState) => Promise<string | null> = async () => null,
+  deck: Deck | null = null,
 ): void {
   const erro = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] })
   const ok = (text: string) => ({ content: [{ type: 'text' as const, text: `${text} Lousa: ${boardUrl()}` }] })
@@ -247,6 +249,36 @@ export function registerTools(
         (s) => acrescentarVocabulario(s, { palavra, traducao, exemplo, idioma, ...(id ? { id } : {}) }),
         (s) => `Vocabulário "${palavra}" na lousa; ${s.vocabulario.length} nesta aula.`,
       ),
+  )
+
+  server.registerTool(
+    'lousa_flashcards',
+    {
+      title: 'Gerar flashcards da aula',
+      description: FLASHCARDS_DESC,
+      inputSchema: {
+        extras: z
+          .array(z.object({ frente: z.string().trim().min(1).max(300), verso: z.string().trim().min(1).max(800) }))
+          .max(20)
+          .default([])
+          .describe('Cards de conceito escritos por você (pergunta → resposta curta), além dos gerados automaticamente.'),
+      },
+    },
+    async ({ extras }) => {
+      if (!deck) return erro('Flashcards indisponíveis nesta instância.')
+      await store.aguardar()
+      const s = store.getState()
+      const cards = cardsDaAula(s, extras)
+      if (cards.length === 0) {
+        return erro('Esta aula ainda não tem vocabulário, correções nem conceitos ligados. Desenhe/explique algo antes, ou passe "extras".')
+      }
+      const r = await deck.acrescentar(cards, s.titulo ?? 'Sem título')
+      const porTipo = (o: string) => cards.filter((c) => c.origem === o).length
+      return ok(
+        `Flashcards: ${r.novos} novo(s) (${porTipo('vocabulario')} vocabulário, ${porTipo('correcao')} correções, ${porTipo('conceito')} conceitos, ${porTipo('extra')} extras; ${r.existentes} já existiam). ` +
+          `Baralho: ${r.total} cards. Para revisar, o usuário clica em "Revisar" na lousa. Exportar para o Anki: ${boardUrl()}/api/flashcards.csv`,
+      )
+    },
   )
 
   server.registerTool(

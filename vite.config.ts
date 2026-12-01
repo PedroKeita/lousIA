@@ -12,6 +12,8 @@ export default defineConfig({
     proxy: {
       '/ws': { target: `ws://127.0.0.1:${LOUSA_PORT}`, ws: true },
       '/imagens': { target: `http://127.0.0.1:${LOUSA_PORT}` },
+      // a página de dev (5173) fala com a API do servidor; o Origin original é preservado
+      '/api': { target: `http://127.0.0.1:${LOUSA_PORT}` },
     },
   },
   test: { root: '.', include: ['**/*.test.ts'], exclude: ['node_modules/**', 'dist/**'] },

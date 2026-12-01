@@ -52,7 +52,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/inclusive com direitos autorais/)
     expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/figuras públicas ou históricas/)
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_vocabulario', 'lousa_zoom'].sort(),
+      ['lousa_apagar', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_flashcards', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_vocabulario', 'lousa_zoom'].sort(),
     )
     const imagem = tools.find((t) => t.name === 'lousa_imagem')!
     expect(imagem.description).toMatch(/Wikimedia/)

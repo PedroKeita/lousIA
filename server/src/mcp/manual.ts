@@ -84,5 +84,10 @@ export const VOCABULARIO_DESC = `Escreve um CARTÃO DE VOCABULÁRIO na coluna de
 ${MODO_IDIOMAS}
 Use para palavras novas que apareceram na conversa, não para as que o usuário já domina.`
 
+export const FLASHCARDS_DESC = `Gera FLASHCARDS da aula atual e guarda no baralho do usuário (repetição espaçada, tipo Anki):
+- vocabulário (palavra → tradução + exemplo), correções (frase errada → certa + regra) e conceitos (nós do diagrama e suas ligações);
+- em "extras", acrescente 3–6 perguntas boas sobre os conceitos principais, com respostas curtas.
+Chame no fim de uma aula ou quando o usuário pedir. Cards repetidos não são duplicados.`
+
 export const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`
