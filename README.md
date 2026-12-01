@@ -63,7 +63,15 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 | `lousa_ler` | (nada) | Resumo da lousa: título, elementos com ids, ligações, anotações, correções, vocabulário e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
 | `lousa_correcao` | `errado`, `certo`, `explicacao?`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: escreve na coluna **Correções**, com o errado riscado em vermelho, o certo em verde e a explicação embaixo |
 | `lousa_vocabulario` | `palavra`, `traducao`, `exemplo`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: cartão de vocabulário na coluna de anotações |
+| `lousa_prova` | `ids: string[]` | Modo prova: esconde elementos, com um "?" no lugar e sem mudar o layout |
+| `lousa_revelar` | `ids: string[] \| "tudo"` | Revela o que foi escondido |
 | `lousa_flashcards` | `extras?: {frente, verso}[]` | Gera flashcards da aula (vocabulário, correções, conceitos + extras) no baralho com repetição espaçada |
+
+### Modo prova
+
+- `lousa_prova(ids)` esconde nós, imagens, anotações, correções ou vocabulário e deixa um **"?"** no lugar, **sem mudar o layout** (o espaço do conteúdo real continua reservado). Numa correção, só o "certo" some: o errado fica à vista como pergunta.
+- `lousa_revelar(ids | "tudo")` mostra de novo.
+- O "manual" pede ao Claude: depois de explicar, esconder 2–3 partes, pedir para você completar, conferir e revelar.
 
 ### Flashcards
 

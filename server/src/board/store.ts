@@ -103,6 +103,7 @@ export class BoardStore {
       notas: [...state.notas],
       correcoes: [...state.correcoes],
       vocabulario: [...state.vocabulario],
+      ocultos: [...state.ocultos],
       areas: areas(layout.size, state.correcoes.length > 0),
       marcacoes: [...state.marcacoes],
     }
@@ -110,5 +111,5 @@ export class BoardStore {
 }
 
 function emptyView(state: BoardState): BoardView {
-  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], areas: areas({ w: 0, h: 0 }, false), marcacoes: [] }
+  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], areas: areas({ w: 0, h: 0 }, false), marcacoes: [] }
 }

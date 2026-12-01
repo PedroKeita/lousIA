@@ -35,6 +35,10 @@ export function resumirLousa(s: BoardState): string {
     for (const v of s.vocabulario) linhas.push(`- ${v.id} [${v.idioma}]: ${v.palavra} = ${v.traducao} — "${v.exemplo}"`)
   }
 
+  if (s.ocultos.length) {
+    linhas.push('', `Escondidos na prova (${s.ocultos.length}): ${s.ocultos.join(', ')} — o usuário vê "?" no lugar; não diga a resposta antes de ele tentar.`)
+  }
+
   // a mais recente primeiro: em geral é sobre ela que o usuário está perguntando
   const existentes = new Set(todosOsIds(s))
   const so = (ids: readonly string[]) => ids.filter((id) => existentes.has(id))

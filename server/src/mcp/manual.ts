@@ -13,6 +13,7 @@ const COMO_DAR_AULA = `Como dar aula na lousa:
 - Destaque (lousa_destacar) o item que você está explicando quando ele já estiver na lousa.
 - Apague (lousa_apagar) ou edite (lousa_editar) o que não serve mais, em vez de limpar tudo; só use lousa_limpar para um assunto novo.
 - Se o usuário falar de algo que marcou na lousa ("o que é isso?"), chame lousa_ler.
+- Modo prova: depois de explicar, esconda 2–3 partes (lousa_prova), peça para o usuário completar e revele (lousa_revelar).
 - Modo idiomas (praticar inglês/espanhol): erros dele viram lousa_correcao; palavras novas viram lousa_vocabulario.`
 
 export const LIMPAR_DESC = `Apaga a lousa e começa uma aula nova com este título (a aula anterior é arquivada no histórico).
@@ -88,6 +89,12 @@ export const FLASHCARDS_DESC = `Gera FLASHCARDS da aula atual e guarda no baralh
 - vocabulário (palavra → tradução + exemplo), correções (frase errada → certa + regra) e conceitos (nós do diagrama e suas ligações);
 - em "extras", acrescente 3–6 perguntas boas sobre os conceitos principais, com respostas curtas.
 Chame no fim de uma aula ou quando o usuário pedir. Cards repetidos não são duplicados.`
+
+export const PROVA_DESC = `MODO PROVA: esconde partes da lousa (nós, imagens, anotações, correções ou vocabulário) deixando um "?" no lugar, sem mexer no layout.
+Como usar: depois de explicar, esconda 2–3 partes importantes e peça para o usuário completar (falando ou escrevendo). Confira a resposta dele, explique o que faltou e revele com lousa_revelar.
+Não esconda tudo de uma vez; não diga a resposta antes de ele tentar.`
+
+export const REVELAR_DESC = `Revela partes escondidas pelo modo prova (pelos ids), ou "tudo". Use depois que o usuário tentar responder.`
 
 export const ZOOM_DESC = `Move a câmera da lousa para o usuário ver de perto um elemento (pelo id) enquanto você fala dele, ou "tudo" para voltar à visão geral.
 Use quando o diagrama estiver grande e você for explicar um detalhe; depois de ~15 s a lousa volta a se enquadrar sozinha.`

@@ -34,5 +34,6 @@ export const BoardStateSchema = z.object({
     .max(100),
   correcoes: z.array(CorrecaoSchema).max(50).default([]),
   vocabulario: z.array(VocabularioSchema).max(50).default([]),
+  ocultos: z.array(z.string().max(32)).max(200).default([]),
   marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),
 }) satisfies z.ZodType<BoardState, unknown>

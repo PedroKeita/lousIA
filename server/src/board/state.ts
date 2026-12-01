@@ -32,6 +32,8 @@ export interface BoardState {
   /** Modo idiomas: frases corrigidas e vocabulário da aula (vão para os flashcards). */
   readonly correcoes: readonly Correcao[]
   readonly vocabulario: readonly Vocabulario[]
+  /** Modo prova: ids escondidos (o layout continua igual; a página mostra "?"). */
+  readonly ocultos: readonly string[]
   /** O que o usuário desenhou à mão (fora do layout automático). */
   readonly marcacoes: readonly Marcacao[]
 }
@@ -40,7 +42,7 @@ export const MAX_NOTAS = 20
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
-export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], marcacoes: [] }
+export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], marcacoes: [] }
 
 export function limpar(state: BoardState, titulo: string): BoardState {
   return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
@@ -182,6 +184,7 @@ export function apagar(state: BoardState, ids: readonly string[]): ResultadoApag
       notas: state.notas.filter((n) => !alvo.has(n.id)),
       correcoes: state.correcoes.filter((c) => !alvo.has(c.id)),
       vocabulario: state.vocabulario.filter((v) => !alvo.has(v.id)),
+      ocultos: state.ocultos.filter((id) => !alvo.has(id)),
       ligacoes,
     },
     apagados,
@@ -283,4 +286,31 @@ export function acrescentarVocabulario(state: BoardState, novo: Omit<Vocabulario
   if (repetida) return { ok: false, error: `A palavra "${novo.palavra}" já está na lousa (id '${repetida.id}').` }
   const v: Vocabulario = { ...novo, id: novo.id ?? gerarId(state, 'vocab', state.vocabulario.length + 1) }
   return { ok: true, value: { ...state, vocabulario: [...state.vocabulario, v] } }
+}
+
+export interface ResultadoProva {
+  readonly state: BoardState
+  readonly alterados: readonly string[]
+  readonly inexistentes: readonly string[]
+}
+
+/** Modo prova: esconde elementos (nós, imagens, anotações, correções, vocabulário). Nunca falha. */
+export function esconder(state: BoardState, ids: readonly string[]): ResultadoProva {
+  const existentes = new Set(todosOsIds(state))
+  const ocultos = new Set(state.ocultos)
+  const alterados = [...new Set(ids)].filter((id) => existentes.has(id) && !ocultos.has(id))
+  const inexistentes = [...new Set(ids)].filter((id) => !existentes.has(id))
+  return { state: { ...state, ocultos: [...state.ocultos, ...alterados] }, alterados, inexistentes }
+}
+
+/** Revela elementos escondidos (ou todos). */
+export function revelar(state: BoardState, ids: readonly string[] | 'tudo'): ResultadoProva {
+  if (ids === 'tudo') return { state: { ...state, ocultos: [] }, alterados: [...state.ocultos], inexistentes: [] }
+  const alvo = new Set(ids)
+  const existentes = new Set(todosOsIds(state))
+  return {
+    state: { ...state, ocultos: state.ocultos.filter((id) => !alvo.has(id)) },
+    alterados: state.ocultos.filter((id) => alvo.has(id)),
+    inexistentes: [...alvo].filter((id) => !existentes.has(id)),
+  }
 }

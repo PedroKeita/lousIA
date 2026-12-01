@@ -129,6 +129,8 @@ export const BoardViewSchema = z.object({
   ),
   correcoes: z.array(CorrecaoSchema).default([]),
   vocabulario: z.array(VocabularioSchema).default([]),
+  /** Modo prova: ids escondidos (a página mostra "?" no lugar, sem mudar o layout). */
+  ocultos: z.array(z.string()).default([]),
   /** `correcoes` só tem largura quando há correções na aula. */
   areas: z.object({ titulo: BoxSchema, diagrama: BoxSchema, notas: BoxSchema, correcoes: BoxSchema.optional() }),
   marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),

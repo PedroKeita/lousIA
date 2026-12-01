@@ -47,6 +47,10 @@ const AULA: Call[] = [
   ['lousa_zoom', { alvo: 'tudo' }],
   ['lousa_destacar', { id: 'json', estilo: 'piscar' }],
   ['lousa_ler', {}],
+  // modo prova: esconde 2 partes, o usuário tenta completar, depois revela
+  ['lousa_prova', { ids: ['rotas', 'status'] }],
+  ['lousa_revelar', { ids: ['rotas'] }],
+  ['lousa_revelar', { ids: 'tudo' }],
   // modo idiomas: o usuário pratica inglês; cada erro vira correção, cada palavra nova vira vocabulário
   ['lousa_limpar', { titulo: 'English practice: talking about yourself' }],
   ['lousa_correcao', { errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês, não "to have".', idioma: 'en' }],

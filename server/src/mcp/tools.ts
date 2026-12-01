@@ -3,12 +3,12 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { IDIOMAS } from '../../../shared/board.ts'
 import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_NOS, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
-import { acrescentarVocabulario, corrigir } from '../board/state.ts'
+import { acrescentarVocabulario, corrigir, esconder, revelar, type ResultadoProva } from '../board/state.ts'
 import { acrescentarDiagrama, acrescentarImagem, apagar, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { resumirLousa } from '../board/resumo.ts'
-import { CORRECAO_DESC, FLASHCARDS_DESC, VOCABULARIO_DESC } from './manual.ts'
+import { CORRECAO_DESC, FLASHCARDS_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, ZOOM_DESC } from './manual.ts'
 
@@ -279,6 +279,39 @@ export function registerTools(
           `Baralho: ${r.total} cards. Para revisar, o usuário clica em "Revisar" na lousa. Exportar para o Anki: ${boardUrl()}/api/flashcards.csv`,
       )
     },
+  )
+
+  /** Esconder/revelar: aplica, e responde com o que mudou + aviso de ids inexistentes. */
+  const prova = async (op: (s: BoardState) => ResultadoProva, verbo: string) => {
+    let info: ResultadoProva | null = null
+    const result = await store.apply((s) => {
+      info = op(s)
+      return { ok: true, value: info.state }
+    })
+    if (!result.ok || !info) return erro(`Não consegui ${verbo}.`)
+    const r: ResultadoProva = info
+    const partes = [r.alterados.length ? `${verbo[0].toUpperCase()}${verbo.slice(1)}: ${r.alterados.join(', ')}.` : `Nada para ${verbo}.`]
+    if (r.inexistentes.length) partes.push(`Aviso: estes ids não existem na lousa: ${r.inexistentes.join(', ')}.`)
+    partes.push(`Escondidos agora: ${result.value.ocultos.join(', ') || 'nenhum'}.`)
+    return ok(partes.join(' '))
+  }
+
+  const IDS = z.array(z.string().trim().min(1).max(32)).min(1).max(20)
+
+  server.registerTool(
+    'lousa_prova',
+    { title: 'Modo prova: esconder partes', description: PROVA_DESC, inputSchema: { ids: IDS.describe('Ids a esconder (2–3 partes importantes).') } },
+    ({ ids }) => prova((s) => esconder(s, ids), 'esconder'),
+  )
+
+  server.registerTool(
+    'lousa_revelar',
+    {
+      title: 'Modo prova: revelar',
+      description: REVELAR_DESC,
+      inputSchema: { ids: z.union([z.literal('tudo'), IDS]).describe('Ids a revelar, ou "tudo".') },
+    },
+    ({ ids }) => prova((s) => revelar(s, ids), 'revelar'),
   )
 
   server.registerTool(

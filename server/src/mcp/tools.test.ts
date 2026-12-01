@@ -52,7 +52,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/inclusive com direitos autorais/)
     expect(tools.find((t) => t.name === 'lousa_imagem')!.description).toMatch(/figuras públicas ou históricas/)
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_flashcards', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_vocabulario', 'lousa_zoom'].sort(),
+      ['lousa_apagar', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_flashcards', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_prova', 'lousa_revelar', 'lousa_vocabulario', 'lousa_zoom'].sort(),
     )
     const imagem = tools.find((t) => t.name === 'lousa_imagem')!
     expect(imagem.description).toMatch(/Wikimedia/)
@@ -324,6 +324,48 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       const desc = tools.find((t) => t.name === 'lousa_correcao')!.description!
       expect(desc).toMatch(/A cada frase DELE que tiver erro, chame lousa_correcao/)
       expect(desc).toMatch(/palavra .* nova .* lousa_vocabulario/)
+    })
+  })
+
+  describe('modo prova', () => {
+    beforeEach(async () => {
+      await call('lousa_limpar', { titulo: 'Prova' })
+      await call('lousa_diagrama', {
+        nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'Servidor da API', tipo: 'processo' }],
+        ligacoes: [{ de: 'cliente', para: 'api' }],
+      })
+      await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
+    })
+
+    it('esconde sem mudar o layout; inexistentes viram aviso; revela por id e "tudo"', async () => {
+      const antes = views.at(-1)!
+      const r = await call('lousa_prova', { ids: ['api', 'http', 'fantasma'] })
+      expect(r.isError).toBeFalsy()
+      expect(text(r)).toMatch(/Esconder: api, http\. Aviso: estes ids não existem na lousa: fantasma\. Escondidos agora: api, http\./)
+      const depois = views.at(-1)!
+      expect(depois.ocultos).toEqual(['api', 'http'])
+      // layout idêntico: o "?" ocupa o lugar do conteúdo real
+      expect(depois.nos.map((n) => [n.id, n.x, n.y, n.w, n.h])).toEqual(antes.nos.map((n) => [n.id, n.x, n.y, n.w, n.h]))
+      expect(depois.nos.find((n) => n.id === 'api')!.rotulo).toBe('Servidor da API') // o servidor guarda o real
+
+      expect(text(await call('lousa_revelar', { ids: ['api'] }))).toMatch(/Revelar: api\. Escondidos agora: http\./)
+      expect(text(await call('lousa_revelar', { ids: 'tudo' }))).toMatch(/Escondidos agora: nenhum\./)
+      expect(views.at(-1)!.ocultos).toEqual([])
+    })
+
+    it('lousa_ler avisa o que está escondido; apagar e limpar removem dos ocultos', async () => {
+      await call('lousa_prova', { ids: ['http'] })
+      expect(text(await call('lousa_ler', {}))).toMatch(/Escondidos na prova \(1\): http — o usuário vê "\?"/)
+      await call('lousa_apagar', { ids: ['http'] })
+      expect(views.at(-1)!.ocultos).toEqual([])
+      await call('lousa_prova', { ids: ['api'] })
+      await call('lousa_limpar', { titulo: 'Outra' })
+      expect(views.at(-1)!.ocultos).toEqual([])
+    })
+
+    it('o manual explica o modo prova', async () => {
+      const { tools } = await client.listTools()
+      expect(tools.find((t) => t.name === 'lousa_prova')!.description).toMatch(/esconda 2–3 partes importantes e peça para o usuário completar/)
     })
   })
 
