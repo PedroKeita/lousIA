@@ -1,0 +1,20 @@
+:root {
+  --status-bg: rgba(255, 255, 255, 0.92);
+  --status-text: #333;
+  --ok: #1f9d55;
+  --wait: #d69e2e;
+  --off: #c53030;
+}
+html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+.app { position: fixed; inset: 0; }
+.status {
+  position: absolute; top: 12px; right: 12px; z-index: 1000;
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--status-bg); color: var(--status-text);
+  font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
+.status-conectado .dot { background: var(--ok); }
+.status-desconectado .dot { background: var(--off); }

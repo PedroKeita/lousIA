@@ -1,0 +1,21 @@
+# deps / build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# segredos
+.env
+.env.*
+!.env.example
+
+# logs / SO / editor
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+gan-harness/
+dist/

@@ -1,0 +1,179 @@
+import { Box as TLBox, createShapeId, toRichText, type Editor, type TLShapeId, type TLShapePartial } from 'tldraw'
+import type { Box, BoardView, EstiloNota, TipoNo } from '../../../shared/board.ts'
+
+const MOVE_MS = 300
+/** Margem da câmera: deixa o conteúdo longe da barra superior e da barra de ferramentas inferior do tldraw. */
+const CAMERA_INSET = 96
+const MAX_ZOOM = 1
+const NOTE_GAP = 14
+const NOTES_HEADER_H = 56
+
+type Geo = 'rectangle' | 'ellipse' | 'oval'
+type Color = 'blue' | 'green' | 'orange' | 'violet' | 'grey' | 'black'
+type Dash = 'draw' | 'solid' | 'dashed'
+type Size = 's' | 'm' | 'l' | 'xl'
+type Font = 'draw' | 'mono' | 'sans'
+
+const TIPO_STYLE: Record<TipoNo, { geo: Geo; color: Color; dash: Dash }> = {
+  ator: { geo: 'ellipse', color: 'blue', dash: 'draw' },
+  processo: { geo: 'rectangle', color: 'green', dash: 'draw' },
+  dado: { geo: 'oval', color: 'orange', dash: 'draw' },
+  conceito: { geo: 'rectangle', color: 'violet', dash: 'draw' },
+  externo: { geo: 'rectangle', color: 'grey', dash: 'dashed' },
+}
+
+const NOTA_STYLE: Record<EstiloNota, { prefix: string; color: Color; font: Font; size: Size }> = {
+  'palavra-chave': { prefix: '• ', color: 'violet', font: 'draw', size: 'm' },
+  lista: { prefix: '– ', color: 'black', font: 'draw', size: 'm' },
+  formula: { prefix: '', color: 'blue', font: 'mono', size: 'm' },
+}
+
+const PREFIX = 'lousa_'
+const nodeId = (id: string) => createShapeId(`${PREFIX}no_${id}`)
+const edgeId = (de: string, para: string) => createShapeId(`${PREFIX}lig_${de}__${para}`)
+const noteId = (id: string) => createShapeId(`${PREFIX}nota_${id}`)
+const TITLE_ID = createShapeId(`${PREFIX}titulo`)
+const NOTES_HEADER_ID = createShapeId(`${PREFIX}notas_titulo`)
+
+/**
+ * Só renderiza: recebe a lousa inteira do servidor e deixa o tldraw igual a ela.
+ * Cria o que é novo, anima o que mudou de lugar e apaga o que sumiu.
+ */
+export class BoardRenderer {
+  private aulaId: string | null = null
+
+  constructor(private readonly editor: Editor) {}
+
+  render(board: BoardView): void {
+    this.editor.run(() => {
+      if (board.aulaId !== this.aulaId) {
+        this.clearAll()
+        this.aulaId = board.aulaId
+      }
+      this.renderTitle(board)
+      this.renderNodes(board)
+      this.renderEdges(board)
+      this.renderNotes(board)
+    })
+    this.fitCamera(board)
+  }
+
+  private clearAll(): void {
+    const ids = [...this.editor.getCurrentPageShapeIds()]
+    if (ids.length) this.editor.deleteShapes(ids)
+  }
+
+  private renderTitle(board: BoardView): void {
+    if (!board.titulo) return
+    const { x, y } = board.areas.titulo
+    const richText = toRichText(board.titulo)
+    if (this.editor.getShape(TITLE_ID)) this.editor.updateShape({ id: TITLE_ID, type: 'text', props: { richText } })
+    else this.editor.createShape({ id: TITLE_ID, type: 'text', x, y, props: { richText, size: 'xl', color: 'blue', font: 'draw' } })
+  }
+
+  private renderNodes(board: BoardView): void {
+    const wanted = new Set<TLShapeId>()
+    const moves: TLShapePartial[] = []
+    for (const n of board.nos) {
+      const id = nodeId(n.id)
+      wanted.add(id)
+      const existing = this.editor.getShape(id)
+      if (!existing) {
+        this.editor.createShape({
+          id,
+          type: 'geo',
+          x: n.x,
+          y: n.y,
+          props: { ...TIPO_STYLE[n.tipo], w: n.w, h: n.h, fill: 'semi', size: 'm', font: 'draw', richText: toRichText(n.rotulo) },
+        })
+      } else if (existing.x !== n.x || existing.y !== n.y) {
+        moves.push({ id, type: 'geo', x: n.x, y: n.y })
+      }
+    }
+    this.deleteMissing(`${PREFIX}no_`, wanted)
+    if (moves.length) this.editor.animateShapes(moves, { animation: { duration: MOVE_MS } })
+  }
+
+  private renderEdges(board: BoardView): void {
+    const wanted = new Set<TLShapeId>()
+    const pos = new Map(board.nos.map((n) => [n.id, n]))
+    for (const l of board.ligacoes) {
+      const id = edgeId(l.de, l.para)
+      wanted.add(id)
+      if (this.editor.getShape(id)) {
+        this.editor.updateShape({ id, type: 'arrow', props: { bend: l.bend } })
+        continue
+      }
+      const from = pos.get(l.de)
+      const to = pos.get(l.para)
+      if (!from || !to) continue
+      this.editor.createShape({
+        id,
+        type: 'arrow',
+        x: 0,
+        y: 0,
+        props: {
+          start: { x: from.x + from.w / 2, y: from.y + from.h / 2 },
+          end: { x: to.x + to.w / 2, y: to.y + to.h / 2 },
+          bend: l.bend,
+          size: 's',
+          color: 'black',
+          font: 'draw',
+          richText: toRichText(l.rotulo ?? ''),
+        },
+      })
+      const anchor = { normalizedAnchor: { x: 0.5, y: 0.5 }, isExact: false, isPrecise: false }
+      this.editor.createBindings([
+        { type: 'arrow', fromId: id, toId: nodeId(l.de), props: { terminal: 'start', ...anchor } },
+        { type: 'arrow', fromId: id, toId: nodeId(l.para), props: { terminal: 'end', ...anchor } },
+      ])
+    }
+    this.deleteMissing(`${PREFIX}lig_`, wanted)
+  }
+
+  /** As notas são empilhadas medindo a altura real de cada texto (quebras de linha não sobrepõem). */
+  private renderNotes(board: BoardView): void {
+    const area = board.areas.notas
+    if (board.notas.length === 0) {
+      this.deleteMissing(`${PREFIX}nota`, new Set())
+      return
+    }
+    this.upsertText(NOTES_HEADER_ID, area.x, area.y, 'Anotações', { color: 'grey', font: 'draw', size: 'l' }, area.w)
+
+    const wanted = new Set<TLShapeId>([NOTES_HEADER_ID])
+    let y = area.y + NOTES_HEADER_H
+    for (const nota of board.notas) {
+      const id = noteId(nota.id)
+      wanted.add(id)
+      const { prefix, color, font, size } = NOTA_STYLE[nota.estilo]
+      this.upsertText(id, area.x, y, prefix + nota.texto, { color, font, size }, area.w)
+      y = (this.editor.getShapePageBounds(id)?.maxY ?? y + 40) + NOTE_GAP
+    }
+    this.deleteMissing(`${PREFIX}nota`, wanted)
+  }
+
+  private upsertText(id: TLShapeId, x: number, y: number, text: string, style: { color: Color; font: Font; size: Size }, w: number): void {
+    const existing = this.editor.getShape(id)
+    if (!existing) {
+      // props explícitas: o tldraw valida o schema e rejeita qualquer campo extra
+      const { color, font, size } = style
+      this.editor.createShape({ id, type: 'text', x, y, props: { richText: toRichText(text), color, font, size, autoSize: false, w } })
+    } else if (existing.x !== x || existing.y !== y) {
+      this.editor.animateShape({ id, type: 'text', x, y }, { animation: { duration: MOVE_MS } })
+    }
+  }
+
+  private deleteMissing(prefix: string, wanted: Set<TLShapeId>): void {
+    const stale = [...this.editor.getCurrentPageShapeIds()].filter((id) => id.startsWith(`shape:${prefix}`) && !wanted.has(id))
+    if (stale.length) this.editor.deleteShapes(stale)
+  }
+
+  /** Enquadra título + diagrama + anotações (medidas de verdade), sem passar de 100% de zoom. */
+  private fitCamera(board: BoardView): void {
+    const boxes: Box[] = [board.areas.titulo, board.areas.diagrama, board.areas.notas]
+    const measured = this.editor.getCurrentPageBounds()
+    const all = boxes.map((b) => new TLBox(b.x, b.y, b.w, b.h))
+    if (measured) all.push(measured)
+    this.editor.zoomToBounds(TLBox.Common(all), { inset: CAMERA_INSET, targetZoom: MAX_ZOOM, animation: { duration: MOVE_MS } })
+  }
+}

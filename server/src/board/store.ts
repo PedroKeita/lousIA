@@ -1,0 +1,73 @@
+import type { BoardView } from '../../../shared/board.ts'
+import { layoutDiagram, ligKey, type Direction } from '../layout/elk.ts'
+import { areas } from '../layout/regions.ts'
+import { EMPTY_BOARD, type BoardState, type Result } from './state.ts'
+
+export type Listener = (view: BoardView) => void
+
+/**
+ * Guarda o estado atual (fonte da verdade), recalcula o layout a cada mudança
+ * e avisa os ouvintes (WebSocket) com a lousa inteira já posicionada.
+ * As operações são enfileiradas: o layout é assíncrono e não pode intercalar.
+ */
+export class BoardStore {
+  private state: BoardState = EMPTY_BOARD
+  private view: BoardView
+  private direction: Direction = 'RIGHT'
+  private queue: Promise<unknown> = Promise.resolve()
+  private readonly listeners = new Set<Listener>()
+
+  constructor() {
+    this.view = emptyView(EMPTY_BOARD)
+  }
+
+  getState(): BoardState {
+    return this.state
+  }
+
+  getView(): BoardView {
+    return this.view
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  /** Aplica uma operação pura; se der certo, recalcula o layout e publica. */
+  apply(op: (s: BoardState) => Result<BoardState>): Promise<Result<BoardState>> {
+    const run = async (): Promise<Result<BoardState>> => {
+      const result = op(this.state)
+      if (!result.ok) return result
+      if (result.value.aulaId !== this.state.aulaId) this.direction = 'RIGHT'
+      this.state = result.value
+      this.view = await this.buildView(this.state)
+      for (const l of this.listeners) l(this.view)
+      return result
+    }
+    const next = this.queue.then(run, run)
+    this.queue = next.catch(() => undefined)
+    return next
+  }
+
+  private async buildView(state: BoardState): Promise<BoardView> {
+    const layout = await layoutDiagram(state.nos, state.ligacoes, this.direction)
+    this.direction = layout.direction
+    const byId = new Map(layout.nodes.map((p) => [p.id, p]))
+    return {
+      aulaId: state.aulaId,
+      titulo: state.titulo,
+      nos: state.nos.flatMap((n) => {
+        const p = byId.get(n.id)
+        return p ? [{ ...n, x: p.x, y: p.y, w: p.w, h: p.h }] : []
+      }),
+      ligacoes: state.ligacoes.map((l) => ({ ...l, bend: layout.bends[ligKey(l)] ?? 0 })),
+      notas: [...state.notas],
+      areas: areas(layout.size),
+    }
+  }
+}
+
+function emptyView(state: BoardState): BoardView {
+  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], areas: areas({ w: 0, h: 0 }) }
+}

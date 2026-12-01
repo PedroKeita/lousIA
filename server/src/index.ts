@@ -1,0 +1,60 @@
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { DEFAULT_PORT } from '../../shared/board.ts'
+import { BoardStore } from './board/store.ts'
+import { startBoardServer } from './http/server.ts'
+import { registerTools } from './mcp/tools.ts'
+import { log, protectStdout } from './log.ts'
+
+protectStdout()
+
+const port = Number(process.env.LOUSA_PORT ?? DEFAULT_PORT)
+if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+  log(`LOUSA_PORT inválida: ${process.env.LOUSA_PORT}`)
+  process.exit(1)
+}
+
+/** Página compilada: <raiz>/web/dist (funciona tanto de dist/server.js quanto de server/src/index.ts). */
+function findStaticDir(): string | null {
+  const here = dirname(fileURLToPath(import.meta.url))
+  for (const candidate of [join(here, '..', 'web', 'dist'), join(here, '..', '..', 'web', 'dist')]) {
+    if (existsSync(join(candidate, 'index.html'))) return candidate
+  }
+  return null
+}
+
+async function main(): Promise<void> {
+  const store = new BoardStore()
+  const mcp = new McpServer({ name: 'lousia', version: '0.1.0' })
+
+  let boardUrl = `http://localhost:${port}`
+  registerTools(mcp, store, () => boardUrl)
+
+  // MCP primeiro: o Claude não pode esperar pela lousa para listar as ferramentas.
+  await mcp.connect(new StdioServerTransport())
+  log('MCP conectado via stdio')
+
+  // Quando o Claude fecha, o stdin fecha: encerra para não deixar a porta presa.
+  // Em `npm run dev` não há cliente MCP no stdin, então LOUSA_KEEPALIVE=1 mantém a lousa no ar.
+  if (process.env.LOUSA_KEEPALIVE !== '1') {
+    process.stdin.on('close', () => {
+      log('cliente MCP desconectou; encerrando')
+      process.exit(0)
+    })
+  }
+
+  try {
+    const mode = await startBoardServer(store, port, findStaticDir())
+    boardUrl = mode.url
+  } catch (err) {
+    log('não foi possível subir a lousa (as ferramentas seguem funcionando)', err)
+  }
+}
+
+main().catch((err) => {
+  log('falha fatal', err)
+  process.exit(1)
+})

@@ -1,0 +1,132 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { extname, join, normalize, resolve, sep } from 'node:path'
+import { WebSocket, WebSocketServer } from 'ws'
+import { PublishMsgSchema, WS_PATH, type BoardView, type PublishMsg, type ServerMsg } from '../../../shared/board.ts'
+import type { BoardStore } from '../board/store.ts'
+import { log } from '../log.ts'
+
+const HOST = '127.0.0.1'
+const RELAY_RETRY_MS = 2000
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ico': 'image/x-icon',
+}
+
+export type BoardServerMode = { mode: 'principal'; url: string } | { mode: 'relay'; url: string }
+
+/**
+ * Sobe HTTP (página) + WebSocket (atualizações) em 127.0.0.1:port.
+ * Se a porta já estiver ocupada por outra instância da LousIA, vira "relay":
+ * publica a lousa desta instância no servidor principal, que repassa para a página.
+ */
+export async function startBoardServer(store: BoardStore, port: number, staticDir: string | null): Promise<BoardServerMode> {
+  const url = `http://localhost:${port}`
+  try {
+    await listenPrincipal(store, port, staticDir)
+    log(`lousa em ${url}`)
+    return { mode: 'principal', url }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err
+    log(`porta ${port} ocupada: outra instância já serve a lousa; esta vai publicar nela (relay)`)
+    startRelay(store, port)
+    return { mode: 'relay', url }
+  }
+}
+
+function listenPrincipal(store: BoardStore, port: number, staticDir: string | null): Promise<void> {
+  const http = createServer((req, res) => {
+    serveStatic(req, res, staticDir).catch((err) => {
+      log('erro servindo arquivo', err)
+      if (!res.headersSent) res.writeHead(500).end()
+    })
+  })
+  const wss = new WebSocketServer({ server: http, path: WS_PATH })
+
+  let version = 0
+  let latest: BoardView = store.getView()
+  const broadcast = (board: BoardView) => {
+    latest = board
+    version += 1
+    const msg = JSON.stringify({ type: 'snapshot', version, board } satisfies ServerMsg)
+    for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(msg)
+  }
+
+  store.subscribe(broadcast)
+
+  wss.on('connection', (ws) => {
+    ws.send(JSON.stringify({ type: 'snapshot', version, board: latest } satisfies ServerMsg))
+    ws.on('message', (data) => {
+      const parsed = PublishMsgSchema.safeParse(safeJson(String(data)))
+      if (parsed.success) broadcast(parsed.data.board)
+      else log('mensagem WS ignorada (formato inválido)')
+    })
+  })
+
+  return new Promise((resolveListen, reject) => {
+    http.once('error', reject)
+    wss.once('error', () => {}) // o erro real chega pelo http
+    http.listen(port, HOST, () => {
+      http.off('error', reject)
+      http.on('error', (err) => log('erro HTTP', err))
+      resolveListen()
+    })
+  })
+}
+
+function startRelay(store: BoardStore, port: number): void {
+  let socket: WebSocket | null = null
+
+  const publish = (board: BoardView) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'publish', board } satisfies PublishMsg))
+  }
+
+  const connect = () => {
+    socket = new WebSocket(`ws://${HOST}:${port}${WS_PATH}`)
+    socket.on('open', () => {
+      log('relay conectado ao servidor principal')
+      // publica o que já foi desenhado antes da conexão (ou durante uma queda)
+      if (store.getState().titulo !== null || store.getState().nos.length) publish(store.getView())
+    })
+    socket.on('message', () => {}) // snapshots do principal não interessam ao relay
+    socket.on('close', () => setTimeout(connect, RELAY_RETRY_MS))
+    socket.on('error', () => {}) // 'close' vem em seguida e reconecta
+  }
+
+  store.subscribe(publish)
+  connect()
+}
+
+async function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: string | null): Promise<void> {
+  if (!staticDir) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Página não compilada. Rode `npm run build` (ou use `npm run dev`).')
+    return
+  }
+  const root = resolve(staticDir)
+  const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+  const target = resolve(join(root, normalize(pathname)))
+  const insideRoot = target === root || target.startsWith(root + sep)
+  const file = insideRoot && extname(target) ? target : join(root, 'index.html')
+  try {
+    const body = await readFile(file)
+    res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' }).end(body)
+  } catch {
+    res.writeHead(404).end()
+  }
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}

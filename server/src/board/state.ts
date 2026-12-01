@@ -1,0 +1,90 @@
+import { MAX_NOS, type EstiloNota, type TipoNo } from '../../../shared/board.ts'
+
+/** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
+export interface No {
+  readonly id: string
+  readonly rotulo: string
+  readonly tipo: TipoNo
+}
+export interface Ligacao {
+  readonly de: string
+  readonly para: string
+  readonly rotulo?: string
+}
+export interface Nota {
+  readonly id: string
+  readonly texto: string
+  readonly estilo: EstiloNota
+}
+export interface BoardState {
+  readonly aulaId: string
+  readonly titulo: string | null
+  readonly nos: readonly No[]
+  readonly ligacoes: readonly Ligacao[]
+  readonly notas: readonly Nota[]
+}
+
+export const MAX_NOTAS = 20
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [] }
+
+export function limpar(state: BoardState, titulo: string): BoardState {
+  return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
+}
+
+const ligKey = (l: { de: string; para: string }) => `${l.de}->${l.para}`
+
+/**
+ * Acrescenta nós e ligações. Ids de nós repetidos são ignorados.
+ * Falha (sem alterar nada) se passar do limite ou se uma ligação citar id inexistente.
+ */
+export function acrescentarDiagrama(state: BoardState, nos: readonly No[], ligacoes: readonly Ligacao[]): Result<BoardState> {
+  const existentes = new Set(state.nos.map((n) => n.id))
+  const novos: No[] = []
+  for (const n of nos) {
+    if (existentes.has(n.id)) continue
+    existentes.add(n.id)
+    novos.push(n)
+  }
+
+  const total = state.nos.length + novos.length
+  if (total > MAX_NOS) {
+    return {
+      ok: false,
+      error:
+        `O diagrama já tem ${state.nos.length} nós; esta chamada levaria a ${total} (limite ${MAX_NOS}). ` +
+        'Resuma agrupando conceitos em menos nós, ou chame lousa_limpar e divida a explicação em duas partes.',
+    }
+  }
+
+  for (const l of ligacoes) {
+    const faltando = [l.de, l.para].filter((id) => !existentes.has(id))
+    if (faltando.length) {
+      return {
+        ok: false,
+        error:
+          `Ligação '${l.de}'→'${l.para}': ${faltando.map((id) => `o id '${id}'`).join(' e ')} não existe. ` +
+          `Ids existentes: ${[...existentes].join(', ') || '(nenhum)'}. Crie o nó antes (na mesma chamada ou numa anterior).`,
+      }
+    }
+  }
+
+  const vistas = new Set(state.ligacoes.map(ligKey))
+  const novasLig = ligacoes.filter((l) => {
+    if (l.de === l.para || vistas.has(ligKey(l))) return false
+    vistas.add(ligKey(l))
+    return true
+  })
+
+  return { ok: true, value: { ...state, nos: [...state.nos, ...novos], ligacoes: [...state.ligacoes, ...novasLig] } }
+}
+
+export function escrever(state: BoardState, texto: string, estilo: EstiloNota): Result<BoardState> {
+  if (state.notas.length >= MAX_NOTAS) {
+    return { ok: false, error: `A coluna de anotações já tem ${MAX_NOTAS} itens. Chame lousa_limpar para começar uma nova parte.` }
+  }
+  const nota: Nota = { id: `n${state.notas.length + 1}`, texto, estilo }
+  return { ok: true, value: { ...state, notas: [...state.notas, nota] } }
+}
