@@ -124,19 +124,19 @@ describe('arquivo local + cache', () => {
 
   it('loadImage keeps the aspect ratio in the display size', async () => {
     const dir = join(root, 'cache2')
-    const r = await loadImage(join(allowed, 'mapa.png'), 'media', {
-      baixar: async () => ({ ok: false, error: 'sem rede' }),
-      lerLocal: (c) => readLocalFile(c, [allowed]),
-      salvar: (bytes, ext) => saveToCache(bytes, ext, dir),
+    const r = await loadImage(join(allowed, 'mapa.png'), 'medium', {
+      download: async () => ({ ok: false, error: 'sem rede' }),
+      readLocal: (c) => readLocalFile(c, [allowed]),
+      save: (bytes, ext) => saveToCache(bytes, ext, dir),
     })
     expect(r.ok && { w: r.value.w, h: r.value.h }).toEqual({ w: 130, h: 260 })
-    expect(r.ok && r.value.src).toMatch(/^\/imagens\/[a-f0-9]{64}\.png$/)
+    expect(r.ok && r.value.src).toMatch(/^\/images\/[a-f0-9]{64}\.png$/)
   })
 
   it('carregarIlustracao sanitiza e salva como svg', async () => {
     const dir = join(root, 'cache3')
-    const r = await loadIllustration('<svg viewBox="0 0 200 100"><script>x</script><circle cx="50" cy="50" r="40"/></svg>', 'grande', {
-      salvar: (bytes, ext) => saveToCache(bytes, ext, dir),
+    const r = await loadIllustration('<svg viewBox="0 0 200 100"><script>x</script><circle cx="50" cy="50" r="40"/></svg>', 'large', {
+      save: (bytes, ext) => saveToCache(bytes, ext, dir),
     })
     expect(r.ok).toBe(true)
     if (!r.ok) return
@@ -146,7 +146,7 @@ describe('arquivo local + cache', () => {
   })
 
   it('tamanhoExibicao: lado maior por tamanho', () => {
-    expect(displaySize(1000, 500, 'pequena')).toEqual({ w: 160, h: 80 })
-    expect(displaySize(500, 1000, 'grande')).toEqual({ w: 190, h: 380 })
+    expect(displaySize(1000, 500, 'small')).toEqual({ w: 160, h: 80 })
+    expect(displaySize(500, 1000, 'large')).toEqual({ w: 190, h: 380 })
   })
 })

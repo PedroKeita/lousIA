@@ -4,17 +4,17 @@ import type { BoardView } from '../../../shared/board.ts'
 
 const box = { x: 0, y: 0, w: 100, h: 100 }
 const board: BoardView = {
-  aulaId: '1',
-  titulo: 'T',
-  nos: [],
-  ligacoes: [],
-  notas: [],
-  areas: { titulo: box, diagrama: box, notas: box },
-  marcacoes: [],
-  correcoes: [],
-  vocabulario: [],
-  ocultos: [],
-  tabelas: [],
+  lessonId: '1',
+  title: 'T',
+  nodes: [],
+  edges: [],
+  notes: [],
+  areas: { title: box, diagram: box, notes: box },
+  markups: [],
+  corrections: [],
+  vocabulary: [],
+  hidden: [],
+  tables: [],
 }
 
 function setup() {
@@ -25,7 +25,7 @@ function setup() {
     getShapePageBounds: (id: string) => (id === 'shape:a' ? { x: 0, y: 0, w: 10, h: 10, minX: 0, minY: 0, maxX: 10, maxY: 10 } : undefined),
   }
   const camera = new BoardCamera(editor as never, () => now)
-  return { editor, camera, avancar: (ms: number) => (now += ms) }
+  return { editor, camera, advance: (ms: number) => (now += ms) }
 }
 
 describe('BoardCamera', () => {
@@ -37,20 +37,20 @@ describe('BoardCamera', () => {
   })
 
   it('pauses 15 s when the user moves it, and comes back later', () => {
-    const { editor, camera, avancar } = setup()
+    const { editor, camera, advance } = setup()
     camera.pause()
     camera.afterSnapshot(board, true)
     expect(editor.zoomToBounds).not.toHaveBeenCalled()
-    avancar(PAUSE_MS + 1)
+    advance(PAUSE_MS + 1)
     camera.afterSnapshot(board, true)
     expect(editor.zoomToBounds).toHaveBeenCalledTimes(1)
   })
 
-  it('"tudo" cancels the pause and frames right away', () => {
+  it('"all" cancels the pause and frames right away', () => {
     const { editor, camera } = setup()
     camera.afterSnapshot(board, true)
     camera.pause()
-    expect(camera.goTo('tudo', [])).toBe(true)
+    expect(camera.goTo('all', [])).toBe(true)
     expect(camera.paused).toBe(false)
     expect(editor.zoomToBounds).toHaveBeenCalledTimes(2)
   })

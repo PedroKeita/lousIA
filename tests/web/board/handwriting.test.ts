@@ -7,7 +7,7 @@ function fakeEditor() {
   const plan = (rich: { content?: { content?: { text?: string }[] }[] }) =>
     (rich.content ?? []).map((p) => (p.content ?? []).map((t) => t.text ?? '').join('')).join('\n')
   return {
-    textos: texts,
+    texts: texts,
     getShape: (id: string) => (texts.has(id) ? { id, type: 'text' } : undefined),
     updateShape: (p: { id: string; props: { richText: never } }) => texts.set(p.id, plan(p.props.richText)),
   }
@@ -19,20 +19,20 @@ describe('Escrita (texto letra por letra)', () => {
 
   it('erases and rewrites letter by letter up to the full text', () => {
     const ed = fakeEditor()
-    new Handwriting(ed as never, () => true).start([{ id: 'shape:a' as never, type: 'text', texto: 'Olá' }])
-    expect(ed.textos.get('shape:a')).toBe('')
+    new Handwriting(ed as never, () => true).start([{ id: 'shape:a' as never, type: 'text', text: 'Olá' }])
+    expect(ed.texts.get('shape:a')).toBe('')
     vi.advanceTimersByTime(MS_PER_LETTER)
-    expect(ed.textos.get('shape:a')).toBe('O')
+    expect(ed.texts.get('shape:a')).toBe('O')
     vi.advanceTimersByTime(MS_PER_LETTER * 2)
-    expect(ed.textos.get('shape:a')).toBe('Olá')
+    expect(ed.texts.get('shape:a')).toBe('Olá')
   })
 
   it('a long text finishes in at most ~1.5 s', () => {
     const ed = fakeEditor()
     const long = 'x'.repeat(400)
-    new Handwriting(ed as never, () => true).start([{ id: 'shape:a' as never, type: 'text', texto: long }])
+    new Handwriting(ed as never, () => true).start([{ id: 'shape:a' as never, type: 'text', text: long }])
     vi.advanceTimersByTime(MAX_DURATION_MS + MS_PER_LETTER)
-    expect(ed.textos.get('shape:a')).toBe(long)
+    expect(ed.texts.get('shape:a')).toBe(long)
     expect(lettersPerStep(400)).toBeGreaterThan(1)
     expect(lettersPerStep(5)).toBe(1)
   })
@@ -40,16 +40,16 @@ describe('Escrita (texto letra por letra)', () => {
   it('cancelling midway leaves the final text', () => {
     const ed = fakeEditor()
     const e = new Handwriting(ed as never, () => true)
-    e.start([{ id: 'shape:a' as never, type: 'text', texto: 'abcdef' }])
+    e.start([{ id: 'shape:a' as never, type: 'text', text: 'abcdef' }])
     vi.advanceTimersByTime(MS_PER_LETTER * 2)
     e.cancel('shape:a' as never, 'novo texto')
     vi.advanceTimersByTime(1000)
-    expect(ed.textos.get('shape:a')).toBe('novo texto')
+    expect(ed.texts.get('shape:a')).toBe('novo texto')
   })
 
   it('turned off (prefers-reduced-motion): leaves the text alone', () => {
     const ed = fakeEditor()
-    new Handwriting(ed as never, () => false).start([{ id: 'shape:a' as never, type: 'text', texto: 'Olá' }])
-    expect(ed.textos.get('shape:a')).toBe('cheio')
+    new Handwriting(ed as never, () => false).start([{ id: 'shape:a' as never, type: 'text', text: 'Olá' }])
+    expect(ed.texts.get('shape:a')).toBe('cheio')
   })
 })

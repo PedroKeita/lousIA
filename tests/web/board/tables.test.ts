@@ -10,7 +10,7 @@ describe('table cell styles', () => {
   })
 
   it('an empty header in the 1st column = a column of row labels', () => {
-    expect(hasRowLabelColumn({ colunas: ['', 'A', 'B'] })).toBe(true)
-    expect(hasRowLabelColumn({ colunas: ['Nome', 'Idade'] })).toBe(false)
+    expect(hasRowLabelColumn({ columns: ['', 'A', 'B'] })).toBe(true)
+    expect(hasRowLabelColumn({ columns: ['Nome', 'Idade'] })).toBe(false)
   })
 })

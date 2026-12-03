@@ -3,21 +3,21 @@
  * missed → grade 1 (starts over), hard → 3, easy → 5.
  */
 
-export const ANSWERS = ['errei', 'dificil', 'facil'] as const
+export const ANSWERS = ['missed', 'hard', 'easy'] as const
 export type Answer = (typeof ANSWERS)[number]
 
 export interface Schedule {
   /** Days until the next review. */
-  intervalo: number
+  interval: number
   /** Ease factor (EF), at least 1.3. */
-  facilidade: number
-  /** Acertos seguidos. */
-  repeticoes: number
+  ease: number
+  /** Correct answers in a row. */
+  repetitions: number
   /** Date (YYYY-MM-DD) of the next review. */
-  proxima: string
+  next: string
 }
 
-const NOTE: Record<Answer, number> = { errei: 1, dificil: 3, facil: 5 }
+const GRADE: Record<Answer, number> = { missed: 1, hard: 3, easy: 5 }
 const INITIAL_EF = 2.5
 const MIN_EF = 1.3
 const DAY_MS = 86_400_000
@@ -28,24 +28,24 @@ export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-/** Card novo: vence hoje. */
+/** New card: due today. */
 export function initialSchedule(today: Date): Schedule {
-  return { intervalo: 0, facilidade: INITIAL_EF, repeticoes: 0, proxima: dayKey(today) }
+  return { interval: 0, ease: INITIAL_EF, repetitions: 0, next: dayKey(today) }
 }
 
 /** Applies an answer and returns the new schedule (does not change the previous one). */
 export function review(a: Schedule, answer: Answer, today: Date): Schedule {
-  const q = NOTE[answer]
-  const ease = Math.max(MIN_EF, a.facilidade + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
-  if (q < 3) return { intervalo: 1, facilidade: ease, repeticoes: 0, proxima: dayKey(new Date(today.getTime() + DAY_MS)) }
-  const repetitions = a.repeticoes + 1
-  const interval = repetitions === 1 ? 1 : repetitions === 2 ? 6 : Math.round(a.intervalo * ease)
+  const q = GRADE[answer]
+  const ease = Math.max(MIN_EF, a.ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
+  if (q < 3) return { interval: 1, ease: ease, repetitions: 0, next: dayKey(new Date(today.getTime() + DAY_MS)) }
+  const repetitions = a.repetitions + 1
+  const interval = repetitions === 1 ? 1 : repetitions === 2 ? 6 : Math.round(a.interval * ease)
   return {
-    intervalo: interval,
-    facilidade: Number(ease.toFixed(3)),
-    repeticoes: repetitions,
-    proxima: dayKey(new Date(today.getTime() + interval * DAY_MS)),
+    interval: interval,
+    ease: Number(ease.toFixed(3)),
+    repetitions: repetitions,
+    next: dayKey(new Date(today.getTime() + interval * DAY_MS)),
   }
 }
 
-export const expiresAt = (a: Schedule, today: Date) => a.proxima <= dayKey(today)
+export const expiresAt = (a: Schedule, today: Date) => a.next <= dayKey(today)

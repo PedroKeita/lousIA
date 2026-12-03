@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
 
-const CardSchema = z.object({ id: z.string(), frente: z.string(), verso: z.string(), origem: z.string(), aula: z.string() })
+const CardSchema = z.object({ id: z.string(), front: z.string(), back: z.string(), source: z.string(), lesson: z.string() })
 const TodaySchema = z.object({ cards: z.array(CardSchema) })
 type Card = z.infer<typeof CardSchema>
-type Answer = 'errei' | 'dificil' | 'facil'
+type Answer = 'missed' | 'hard' | 'easy'
 
 const REFRESH_MS = 60_000
 
 async function fetchToday(): Promise<Card[]> {
-  const res = await fetch('/api/flashcards/hoje')
+  const res = await fetch('/api/flashcards/today')
   if (!res.ok) throw new Error(`servidor respondeu ${res.status}`)
   return TodaySchema.parse(await res.json()).cards
 }
 
 async function sendAnswer(id: string, answer: Answer): Promise<void> {
-  const res = await fetch(`/api/flashcards/${id}/resposta`, {
+  const res = await fetch(`/api/flashcards/${id}/answer`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ resposta: answer }),
@@ -91,20 +91,20 @@ export function Review() {
             ) : (
               <>
                 <p className="revisao-meta">
-                  {cards.length} para hoje · {current.aula}
+                  {cards.length} para hoje · {current.lesson}
                 </p>
-                <p className="revisao-frente">{current.frente}</p>
+                <p className="revisao-frente">{current.front}</p>
                 {flipped ? (
                   <>
-                    <p className="revisao-verso">{current.verso}</p>
+                    <p className="revisao-verso">{current.back}</p>
                     <div className="revisao-notas">
-                      <button type="button" className="nota errei" disabled={sending} onClick={() => void reply('errei')}>
+                      <button type="button" className="nota errei" disabled={sending} onClick={() => void reply('missed')}>
                         Errei
                       </button>
-                      <button type="button" className="nota dificil" disabled={sending} onClick={() => void reply('dificil')}>
+                      <button type="button" className="nota dificil" disabled={sending} onClick={() => void reply('hard')}>
                         Difícil
                       </button>
-                      <button type="button" className="nota facil" disabled={sending} onClick={() => void reply('facil')}>
+                      <button type="button" className="nota facil" disabled={sending} onClick={() => void reply('easy')}>
                         Fácil
                       </button>
                     </div>

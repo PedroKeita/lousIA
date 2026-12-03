@@ -11,7 +11,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/ws': { target: `ws://127.0.0.1:${BOARD_PORT}`, ws: true },
-      '/imagens': { target: `http://127.0.0.1:${BOARD_PORT}` },
+      '/images': { target: `http://127.0.0.1:${BOARD_PORT}` },
       // the dev page (5173) talks to the server API; the original Origin is preserved
       '/api': { target: `http://127.0.0.1:${BOARD_PORT}` },
     },

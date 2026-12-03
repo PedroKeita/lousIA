@@ -5,10 +5,10 @@ import { InboundMsgSchema } from '../../../shared/board.ts'
 
 const lesson = {
   ...EMPTY_BOARD,
-  aulaId: '3',
-  titulo: 'T',
-  nos: [{ id: 'luz', rotulo: 'Luz', tipo: 'externo' as const }],
-  notas: [{ id: 'n1', texto: 'x', estilo: 'lista' as const, tamanho: 'medio' as const }],
+  lessonId: '3',
+  title: 'T',
+  nodes: [{ id: 'luz', label: 'Luz', kind: 'external' as const }],
+  notes: [{ id: 'n1', text: 'x', style: 'list' as const, size: 'medium' as const }],
 }
 
 describe('the user deletes elements on the page', () => {
@@ -16,19 +16,19 @@ describe('the user deletes elements on the page', () => {
     const store = new BoardStore()
     await store.replace(lesson)
     await deleteByUser(store, '3', ['n1'])
-    expect(store.getState().notas).toEqual([])
-    expect(store.getView().notas).toEqual([])
+    expect(store.getState().notes).toEqual([])
+    expect(store.getView().notes).toEqual([])
   })
 
   it('ignores a message from another lesson (stale page)', async () => {
     const store = new BoardStore()
     await store.replace(lesson)
     await deleteByUser(store, '2', ['luz'])
-    expect(store.getState().nos).toHaveLength(1)
+    expect(store.getState().nodes).toHaveLength(1)
   })
 
-  it('accepts the "apagar" message in the contract and rejects an empty list', () => {
-    expect(InboundMsgSchema.safeParse({ type: 'apagar', aulaId: '3', ids: ['luz'] }).success).toBe(true)
-    expect(InboundMsgSchema.safeParse({ type: 'apagar', aulaId: '3', ids: [] }).success).toBe(false)
+  it('accepts the "delete" message in the contract and rejects an empty list', () => {
+    expect(InboundMsgSchema.safeParse({ type: 'delete', lessonId: '3', ids: ['luz'] }).success).toBe(true)
+    expect(InboundMsgSchema.safeParse({ type: 'delete', lessonId: '3', ids: [] }).success).toBe(false)
   })
 })

@@ -27,7 +27,7 @@ export interface FetchOptions {
   timeoutMs?: number
   maxBytes?: number
   /** Tests only (local server). Default: isPublicAddress. */
-  ipPermitido?: (ip: string) => boolean
+  isIpAllowed?: (ip: string) => boolean
 }
 
 /** Validates the URL's shape before touching the network. */
@@ -61,14 +61,14 @@ export async function downloadImage(raw: string, opts: FetchOptions = {}): Promi
   // Wikimedia rejects (400) non-standard thumbnail widths: try the nearest standard widths
   const thumb = wikimediaThumbnail(raw)
   if (!thumb) return first
-  for (const width of thumb.alternativas.slice(0, MAX_WIKIMEDIA_ATTEMPTS)) {
+  for (const width of thumb.alternatives.slice(0, MAX_WIKIMEDIA_ATTEMPTS)) {
     if (Date.now() >= deadline) break
-    const r = await downloadCapped(thumb.comLargura(width), opts, deadline)
+    const r = await downloadCapped(thumb.withWidth(width), opts, deadline)
     if (r.ok || r.status !== 400) return r
   }
   return {
     ok: false,
-    error: `${first.error} Tentei também as larguras padrão da Wikimedia (${thumb.alternativas.slice(0, MAX_WIKIMEDIA_ATTEMPTS).join(', ')} px), sem sucesso.`,
+    error: `${first.error} Tentei também as larguras padrão da Wikimedia (${thumb.alternatives.slice(0, MAX_WIKIMEDIA_ATTEMPTS).join(', ')} px), sem sucesso.`,
   }
 }
 
@@ -80,7 +80,7 @@ const MAX_WIKIMEDIA_ATTEMPTS = 3
  * Recognises a Wikimedia thumbnail: https://upload.wikimedia.org/.../thumb/.../<N>px-<file>
  * Returns the standard widths ordered from nearest to farthest from N.
  */
-export function wikimediaThumbnail(raw: string): { largura: number; alternativas: number[]; comLargura: (w: number) => string } | null {
+export function wikimediaThumbnail(raw: string): { width: number; alternatives: number[]; withWidth: (w: number) => string } | null {
   let url: URL
   try {
     url = new URL(raw)
@@ -93,9 +93,9 @@ export function wikimediaThumbnail(raw: string): { largura: number; alternativas
   const width = Number(m[1])
   const alternatives = WIKIMEDIA_WIDTHS.filter((w) => w !== width).sort((a, b) => Math.abs(a - width) - Math.abs(b - width))
   return {
-    largura: width,
-    alternativas: alternatives,
-    comLargura: (w) => {
+    width: width,
+    alternatives: alternatives,
+    withWidth: (w) => {
       const created = new URL(url)
       created.pathname = url.pathname.replace(/\/\d+px-([^/]+)$/, `/${w}px-$1`)
       return created.toString()
@@ -127,7 +127,7 @@ type ReviewOutcome<T> = { ok: true; value: T } | { ok: false; error: string; sta
 function request(url: URL, opts: FetchOptions, deadline: number): Promise<ReviewOutcome<Answer>> {
   const resolver = opts.resolver ?? defaultResolver
   const maxBytes = opts.maxBytes ?? MAX_BYTES
-  const allowed = opts.ipPermitido ?? isPublicAddress
+  const allowed = opts.isIpAllowed ?? isPublicAddress
   const lookup: LookupFunction = (host, options, cb) => {
     resolver(host, (err, addrs) => {
       if (err) return cb(err, '', 4)

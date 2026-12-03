@@ -51,25 +51,25 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 
 | Ferramenta | Entrada | O que faz |
 |---|---|---|
-| `lousa_passo` | `nos?`, `ligacoes?`, `notas?`, `destacar?`, `zoom?` | **Recomendada:** um passo inteiro da aula (uma ideia) numa chamada só, aplicado de uma vez; se uma parte for inválida, nada é aplicado |
-| `lousa_limpar` | `titulo` | Arquiva a aula atual no histórico e começa outra |
-| `lousa_diagrama` (modo `avulsas`) | `nos: {id, rotulo, tipo}[]`, `ligacoes: {de, para, rotulo?}[]` | **Acrescenta** ao diagrama e recalcula o layout (máx. 12 nós). No modo básico, use `lousa_passo` |
-| `lousa_escrever` (modo `avulsas`) | `id?`, `texto`, `estilo: "palavra-chave" \| "lista" \| "formula"`, `tamanho?`, `cor?` | Escreve na coluna de anotações. No modo básico, use `lousa_passo` com `notas` |
-| `lousa_tabela` | `id`, `titulo?`, `colunas: string[]` (2–5; 1ª vazia = coluna de rótulos), `linhas: string[][]` (até 12) | Tabela de verdade (grade com cabeçalho), embaixo do diagrama. Mesmo `id` substitui (para acrescentar linhas) |
-| `lousa_imagem` | `id`, `origem` (URL ou arquivo local), `legenda`, `tamanho?: "pequena" \| "media" \| "grande"` | Coloca uma imagem com legenda **como um nó** do diagrama |
-| `lousa_ilustracao` | `id`, `svg` (até 20 KB), `legenda`, `tamanho?` | Coloca uma ilustração SVG desenhada pelo Claude, tratada igual a uma imagem |
-| `lousa_apagar` | `ids: string[]` | Apaga elementos (um nó leva as ligações dele); ids inexistentes viram aviso |
-| `lousa_editar` | `id`, `texto?`, `tamanho?`, `cor?` | Altera anotação, rótulo/cor de nó ou legenda de imagem, sem apagar nada |
-| `lousa_destacar` | `id`, `estilo?: "circular" \| "sublinhar" \| "piscar"` | Destaque temporário (~3 s) na página; não muda o estado |
-| `lousa_zoom` | `alvo: id \| "tudo"` | Aproxima a câmera de um elemento, ou volta à lousa inteira |
-| `lousa_ler` | `detalhe?: "resumo" \| "completo"` | Resumo da lousa: título, elementos com ids, ligações, anotações, correções, vocabulário e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
-| `lousa_correcao` | `errado`, `certo`, `explicacao?`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: escreve na coluna **Correções**, com o errado riscado em vermelho, o certo em verde e a explicação embaixo |
-| `lousa_vocabulario` | `palavra`, `traducao`, `exemplo`, `idioma: "en" \| "es"`, `id?` | Modo idiomas: cartão de vocabulário na coluna de anotações |
-| `lousa_prova` | `ids: string[]` | Modo prova: esconde elementos, com um "?" no lugar e sem mudar o layout |
-| `lousa_revelar` | `ids: string[] \| "tudo"` | Revela o que foi escondido |
-| `obsidian_buscar` | `consulta` | Busca nas suas notas do Obsidian (título e conteúdo) e devolve trechos com `[[Nome da nota]]` |
-| `obsidian_salvar_aula` | `resumo?` | Salva a aula como nota nova em `LousIA/` no seu cofre, com um PNG da lousa |
-| `lousa_flashcards` | `extras?: {frente, verso}[]` | Gera flashcards da aula (vocabulário, correções, conceitos + extras) no baralho com repetição espaçada |
+| `board_step` | `nos?`, `ligacoes?`, `notas?`, `destacar?`, `zoom?` | **Recomendada:** um passo inteiro da aula (uma ideia) numa chamada só, aplicado de uma vez; se uma parte for inválida, nada é aplicado |
+| `board_clear` | `title` | Arquiva a aula atual no histórico e começa outra |
+| `board_diagram` (modo `avulsas`) | `nodes: {id, rotulo, tipo}[]`, `edges: {from, para, rotulo?}[]` | **Acrescenta** ao diagrama e recalcula o layout (máx. 12 nós). No modo básico, use `board_step` |
+| `board_write` (modo `avulsas`) | `id?`, `text`, `style: "keyword" \| "list" \| "formula"`, `tamanho?`, `cor?` | Escreve na coluna de anotações. No modo básico, use `board_step` com `notes` |
+| `board_table` | `id`, `titulo?`, `columns: string[]` (2–5; 1ª vazia = coluna de rótulos), `rows: string[][]` (até 12) | Tabela de verdade (grade com cabeçalho), embaixo do diagrama. Mesmo `id` substitui (para acrescentar linhas) |
+| `board_image` | `id`, `source` (URL ou arquivo local), `caption`, `tamanho?: "small" \| "medium" \| "large"` | Coloca uma imagem com legenda **como um nó** do diagrama |
+| `board_illustration` | `id`, `svg` (até 20 KB), `caption`, `tamanho?` | Coloca uma ilustração SVG desenhada pelo Claude, tratada igual a uma imagem |
+| `board_delete` | `ids: string[]` | Apaga elementos (um nó leva as ligações dele); ids inexistentes viram aviso |
+| `board_edit` | `id`, `texto?`, `tamanho?`, `cor?` | Altera anotação, rótulo/cor de nó ou legenda de imagem, sem apagar nada |
+| `board_highlight` | `id`, `estilo?: "circle" \| "underline" \| "blink"` | Destaque temporário (~3 s) na página; não muda o estado |
+| `board_zoom` | `target: id \| "all"` | Aproxima a câmera de um elemento, ou volta à lousa inteira |
+| `board_read` | `detalhe?: "summary" \| "full"` | Resumo da lousa: título, elementos com ids, ligações, anotações, correções, vocabulário e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
+| `board_correction` | `wrong`, `right`, `explicacao?`, `language: "en" \| "es"`, `id?` | Modo idiomas: escreve na coluna **Correções**, com o errado riscado em vermelho, o certo em verde e a explicação embaixo |
+| `board_vocabulary` | `word`, `translation`, `example`, `language: "en" \| "es"`, `id?` | Modo idiomas: cartão de vocabulário na coluna de anotações |
+| `board_hide` | `ids: string[]` | Modo prova: esconde elementos, com um "?" no lugar e sem mudar o layout |
+| `board_reveal` | `ids: string[] \| "all"` | Revela o que foi escondido |
+| `obsidian_search` | `query` | Busca nas suas notas do Obsidian (título e conteúdo) e devolve trechos com `[[Nome da nota]]` |
+| `obsidian_save_lesson` | `resumo?` | Salva a aula como nota nova em `LousIA/` no seu cofre, com um PNG da lousa |
+| `board_flashcards` | `extras?: {front, verso}[]` | Gera flashcards da aula (vocabulário, correções, conceitos + extras) no baralho com repetição espaçada |
 
 ### Obsidian
 
@@ -83,14 +83,14 @@ Configure o caminho do seu cofre na variável **`LOUSA_OBSIDIAN`**:
 }
 ```
 
-- **`obsidian_buscar`:** procura nas suas notas `.md` por título (peso maior) e conteúdo. Devolve as 5 melhores, com trechos, para o Claude explicar a partir do que você já estudou e citar `[[Nome da nota]]`. Ignora `.obsidian/` e `.trash/`, e lê no máximo 5.000 notas de até 1 MB cada.
-- **`obsidian_salvar_aula`:** cria `LousIA/AAAA-MM-DD - <título>.md` com frontmatter, resumo, conceitos, relações, anotações, correções, vocabulário e flashcards (no formato `frente::verso` do plugin *Spaced Repetition*). Também salva um **PNG da lousa** em `LousIA/anexos/`, que a página gera com o tldraw. Se a página não estiver aberta, a nota é salva sem a imagem.
+- **`obsidian_search`:** procura nas suas notas `.md` por título (peso maior) e conteúdo. Devolve as 5 melhores, com trechos, para o Claude explicar a partir do que você já estudou e citar `[[Nome da nota]]`. Ignora `.obsidian/` e `.trash/`, e lê no máximo 5.000 notas de até 1 MB cada.
+- **`obsidian_save_lesson`:** cria `LousIA/AAAA-MM-DD - <título>.md` com frontmatter, resumo, conceitos, relações, anotações, correções, vocabulário e flashcards (no formato `frente::verso` do plugin *Spaced Repetition*). Também salva um **PNG da lousa** em `LousIA/anexos/`, que a página gera com o tldraw. Se a página não estiver aberta, a nota é salva sem a imagem.
 - **Segurança:** só lê e escreve **dentro do cofre**. Links que apontam para fora são ignorados, uma pasta `LousIA` que aponte para fora é recusada, e nenhuma nota existente é sobrescrita (o nome ganha `(2)`, `(3)`…).
 
 ### Modo prova
 
-- `lousa_prova(ids)` esconde nós, imagens, anotações, correções ou vocabulário e deixa um **"?"** no lugar, **sem mudar o layout** (o espaço do conteúdo real continua reservado). Numa correção, só o "certo" some: o errado fica à vista como pergunta.
-- `lousa_revelar(ids | "tudo")` mostra de novo.
+- `board_hide(ids)` esconde nós, imagens, anotações, correções ou vocabulário e deixa um **"?"** no lugar, **sem mudar o layout** (o espaço do conteúdo real continua reservado). Numa correção, só o "certo" some: o errado fica à vista como pergunta.
+- `board_reveal(ids | "all")` mostra de novo.
 - O "manual" pede ao Claude: depois de explicar, esconder 2–3 partes, pedir para você completar, conferir e revelar.
 
 ### Flashcards
@@ -103,12 +103,12 @@ Configure o caminho do seu cofre na variável **`LOUSA_OBSIDIAN`**:
 ### Modo idiomas
 
 Para praticar inglês ou espanhol conversando com o Claude. O "manual" pede a ele que converse no idioma praticado e que:
-- chame `lousa_correcao` a cada frase sua com erro;
-- transforme cada palavra nova em `lousa_vocabulario`.
+- chame `board_correction` a cada frase sua com erro;
+- transforme cada palavra nova em `board_vocabulary`.
 
 As correções e o vocabulário de cada aula ficam salvos em `lousa.json` e no histórico, e servem de base para os flashcards.
 
-- **Ids:** todo elemento (nó, imagem, ilustração, anotação) tem um id único na lousa inteira. Toda resposta lista os ids criados (`Ids criados: …`). Em `lousa_escrever`, o id é opcional e, se faltar, vira `nota_1`, `nota_2`…
+- **Ids:** todo elemento (nó, imagem, ilustração, anotação) tem um id único na lousa inteira. Toda resposta lista os ids criados (`Ids criados: …`). Em `board_write`, o id é opcional e, se faltar, vira `nota_1`, `nota_2`…
 - **Cores:** paleta fechada com os nomes do tldraw: `black`, `grey`, `light-violet`, `violet`, `blue`, `light-blue`, `yellow`, `orange`, `green`, `light-green`, `light-red`, `red` e `white`. Hex não é aceito.
 
 ### Economia de tokens
@@ -116,15 +116,15 @@ As correções e o vocabulário de cada aula ficam salvos em `lousa.json` e no h
 As ferramentas viajam em **toda** mensagem para o Claude, então o tamanho delas pesa no consumo:
 
 - **Manual nas instruções do servidor:** o "manual do professor" vai uma vez só, nas instruções do servidor MCP ([server/src/mcp/manual.ts](server/src/mcp/manual.ts)). As descrições das ferramentas têm uma ou duas frases.
-- **`LOUSA_MODOS`:** escolhe quais grupos de ferramentas ficam ligados. O padrão é `basico` (aula, imagens, edição, destaque, zoom e leitura). Os outros são `idiomas`, `prova`, `flashcards`, `obsidian` e `avulsas` (`lousa_diagrama` e `lousa_escrever`, que repetem partes do `lousa_passo`), ou `tudo`. Exemplo: `"env": { "LOUSA_MODOS": "basico,idiomas" }`.
-- **`lousa_passo`:** aplica uma ideia inteira numa chamada só. O manual pede 2 a 4 passos por resposta.
-- **Respostas curtas:** só os ids criados. O endereço da lousa aparece só no `lousa_limpar`, e o `lousa_ler` é resumido por padrão.
+- **`LOUSA_MODOS`:** escolhe quais grupos de ferramentas ficam ligados. O padrão é `basico` (aula, imagens, edição, destaque, zoom e leitura). Os outros são `idiomas`, `prova`, `flashcards`, `obsidian` e `avulsas` (`board_diagram` e `board_write`, que repetem partes do `board_step`), ou `all`. Exemplo: `"env": { "LOUSA_MODOS": "basico,idiomas" }`.
+- **`board_step`:** aplica uma ideia inteira numa chamada só. O manual pede 2 a 4 passos por resposta.
+- **Respostas curtas:** só os ids criados. O endereço da lousa aparece só no `board_clear`, e o `board_read` é resumido por padrão.
 
 | Modos | Ferramentas | Tokens por mensagem (aprox.) |
 |---|---|---|
 | antes desta otimização | 17 | ~5.900 |
 | `basico` (padrão) | 11 | ~2.400 |
-| `tudo` | 18 | ~3.500 |
+| `all` | 18 | ~3.500 |
 
 Um teste falha se a lista de ferramentas passar do orçamento, para o custo não voltar a crescer sem ninguém perceber.
 
@@ -132,18 +132,18 @@ Um teste falha se a lista de ferramentas passar do orçamento, para o custo não
 
 - **Enquadramento:** a lousa se enquadra sozinha a cada mudança. Se você der zoom ou arrastar a lousa, o enquadramento automático pausa por 15 s.
 - **Escrita à mão:** texto novo aparece letra por letra (~30 ms por letra, máx. 1,5 s). Ao recarregar, tudo aparece pronto. A animação fica desligada se o sistema pedir menos movimento (`prefers-reduced-motion`).
-- **Marcações:** o que **você** desenha ou escreve no tldraw vai para o servidor como "marcações", com os ids dos elementos que cada uma cobre ou toca. Elas não entram no layout, ficam salvas e voltam ao recarregar. É assim que o Claude responde "o que é isso?" sobre o que você circulou (`lousa_ler`).
+- **Marcações:** o que **você** desenha ou escreve no tldraw vai para o servidor como "marcações", com os ids dos elementos que cada uma cobre ou toca. Elas não entram no layout, ficam salvas e voltam ao recarregar. É assim que o Claude responde "o que é isso?" sobre o que você circulou (`board_read`).
 
 ### Salvar a lousa
 
 - O estado fica em `.lousa-cache/lousa.json`, gravado a cada mudança (com debounce e escrita atômica) e carregado quando o servidor inicia. Por isso reiniciar o Claude Desktop ou fazer um build novo não apaga a lousa.
 - Se o arquivo estiver corrompido, a lousa começa vazia e o arquivo ruim é guardado como `lousa.json.bad`.
-- `lousa_limpar` arquiva a aula anterior em `.lousa-cache/historico/<data>_<titulo>.json`.
+- `board_clear` arquiva a aula anterior em `.lousa-cache/historico/<data>_<titulo>.json`.
 - A variável opcional `LOUSA_DADOS_DIR` troca a pasta. No modo relay, só a instância principal grava: ela adota o estado publicado pela outra.
 
 ### Imagens
 
-- **Como nó:** uma imagem vira um nó do diagrama. Ela conta no limite de 12, entra no layout sem sobrepor nada (tamanho fixo pelo `tamanho`, mantendo a proporção) e pode ser ligada a outros nós com `lousa_passo`, usando o `id` dela.
+- **Como nó:** uma imagem vira um nó do diagrama. Ela conta no limite de 12, entra no layout sem sobrepor nada (tamanho fixo pelo `size`, mantendo a proporção) e pode ser ligada a outros nós com `board_step`, usando o `id` dela.
 - **Quem baixa:** o **servidor** baixa e valida a imagem e a guarda em `.lousa-cache/imagens/<sha256>.<ext>`. A página só carrega `http://localhost:5175/imagens/...`, então não há problema de CORS e a imagem continua lá depois de recarregar.
 - **Validação:**
   - Só aceita `http(s)` público. Recusa localhost e IPs privados, inclusive domínios que resolvem para eles, e revalida cada redirecionamento.
@@ -167,7 +167,7 @@ Um teste falha se a lista de ferramentas passar do orçamento, para o custo não
 O Claude **nunca passa coordenadas**. O "manual do professor" (as descrições das ferramentas, em [server/src/mcp/manual.ts](server/src/mcp/manual.ts)) pede para ele:
 - atualizar a lousa a cada pergunta, junto com a resposta;
 - desenhar aos poucos;
-- usar `"titulo"` uma vez por aula;
+- usar `"title"` uma vez por aula;
 - destacar o que está explicando;
 - apagar ou editar o que não serve mais, em vez de limpar tudo.
 
@@ -194,7 +194,7 @@ O teste `server/src/mcp/skill.test.ts` falha se a skill citar uma ferramenta que
 | Estado da lousa (fonte da verdade, regras, limite de 12) | [server/src/board/state.ts](server/src/board/state.ts) |
 | Store: aplica operações, recalcula layout, publica | [server/src/board/store.ts](server/src/board/store.ts) |
 | Salvar/carregar/arquivar a lousa | [server/src/board/persistencia.ts](server/src/board/persistencia.ts) |
-| Resumo para `lousa_ler` | [server/src/board/resumo.ts](server/src/board/resumo.ts) |
+| Resumo para `board_read` | [server/src/board/resumo.ts](server/src/board/resumo.ts) |
 | Layout (ELK, direção automática) + curvas das setas | [server/src/layout/](server/src/layout/) |
 | Imagens: download seguro, arquivo local, SVG, cache | [server/src/imagens/](server/src/imagens/) |
 | HTTP + WebSocket (+ modo relay) | [server/src/http/server.ts](server/src/http/server.ts) |

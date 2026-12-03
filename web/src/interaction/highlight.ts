@@ -55,11 +55,11 @@ export function circleAt(editor: Editor, targets: TLShapeId[], x: number, y: num
 }
 
 let counter = 0
-const tmpId = () => createShapeId(`lousa_tmp_${Date.now()}_${counter++}`)
+const tmpId = () => createShapeId(`board_tmp_${Date.now()}_${counter++}`)
 
 /**
  * Temporary highlight (~3 s) drawn only on the page: it does not change the board state.
- * Temporary shapes use the `lousa_tmp_` prefix (they never become user markups).
+ * Temporary shapes use the `board_tmp_` prefix (they never become user markups).
  */
 export function highlight(editor: Editor, targets: TLShapeId[], style: HighlightStyle, duration = DURATION_MS): boolean {
   const bounds = targets.map((id) => editor.getShapePageBounds(id)).filter((b) => !!b)
@@ -69,13 +69,13 @@ export function highlight(editor: Editor, targets: TLShapeId[], style: Highlight
   const maxX = Math.max(...bounds.map((b) => b.maxX)) + MARGIN
   const maxY = Math.max(...bounds.map((b) => b.maxY)) + MARGIN
 
-  if (style === 'piscar') {
+  if (style === 'blink') {
     blink(editor, targets, duration)
     return true
   }
 
   const id = tmpId()
-  if (style === 'circular') {
+  if (style === 'circle') {
     editor.createShape({
       id,
       type: 'geo',

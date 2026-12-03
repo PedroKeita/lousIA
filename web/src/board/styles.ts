@@ -16,20 +16,20 @@ export type Font = 'draw' | 'mono' | 'sans'
 export type TextMark = 'strike' | 'bold' | 'italic'
 
 export const NODE_TYPE_STYLE: Record<NodeType, { geo: Geo; color: Color; dash: Dash }> = {
-  ator: { geo: 'ellipse', color: 'blue', dash: 'draw' },
-  processo: { geo: 'rectangle', color: 'green', dash: 'draw' },
-  dado: { geo: 'oval', color: 'orange', dash: 'draw' },
-  conceito: { geo: 'rectangle', color: 'violet', dash: 'draw' },
-  externo: { geo: 'rectangle', color: 'grey', dash: 'dashed' },
+  actor: { geo: 'ellipse', color: 'blue', dash: 'draw' },
+  process: { geo: 'rectangle', color: 'green', dash: 'draw' },
+  data: { geo: 'oval', color: 'orange', dash: 'draw' },
+  concept: { geo: 'rectangle', color: 'violet', dash: 'draw' },
+  external: { geo: 'rectangle', color: 'grey', dash: 'dashed' },
 }
 
 export const NOTE_STYLE: Record<NoteStyle, { prefix: string; color: Color; font: Font }> = {
-  'palavra-chave': { prefix: '• ', color: 'violet', font: 'draw' },
-  lista: { prefix: '– ', color: 'black', font: 'draw' },
+  keyword: { prefix: '• ', color: 'violet', font: 'draw' },
+  list: { prefix: '– ', color: 'black', font: 'draw' },
   formula: { prefix: '', color: 'blue', font: 'mono' },
 }
 
-export const FONT_SIZE: Record<TextSize, Size> = { pequeno: 's', medio: 'm', grande: 'l', titulo: 'xl' }
+export const FONT_SIZE: Record<TextSize, Size> = { small: 's', medium: 'm', large: 'l', title: 'xl' }
 
 /** tldraw rich text (TipTap) with optional marks; each line becomes a paragraph. */
 export function toRichTextWithMarks(text: string, marks?: TextMark[]): TLRichText {

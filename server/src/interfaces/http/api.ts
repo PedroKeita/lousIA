@@ -42,12 +42,12 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 
 export interface ApiOptions {
   /** Shared folder where the PNGs exported by the page are left for the tool. */
-  pastaExportes: string | null
+  exportsDir: string | null
   /** Builds an MCP server with the board's tools (for the /mcp endpoint used by the bridge). */
-  criarMcp?: () => McpServer
+  createMcp?: () => McpServer
 }
 
-/** POST /api/exportar/<request>: the page delivers the board PNG requested by obsidian_salvar_aula. */
+/** POST /api/export/<request>: the page delivers the board PNG requested by obsidian_save_lesson. */
 async function receivePng(req: IncomingMessage, res: ServerResponse, request: string, port: number, dir: string | null): Promise<void> {
   if (!dir) return json(res, 503, { erro: 'Exportação indisponível.' })
   if (!isAllowedOrigin(req.headers.origin, port)) return json(res, 403, { erro: 'Origem não permitida.' })
@@ -72,13 +72,13 @@ export async function handleApi(
   res: ServerResponse,
   deck: Deck | null,
   port: number,
-  options: ApiOptions = { pastaExportes: null },
+  options: ApiOptions = { exportsDir: null },
 ): Promise<boolean> {
   const url = new URL(req.url ?? '/', 'http://x')
   if (!url.pathname.startsWith('/api/')) return false
-  const exportMatch = /^\/api\/exportar\/([a-f0-9]{16})$/.exec(url.pathname)
+  const exportMatch = /^\/api\/export\/([a-f0-9]{16})$/.exec(url.pathname)
   if (req.method === 'POST' && exportMatch) {
-    await receivePng(req, res, exportMatch[1], port, options.pastaExportes)
+    await receivePng(req, res, exportMatch[1], port, options.exportsDir)
     return true
   }
   if (!deck) {
@@ -86,9 +86,9 @@ export async function handleApi(
     return true
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/flashcards/hoje') {
+  if (req.method === 'GET' && url.pathname === '/api/flashcards/today') {
     const cards = await deck.dueToday()
-    json(res, 200, { cards: cards.map(({ id, frente, verso, origem, aula }) => ({ id, frente, verso, origem, aula })) })
+    json(res, 200, { cards: cards.map(({ id, front, back, source, lesson }) => ({ id, front, back, source, lesson })) })
     return true
   }
 
@@ -100,7 +100,7 @@ export async function handleApi(
     return true
   }
 
-  const answer = /^\/api\/flashcards\/([a-f0-9]{16})\/resposta$/.exec(url.pathname)
+  const answer = /^\/api\/flashcards\/([a-f0-9]{16})\/answer$/.exec(url.pathname)
   if (req.method === 'POST' && answer) {
     if (!isAllowedOrigin(req.headers.origin, port)) {
       json(res, 403, { erro: 'Origem não permitida.' })
@@ -119,12 +119,12 @@ export async function handleApi(
     }
     const parsed = AnswerSchema.safeParse(body)
     if (!parsed.success) {
-      json(res, 400, { erro: 'resposta deve ser "errei", "dificil" ou "facil".' })
+      json(res, 400, { erro: 'resposta deve ser "missed", "hard" ou "easy".' })
       return true
     }
     const schedule = await deck.reply(answer[1], parsed.data.resposta)
     if (!schedule) json(res, 404, { erro: 'Card não encontrado.' })
-    else json(res, 200, { agenda: schedule })
+    else json(res, 200, { schedule: schedule })
     return true
   }
 

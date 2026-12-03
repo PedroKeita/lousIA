@@ -9,8 +9,11 @@ const md = (t: string) => t.replace(/\r?\n/g, ' ').replace(/([[\]|#])/g, '\\$1')
 const yaml = (t: string) => `"${t.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 
 /** The lesson note in Markdown (frontmatter + summary + board content + flashcards + image). */
-export function buildNote(s: BoardState, opts: { data: Date; resumo?: string; cards: readonly NewCard[]; anexo: string | null }): string {
-  const title = s.titulo ?? 'Aula sem título'
+export function buildNote(
+  s: BoardState,
+  opts: { data: Date; summary?: string; cards: readonly NewCard[]; attachment: string | null },
+): string {
+  const title = s.title ?? 'Aula sem título'
   const lines: string[] = [
     '---',
     `titulo: ${yaml(title)}`,
@@ -24,42 +27,42 @@ export function buildNote(s: BoardState, opts: { data: Date; resumo?: string; ca
     `*Aula de ${dataIso(opts.data)}, salva pela LousIA.*`,
     '',
   ]
-  if (opts.anexo) lines.push(`![[${opts.anexo}]]`, '')
-  if (opts.resumo?.trim()) lines.push('## Resumo', '', opts.resumo.trim(), '')
+  if (opts.attachment) lines.push(`![[${opts.attachment}]]`, '')
+  if (opts.summary?.trim()) lines.push('## Resumo', '', opts.summary.trim(), '')
 
-  const label = new Map(s.nos.map((n) => [n.id, n.rotulo]))
-  const concepts = s.nos.filter((n) => !n.imagem)
+  const label = new Map(s.nodes.map((n) => [n.id, n.label]))
+  const concepts = s.nodes.filter((n) => !n.image)
   if (concepts.length) {
     lines.push('## Conceitos', '')
-    for (const n of concepts) lines.push(`- **${md(n.rotulo)}** (${n.tipo})`)
+    for (const n of concepts) lines.push(`- **${md(n.label)}** (${n.kind})`)
     lines.push('')
   }
-  if (s.ligacoes.length) {
+  if (s.edges.length) {
     lines.push('## Relações', '')
-    for (const l of s.ligacoes)
-      lines.push(`- ${md(label.get(l.de) ?? l.de)} → ${md(label.get(l.para) ?? l.para)}${l.rotulo ? ` (${md(l.rotulo)})` : ''}`)
+    for (const l of s.edges)
+      lines.push(`- ${md(label.get(l.from) ?? l.from)} → ${md(label.get(l.to) ?? l.to)}${l.label ? ` (${md(l.label)})` : ''}`)
     lines.push('')
   }
-  if (s.notas.length) {
+  if (s.notes.length) {
     lines.push('## Anotações', '')
-    for (const n of s.notas) lines.push(n.estilo === 'formula' ? `- \`${n.texto.replace(/`/g, "'")}\`` : `- ${md(n.texto)}`)
+    for (const n of s.notes) lines.push(n.style === 'formula' ? `- \`${n.text.replace(/`/g, "'")}\`` : `- ${md(n.text)}`)
     lines.push('')
   }
-  if (s.correcoes.length) {
+  if (s.corrections.length) {
     lines.push('## Correções', '')
-    for (const c of s.correcoes)
-      lines.push(`- [${c.idioma}] ~~${md(c.errado)}~~ → **${md(c.certo)}**${c.explicacao ? ` — ${md(c.explicacao)}` : ''}`)
+    for (const c of s.corrections)
+      lines.push(`- [${c.language}] ~~${md(c.wrong)}~~ → **${md(c.right)}**${c.explanation ? ` — ${md(c.explanation)}` : ''}`)
     lines.push('')
   }
-  if (s.vocabulario.length) {
+  if (s.vocabulary.length) {
     lines.push('## Vocabulário', '')
-    for (const v of s.vocabulario) lines.push(`- [${v.idioma}] **${md(v.palavra)}** = ${md(v.traducao)} — *${md(v.exemplo)}*`)
+    for (const v of s.vocabulary) lines.push(`- [${v.language}] **${md(v.word)}** = ${md(v.translation)} — *${md(v.example)}*`)
     lines.push('')
   }
   if (opts.cards.length) {
     lines.push('## Flashcards', '')
     // inline card format of Obsidian's Spaced Repetition plugin: front::back
-    for (const c of opts.cards) lines.push(`${md(c.frente)}::${md(c.verso)}`)
+    for (const c of opts.cards) lines.push(`${md(c.front)}::${md(c.back)}`)
     lines.push('')
   }
   return lines.join('\n')

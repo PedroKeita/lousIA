@@ -41,12 +41,12 @@ describe('image search (Wikimedia Commons)', () => {
     const r = await searchImages('brazil map', fetcher)
     expect(r).toEqual([
       {
-        titulo: 'Brazil location map.svg',
+        title: 'Brazil location map.svg',
         url: 'https://upload.wikimedia.org/a/Brazil.svg',
-        largura: 2000,
-        altura: 1984,
-        licenca: 'CC BY-SA 4.0',
-        pagina: 'https://commons.wikimedia.org/wiki/File:Brazil.svg',
+        width: 2000,
+        height: 1984,
+        license: 'CC BY-SA 4.0',
+        page: 'https://commons.wikimedia.org/wiki/File:Brazil.svg',
       },
     ])
   })

@@ -5,7 +5,7 @@ import type { Editor } from 'tldraw'
  * Image captions (leg) and exam cards (pv) are left out: deleting them must not remove the image
  * or the hidden answer.
  */
-const ELEMENT_SHAPE = /^shape:lousa_(no|nota|voc|cor|tab)_([a-z0-9_]+)(?:~[a-z0-9]+)?$/
+const ELEMENT_SHAPE = /^shape:board_(node|note|vocab|correction|table)_([a-z0-9_]+)(?:~[a-z0-9]+)?$/
 
 /** Ids of the lesson elements from the shapes the user removed (no repeats). */
 export function idsDeletedByUser(removedShapes: readonly string[]): string[] {

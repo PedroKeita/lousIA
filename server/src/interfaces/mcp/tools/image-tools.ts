@@ -14,11 +14,11 @@ export function registerImageTools(ctx: ToolContext): void {
   const { server, images } = ctx
 
   server.registerTool(
-    'lousa_buscar_imagem',
-    { description: SEARCH_IMAGE_DESC, inputSchema: { termo: z.string().trim().min(2).max(100) }, annotations: { readOnlyHint: true } },
-    async ({ termo }) => {
+    'board_search_image',
+    { description: SEARCH_IMAGE_DESC, inputSchema: { term: z.string().trim().min(2).max(100) }, annotations: { readOnlyHint: true } },
+    async ({ term }) => {
       try {
-        return ok(formatCandidates(termo, await searchImages(termo)))
+        return ok(formatCandidates(term, await searchImages(term)))
       } catch (err) {
         return error(
           `Não consegui pesquisar imagens agora (${err instanceof Error ? err.message : String(err)}). Tente de novo ou peça ao usuário o endereço da imagem.`,
@@ -28,21 +28,21 @@ export function registerImageTools(ctx: ToolContext): void {
   )
 
   server.registerTool(
-    'lousa_imagem',
+    'board_image',
     {
       description: IMAGE_DESC,
-      inputSchema: { id: ID, origem: z.string().trim().min(1).max(2000), legenda: CAPTION, tamanho: SIZE },
+      inputSchema: { id: ID, source: z.string().trim().min(1).max(2000), caption: CAPTION, size: SIZE },
     },
-    ({ id, origem, legenda, tamanho }) => placeImage(ctx, id, legenda, () => loadImage(origem, tamanho, images)),
+    ({ id, source, caption, size }) => placeImage(ctx, id, caption, () => loadImage(source, size, images)),
   )
 
   server.registerTool(
-    'lousa_ilustracao',
+    'board_illustration',
     {
       description: ILLUSTRATION_DESC,
-      inputSchema: { id: ID, svg: z.string().min(1).max(MAX_SVG_BYTES), legenda: CAPTION, tamanho: SIZE },
+      inputSchema: { id: ID, svg: z.string().min(1).max(MAX_SVG_BYTES), caption: CAPTION, size: SIZE },
     },
-    ({ id, svg, legenda, tamanho }) => placeImage(ctx, id, legenda, () => loadIllustration(svg, tamanho, images)),
+    ({ id, svg, caption, size }) => placeImage(ctx, id, caption, () => loadIllustration(svg, size, images)),
   )
 }
 
@@ -61,6 +61,6 @@ async function placeImage(
     store,
     (s) => addImage(s, id, caption, img.value),
     (s) =>
-      `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nos.length}/${MAX_NODES} nós. Ligue-a com lousa_passo usando o id '${id}'.`,
+      `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nodes.length}/${MAX_NODES} nós. Ligue-a com board_step usando o id '${id}'.`,
   )
 }

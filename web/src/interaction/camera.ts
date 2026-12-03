@@ -13,7 +13,7 @@ const FOCUS_PADDING = 60
  * Board camera:
  * - frames everything on every snapshot (smooth animation);
  * - pauses for 15 s when the user zooms/drags (mouse wheel, pinch, dragging with the button/hand);
- * - runs `camera` commands from the server (zoom on an element or "tudo").
+ * - runs `camera` commands from the server (zoom on an element or "all").
  */
 export class BoardCamera {
   private pausedUntil = 0
@@ -41,11 +41,11 @@ export class BoardCamera {
   }
 
   /**
-   * Server command: "tudo" goes back to automatic framing; an id zooms into the element.
+   * Server command: "all" goes back to automatic framing; an id zooms into the element.
    * With `nivel`, centres on the target at an exact zoom (1 = 100%) instead of framing.
    */
   goTo(target: string, shapeIds: TLShapeId[], level?: number): boolean {
-    if (target === 'tudo') {
+    if (target === 'all') {
       this.pausedUntil = 0
       if (level === undefined) {
         this.frameAll(true)
@@ -91,10 +91,10 @@ export class BoardCamera {
 }
 
 const areasOf = (board: BoardView): Box[] => [
-  board.areas.titulo,
-  board.areas.diagrama,
-  board.areas.notas,
-  ...(board.areas.correcoes ? [board.areas.correcoes] : []),
+  board.areas.title,
+  board.areas.diagram,
+  board.areas.notes,
+  ...(board.areas.corrections ? [board.areas.corrections] : []),
 ]
 
 /**

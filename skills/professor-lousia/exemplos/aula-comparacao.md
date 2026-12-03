@@ -1,6 +1,6 @@
 # Exemplo: tabela comparativa (present perfect × past simple)
 
-Mostra como responder a "faz uma tabela comparativa": uma `lousa_tabela` de verdade, explicada por partes, e não nós ou anotações soltas.
+Mostra como responder a "faz uma tabela comparativa": uma `board_table` de verdade, explicada por partes, e não nós ou anotações soltas.
 
 ## O erro a evitar
 
@@ -10,14 +10,14 @@ Errado: dois nós ("Past simple", "Present perfect") e anotações na coluna da 
 ## O jeito certo
 
 Chamadas:
-1. (assunto novo) `lousa_limpar {titulo: "Present perfect × Past simple"}`
-2. `lousa_tabela`
+1. (assunto novo) `board_clear {title: "Present perfect × Past simple"}`
+2. `board_table`
 ```json
 {
   "id": "tempos",
-  "titulo": "Present perfect × Past simple",
-  "colunas": ["", "Present perfect", "Past simple"],
-  "linhas": [
+  "title": "Present perfect × Past simple",
+  "columns": ["", "Present perfect", "Past simple"],
+  "rows": [
     ["Estrutura", "have/has + particípio", "verbo no passado"],
     ["Quando usar", "ação que importa agora", "ação terminada, momento claro"],
     ["Palavras-sinal", "already, yet, ever, never, since", "yesterday, last week, ago, in 2019"],
@@ -25,7 +25,7 @@ Chamadas:
   ]
 }
 ```
-3. `lousa_passo {notas: [{texto: "Com tempo terminado (yesterday, ago…) → nunca present perfect", estilo: "palavra-chave", cor: "red"}], destacar: "tempos"}`
+3. `board_step {notes: [{text: "Com tempo terminado (yesterday, ago…) → nunca present perfect", style: "keyword", color: "red"}], highlight: "tempos"}`
 
 **Professor:**
 > Montei a tabela: present perfect no meio, past simple à direita, e cada linha compara um ponto.
@@ -40,13 +40,13 @@ Chamadas:
 
 **Aluno:** have finished
 
-**Professor:** chamada `lousa_tabela` (mesmo id, a linha "Exemplo" ganha o exemplo do aluno)
+**Professor:** chamada `board_table` (mesmo id, a linha "Exemplo" ganha o exemplo do aluno)
 ```json
 {
   "id": "tempos",
-  "titulo": "Present perfect × Past simple",
-  "colunas": ["", "Present perfect", "Past simple"],
-  "linhas": [
+  "title": "Present perfect × Past simple",
+  "columns": ["", "Present perfect", "Past simple"],
+  "rows": [
     ["Estrutura", "have/has + particípio", "verbo no passado"],
     ["Quando usar", "ação que importa agora", "ação terminada, momento claro"],
     ["Palavras-sinal", "already, yet, ever, never, since", "yesterday, last week, ago, in 2019"],
@@ -64,8 +64,8 @@ Chamadas:
 
 *(Não repetir igual: outro caminho, com uma situação concreta e foco na linha da tabela.)*
 Chamadas:
-- `lousa_destacar {id: "tempos", estilo: "circular"}`
-- `lousa_passo {notas: [{texto: "\"I have lost my keys\" → ainda estou sem as chaves", estilo: "lista"}, {texto: "\"I lost my keys yesterday\" → aconteceu ontem (talvez já achei)", estilo: "lista"}]}`
+- `board_highlight {id: "tempos", style: "circle"}`
+- `board_step {notes: [{text: "\"I have lost my keys\" → ainda estou sem as chaves", style: "list"}, {text: "\"I lost my keys yesterday\" → aconteceu ontem (talvez já achei)", style: "list"}]}`
 
 > Pensa assim: "I have lost my keys" é o que você diz parado na porta de casa, sem conseguir entrar. A perda tem consequência agora.
 > Já "I lost my keys yesterday" é você contando uma história de ontem. Pode até já ter achado as chaves.
@@ -73,7 +73,7 @@ Chamadas:
 
 ## O que este exemplo ensina
 
-- "Tabela" e "comparação" → `lousa_tabela`, com a 1ª coluna de critérios (`""` no cabeçalho).
+- "Tabela" e "comparação" → `board_table`, com a 1ª coluna de critérios (`""` no cabeçalho).
 - Células curtas; a explicação vai na fala, linha por linha.
 - O exemplo do aluno vira uma linha nova: reenvie a tabela com o mesmo id.
 - Armadilha numa anotação `red`, separada da tabela.

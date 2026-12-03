@@ -3,7 +3,7 @@ import { PLACES, pointFor } from '../../../../server/src/domain/board/places.ts'
 
 describe('lugares e pontos relativos', () => {
   it('turns a named place into a point between 0 and 1', () => {
-    expect(pointFor('canto_superior_direito', undefined, undefined)).toEqual(PLACES.canto_superior_direito)
+    expect(pointFor('top_right', undefined, undefined)).toEqual(PLACES.top_right)
     for (const p of Object.values(PLACES)) {
       expect(p.x).toBeGreaterThanOrEqual(0)
       expect(p.x).toBeLessThanOrEqual(1)

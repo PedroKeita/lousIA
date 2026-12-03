@@ -21,15 +21,15 @@ export function registerLessonTools(ctx: ToolContext): void {
 }
 
 function registerClear({ server, store, archive, boardUrl }: ToolContext): void {
-  /** The short reminder goes only with the first lousa_limpar of each connection. */
+  /** The short reminder goes only with the first board_clear of each connection. */
   let reminded = false
   server.registerTool(
-    'lousa_limpar',
+    'board_clear',
     {
       description: CLEAR_DESC,
-      inputSchema: { titulo: z.string().trim().min(1).max(80) },
+      inputSchema: { title: z.string().trim().min(1).max(80) },
     },
-    async ({ titulo }) => {
+    async ({ title }) => {
       let file: string | null = null
       try {
         file = await archive(store.getState())
@@ -42,8 +42,8 @@ function registerClear({ server, store, archive, boardUrl }: ToolContext): void 
       reminded = true
       return respond(
         store,
-        (s) => ({ ok: true, value: clearBoard(s, titulo) }),
-        () => `Lousa limpa. Título: "${titulo}".${note}`,
+        (s) => ({ ok: true, value: clearBoard(s, title) }),
+        () => `Lousa limpa. Título: "${title}".${note}`,
       )
     },
   )
@@ -51,92 +51,91 @@ function registerClear({ server, store, archive, boardUrl }: ToolContext): void 
 
 function registerStep({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_passo',
+    'board_step',
     {
       description: STEP_DESC,
       inputSchema: {
-        nos: z.array(NODE).max(MAX_NODES).default([]),
-        ligacoes: z.array(EDGE).default([]),
-        notas: z.array(NOTE).max(6).default([]),
-        destacar: ELEMENT_ID.optional().describe('id'),
-        zoom: ELEMENT_ID.optional().describe('id ou "tudo"'),
+        nodes: z.array(NODE).max(MAX_NODES).default([]),
+        edges: z.array(EDGE).default([]),
+        notes: z.array(NOTE).max(6).default([]),
+        highlight: ELEMENT_ID.optional().describe('id'),
+        zoom: ELEMENT_ID.optional().describe('id ou "all"'),
       },
     },
-    async ({ nos, ligacoes, notas, destacar, zoom }) => {
-      if (nos.length + ligacoes.length + notas.length === 0 && !destacar && !zoom)
+    async ({ nodes, edges, notes, highlight, zoom }) => {
+      if (nodes.length + edges.length + notes.length === 0 && !highlight && !zoom)
         return error('Passo vazio: envie nós, ligações, anotações, destacar ou zoom.')
       let before: BoardState = store.getState()
       // one operation: either the whole step goes in or nothing changes (and the error names the failing part)
       const result = await store.apply((s) => {
         before = s
         let current = s
-        if (nos.length || ligacoes.length) {
-          const r = addDiagram(current, nos, ligacoes)
-          if (!r.ok) return { ok: false, error: `nos/ligacoes: ${r.error}` }
+        if (nodes.length || edges.length) {
+          const r = addDiagram(current, nodes, edges)
+          if (!r.ok) return { ok: false, error: `nodes/edges: ${r.error}` }
           current = r.value
         }
-        for (const [i, note] of notas.entries()) {
+        for (const [i, note] of notes.entries()) {
           const r = writeNote(current, note)
-          if (!r.ok) return { ok: false, error: `notas[${i}]: ${r.error}` }
+          if (!r.ok) return { ok: false, error: `notes[${i}]: ${r.error}` }
           current = r.value
         }
         const ids = allIds(current)
-        if (destacar && !ids.includes(destacar)) return { ok: false, error: `destacar: o id '${destacar}' não está na lousa.` }
-        if (zoom && zoom !== 'tudo' && !ids.includes(zoom)) return { ok: false, error: `zoom: o id '${zoom}' não está na lousa.` }
+        if (highlight && !ids.includes(highlight)) return { ok: false, error: `highlight: o id '${highlight}' não está na lousa.` }
+        if (zoom && zoom !== 'all' && !ids.includes(zoom)) return { ok: false, error: `zoom: o id '${zoom}' não está na lousa.` }
         return { ok: true, value: current }
       })
       if (!result.ok) return error(`Nada foi aplicado. ${result.error}`)
       await store.whenPublished()
-      if (zoom) await store.sendCommand({ type: 'camera', alvo: zoom })
-      if (destacar) await store.sendCommand({ type: 'destaque', id: destacar, estilo: 'circular' })
+      if (zoom) await store.sendCommand({ type: 'camera', target: zoom })
+      if (highlight) await store.sendCommand({ type: 'highlight', id: highlight, style: 'circle' })
       const created = createdIds(before, result.value)
-      return ok(`ok${created.length ? ` · ids: ${created.join(', ')}` : ''} · ${result.value.nos.length}/${MAX_NODES} nós`)
+      return ok(`ok${created.length ? ` · ids: ${created.join(', ')}` : ''} · ${result.value.nodes.length}/${MAX_NODES} nós`)
     },
   )
 }
 
-/** Optional "avulsas" mode: pieces of lousa_passo as separate tools. */
+/** Optional "loose" mode: pieces of board_step as separate tools. */
 function registerLooseTools({ register, store }: ToolContext): void {
-  register('avulsas')(
-    'lousa_diagrama',
+  register('loose')(
+    'board_diagram',
     {
       description: DIAGRAM_DESC,
       inputSchema: {
-        nos: z.array(NODE).max(MAX_NODES),
-        ligacoes: z.array(EDGE).default([]),
+        nodes: z.array(NODE).max(MAX_NODES),
+        edges: z.array(EDGE).default([]),
       },
     },
-    ({ nos, ligacoes }) =>
+    ({ nodes, edges }) =>
       respond(
         store,
         (s) =>
-          nos.length === 0 && ligacoes.length === 0
+          nodes.length === 0 && edges.length === 0
             ? { ok: false, error: 'Envie ao menos um nó ou uma ligação.' }
-            : addDiagram(s, nos, ligacoes),
-        (s) => `Diagrama: ${s.nos.length}/${MAX_NODES} nós, ${s.ligacoes.length} ligações.`,
+            : addDiagram(s, nodes, edges),
+        (s) => `Diagrama: ${s.nodes.length}/${MAX_NODES} nós, ${s.edges.length} ligações.`,
       ),
   )
 
-  register('avulsas')(
-    'lousa_escrever',
+  register('loose')(
+    'board_write',
     {
       description: WRITE_DESC,
       inputSchema: {
         id: ID.optional(),
-        texto: z.string().trim().min(1).max(200),
-        estilo: z.enum(NOTE_STYLES),
-        tamanho: TEXT_SIZE.optional(),
-        cor: COLOR.optional(),
+        text: z.string().trim().min(1).max(200),
+        style: z.enum(NOTE_STYLES),
+        size: TEXT_SIZE.optional(),
+        color: COLOR.optional(),
       },
     },
-    ({ id, texto, estilo, tamanho, cor }) => {
-      const hasTitleAlready = tamanho === 'titulo' && store.getState().notas.some((n) => n.tamanho === 'titulo')
-      const warning = hasTitleAlready ? ' Aviso: já existe um texto "titulo" nesta aula; use "titulo" só uma vez.' : ''
+    ({ id, text, style, size, color }) => {
+      const hasTitleAlready = size === 'title' && store.getState().notes.some((n) => n.size === 'title')
+      const warning = hasTitleAlready ? ' Aviso: já existe um texto "title" nesta aula; use "title" só uma vez.' : ''
       return respond(
         store,
-        (s) => writeNote(s, { id, texto, estilo, tamanho, cor }),
-        (s) =>
-          `Anotação escrita (${estilo}${tamanho ? `, ${tamanho}` : ''}${cor ? `, ${cor}` : ''}); ${s.notas.length} na coluna.${warning}`,
+        (s) => writeNote(s, { id, text, style, size, color }),
+        (s) => `Anotação escrita (${style}${size ? `, ${size}` : ''}${color ? `, ${color}` : ''}); ${s.notes.length} na coluna.${warning}`,
       )
     },
   )
@@ -144,31 +143,31 @@ function registerLooseTools({ register, store }: ToolContext): void {
 
 function registerTable({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_tabela',
+    'board_table',
     {
       description: TABLE_DESC,
       inputSchema: {
         id: ID,
-        titulo: z.string().trim().min(1).max(80).optional(),
-        colunas: z.array(z.string().trim().max(MAX_CELL)).min(2).max(MAX_COLUMNS).describe('cabeçalho; 1ª vazia = coluna de rótulos'),
-        linhas: z
+        title: z.string().trim().min(1).max(80).optional(),
+        columns: z.array(z.string().trim().max(MAX_CELL)).min(2).max(MAX_COLUMNS).describe('cabeçalho; 1ª vazia = coluna de rótulos'),
+        rows: z
           .array(z.array(z.string().trim().max(MAX_CELL)).max(MAX_COLUMNS))
           .min(1)
           .max(MAX_TABLE_ROWS),
       },
     },
-    ({ id, titulo, colunas, linhas }) =>
+    ({ id, title, columns, rows }) =>
       respond(
         store,
-        (s) => setTable(s, { id, ...(titulo ? { titulo } : {}), colunas, linhas }),
-        () => `Tabela '${id}' na lousa (${colunas.length} colunas × ${linhas.length} linhas). Para mudar, reenvie com o mesmo id.`,
+        (s) => setTable(s, { id, ...(title ? { title } : {}), columns, rows }),
+        () => `Tabela '${id}' na lousa (${columns.length} colunas × ${rows.length} linhas). Para mudar, reenvie com o mesmo id.`,
       ),
   )
 }
 
 function registerDelete({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_apagar',
+    'board_delete',
     {
       description: DELETE_DESC,
       inputSchema: { ids: z.array(ELEMENT_ID).min(1).max(20) },
@@ -182,9 +181,9 @@ function registerDelete({ server, store }: ToolContext): void {
       if (!result.ok || !info) return error('Não consegui apagar.')
       await store.whenPublished()
       const r: DeleteResult = info
-      const parts = [r.apagados.length ? `Apagados: ${r.apagados.join(', ')}.` : 'Nada foi apagado.']
-      if (r.ligacoesRemovidas) parts.push(`${r.ligacoesRemovidas} ligação(ões) removida(s) junto.`)
-      if (r.inexistentes.length) parts.push(`Aviso: estes ids não existem na lousa: ${r.inexistentes.join(', ')}.`)
+      const parts = [r.deleted.length ? `Apagados: ${r.deleted.join(', ')}.` : 'Nada foi apagado.']
+      if (r.removedEdges) parts.push(`${r.removedEdges} ligação(ões) removida(s) junto.`)
+      if (r.missing.length) parts.push(`Aviso: estes ids não existem na lousa: ${r.missing.join(', ')}.`)
       return ok(parts.join(' '))
     },
   )
@@ -192,37 +191,37 @@ function registerDelete({ server, store }: ToolContext): void {
 
 function registerEdit({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_editar',
+    'board_edit',
     {
       description: EDIT_DESC,
       inputSchema: {
         id: ELEMENT_ID,
-        texto: z.string().trim().min(1).max(200).optional(),
-        tamanho: TEXT_SIZE.optional(),
-        ajuste: z.enum(['aumentar', 'diminuir']).optional(),
-        cor: COLOR.optional(),
-        lugar: PLACE.optional(),
-        ao_lado_de: ELEMENT_ID.optional(),
-        abaixo_de: ELEMENT_ID.optional(),
-        automatico: z.boolean().optional(),
+        text: z.string().trim().min(1).max(200).optional(),
+        size: TEXT_SIZE.optional(),
+        adjust: z.enum(['increase', 'decrease']).optional(),
+        color: COLOR.optional(),
+        place: PLACE.optional(),
+        next_to: ELEMENT_ID.optional(),
+        below: ELEMENT_ID.optional(),
+        auto: z.boolean().optional(),
       },
     },
-    async ({ id, texto, tamanho, ajuste, cor, lugar, ao_lado_de, abaixo_de, automatico }) => {
-      const destinations = [lugar, ao_lado_de, abaixo_de, automatico || undefined].filter((d) => d !== undefined)
-      if (destinations.length > 1) return error('Use só um de: lugar, ao_lado_de, abaixo_de, automatico.')
+    async ({ id, text, size, adjust, color, place, next_to, below, auto }) => {
+      const destinations = [place, next_to, below, auto || undefined].filter((d) => d !== undefined)
+      if (destinations.length > 1) return error('Use só um de: place, next_to, below, auto.')
       let position: Position | null | undefined
-      if (automatico) position = null
+      if (auto) position = null
       else if (destinations.length === 1) {
         // the position depends on the current layout: wait for queued operations before reading the view
         await store.settle()
-        const destination: Destination = lugar ? { lugar } : ao_lado_de ? { ao_lado_de } : { abaixo_de: abaixo_de! }
+        const destination: Destination = place ? { place } : next_to ? { next_to } : { below: below! }
         const resolved = resolvePosition(store.getView(), id, destination)
         if (!resolved.ok) return error(resolved.error)
         position = resolved.value
       }
       let info: EditResult | null = null
       const result = await store.apply((s) => {
-        const r = editElement(s, id, { texto, tamanho, ajuste, cor, ...(position !== undefined ? { posicao: position } : {}) })
+        const r = editElement(s, id, { text, size, adjust, color, ...(position !== undefined ? { position: position } : {}) })
         if (!r.ok) return r
         info = r.value
         return { ok: true, value: r.value.state }
@@ -230,8 +229,8 @@ function registerEdit({ server, store }: ToolContext): void {
       if (!result.ok) return error(result.error)
       await store.whenPublished()
       const r = info as EditResult | null
-      const what = r?.alterado === 'nota' ? 'Anotação' : r?.alterado === 'imagem' ? 'Imagem' : 'Nó'
-      const warnings = r?.avisos.length ? ` Aviso: ${r.avisos.join(' ')}` : ''
+      const what = r?.changed === 'note' ? 'Anotação' : r?.changed === 'image' ? 'Imagem' : 'Nó'
+      const warnings = r?.warnings.length ? ` Aviso: ${r.warnings.join(' ')}` : ''
       return ok(`${what} '${id}' alterado(a).${warnings}`)
     },
   )

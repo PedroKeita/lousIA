@@ -11,10 +11,10 @@ describe('endpoint /mcp (puente → lousa)', () => {
     const store = new BoardStore()
     const createMcp = () => {
       const s = new McpServer({ name: 'lousia', version: '0' })
-      registerTools(s, store, () => 'http://localhost', undefined, undefined, null, { pastaExportes: null })
+      registerTools(s, store, () => 'http://localhost', undefined, undefined, null, { exportsDir: null })
       return s
     }
-    const mode = await startBoardServer(store, port, null, null, { pastaExportes: null, criarMcp: createMcp })
+    const mode = await startBoardServer(store, port, null, null, { exportsDir: null, createMcp: createMcp })
     expect(mode.mode).toBe('principal')
     const url = `http://127.0.0.1:${port}/mcp`
     const post = (body: unknown, session?: string) =>
@@ -41,7 +41,7 @@ describe('endpoint /mcp (puente → lousa)', () => {
 
     await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, session)
     const list = await (await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, session)).json()
-    expect(list.result.tools.map((t: { name: string }) => t.name)).toContain('lousa_passo')
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toContain('board_step')
 
     const call = await (
       await post(
@@ -49,13 +49,13 @@ describe('endpoint /mcp (puente → lousa)', () => {
           jsonrpc: '2.0',
           id: 3,
           method: 'tools/call',
-          params: { name: 'lousa_passo', arguments: { nos: [{ id: 'via_mcp', rotulo: 'Via MCP', tipo: 'conceito' }] } },
+          params: { name: 'board_step', arguments: { nodes: [{ id: 'via_mcp', label: 'Via MCP', kind: 'concept' }] } },
         },
         session,
       )
     ).json()
     expect(call.result.content[0].text).toMatch(/ids: via_mcp/)
-    expect(store.getState().nos.map((n) => n.id)).toEqual(['via_mcp']) // the same board the page sees
+    expect(store.getState().nodes.map((n) => n.id)).toEqual(['via_mcp']) // the same board the page sees
 
     const noSession = await post({ jsonrpc: '2.0', id: 4, method: 'tools/list' }, 'sessao-inexistente')
     expect(noSession.status).toBe(404)

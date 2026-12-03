@@ -20,95 +20,100 @@ const JSON_SVG = `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
 </svg>`
 
 const LESSON: Call[] = [
-  ['lousa_limpar', { titulo: 'Como funciona uma API REST' }],
+  ['board_clear', { title: 'Como funciona uma API REST' }],
   [
-    'lousa_diagrama',
+    'board_diagram',
     {
-      nos: [
-        { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
-        { id: 'api', rotulo: 'Servidor da API', tipo: 'processo' },
+      nodes: [
+        { id: 'cliente', label: 'Cliente', kind: 'actor' },
+        { id: 'api', label: 'Servidor da API', kind: 'process' },
       ],
-      ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'requisição HTTP' }],
+      edges: [{ from: 'cliente', to: 'api', label: 'requisição HTTP' }],
     },
   ],
-  ['lousa_escrever', { texto: 'HTTP', estilo: 'palavra-chave' }],
+  ['board_write', { text: 'HTTP', style: 'keyword' }],
   // real image (Wikimedia Commons). Offline, the tool returns an error and the demo goes on.
   [
-    'lousa_imagem',
+    'board_image',
     {
       id: 'modelo',
-      origem: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Client-server-model.svg',
-      legenda: 'Modelo cliente-servidor',
-      tamanho: 'pequena',
+      source: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Client-server-model.svg',
+      caption: 'Modelo cliente-servidor',
+      size: 'small',
     },
   ],
-  ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'modelo', para: 'cliente', rotulo: 'exemplo' }] }],
-  // lousa_passo: a whole idea (node + edge + note + highlight) in one call — fewer tokens
+  ['board_diagram', { nodes: [], edges: [{ from: 'modelo', to: 'cliente', label: 'exemplo' }] }],
+  // board_step: a whole idea (node + edge + note + highlight) in one call — fewer tokens
   [
-    'lousa_passo',
+    'board_step',
     {
-      nos: [{ id: 'rotas', rotulo: 'Rotas / recursos', tipo: 'conceito' }],
-      ligacoes: [{ de: 'api', para: 'rotas', rotulo: 'roteia' }],
-      notas: [{ texto: 'GET lê · POST cria · PUT atualiza · DELETE apaga', estilo: 'lista' }],
-      destacar: 'rotas',
+      nodes: [{ id: 'rotas', label: 'Rotas / recursos', kind: 'concept' }],
+      edges: [{ from: 'api', to: 'rotas', label: 'roteia' }],
+      notes: [{ text: 'GET lê · POST cria · PUT atualiza · DELETE apaga', style: 'list' }],
+      highlight: 'rotas',
     },
   ],
   [
-    'lousa_diagrama',
-    { nos: [{ id: 'banco', rotulo: 'Banco de dados', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'banco', rotulo: 'consulta' }] },
+    'board_diagram',
+    { nodes: [{ id: 'banco', label: 'Banco de dados', kind: 'data' }], edges: [{ from: 'rotas', to: 'banco', label: 'consulta' }] },
   ],
   [
-    'lousa_diagrama',
+    'board_diagram',
     {
-      nos: [{ id: 'json', rotulo: 'Resposta JSON', tipo: 'dado' }],
-      ligacoes: [
-        { de: 'rotas', para: 'json', rotulo: 'gera' },
-        { de: 'json', para: 'cliente', rotulo: 'status + corpo' },
+      nodes: [{ id: 'json', label: 'Resposta JSON', kind: 'data' }],
+      edges: [
+        { from: 'rotas', to: 'json', label: 'gera' },
+        { from: 'json', to: 'cliente', label: 'status + corpo' },
       ],
     },
   ],
   // SVG illustration made "by Claude" (needs no internet)
-  ['lousa_ilustracao', { id: 'json_icone', legenda: 'Corpo em JSON', tamanho: 'pequena', svg: JSON_SVG }],
-  ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'json', para: 'json_icone', rotulo: 'formato' }] }],
-  ['lousa_escrever', { id: 'status', texto: '2xx = sucesso, 4xx = erro', estilo: 'formula' }],
+  ['board_illustration', { id: 'json_icone', caption: 'Corpo em JSON', size: 'small', svg: JSON_SVG }],
+  ['board_diagram', { nodes: [], edges: [{ from: 'json', to: 'json_icone', label: 'formato' }] }],
+  ['board_write', { id: 'status', text: '2xx = sucesso, 4xx = erro', style: 'formula' }],
   // highlight and zoom: the teacher points at what is being explained
-  ['lousa_destacar', { id: 'rotas', estilo: 'circular' }],
-  ['lousa_zoom', { alvo: 'rotas' }],
-  ['lousa_escrever', { id: 'stateless', texto: 'Sem estado (stateless)', estilo: 'palavra-chave', tamanho: 'grande', cor: 'red' }],
-  ['lousa_destacar', { id: 'stateless', estilo: 'sublinhar' }],
+  ['board_highlight', { id: 'rotas', style: 'circle' }],
+  ['board_zoom', { target: 'rotas' }],
+  ['board_write', { id: 'stateless', text: 'Sem estado (stateless)', style: 'keyword', size: 'large', color: 'red' }],
+  ['board_highlight', { id: 'stateless', style: 'underline' }],
   // edit instead of deleting and recreating
-  ['lousa_editar', { id: 'status', texto: '2xx = sucesso, 4xx = erro do cliente, 5xx = erro do servidor' }],
-  ['lousa_editar', { id: 'banco', cor: 'red' }],
+  ['board_edit', { id: 'status', text: '2xx = sucesso, 4xx = erro do cliente, 5xx = erro do servidor' }],
+  ['board_edit', { id: 'banco', color: 'red' }],
   // delete what is no longer useful (the image takes its edge with it)
-  ['lousa_apagar', { ids: ['modelo'] }],
-  ['lousa_zoom', { alvo: 'tudo' }],
-  ['lousa_destacar', { id: 'json', estilo: 'piscar' }],
-  ['lousa_ler', {}],
+  ['board_delete', { ids: ['modelo'] }],
+  ['board_zoom', { target: 'all' }],
+  ['board_highlight', { id: 'json', style: 'blink' }],
+  ['board_read', {}],
   // exam mode: hides 2 parts, the user tries to fill them in, then reveals
-  ['lousa_prova', { ids: ['rotas', 'status'] }],
-  ['lousa_revelar', { ids: ['rotas'] }],
-  ['lousa_revelar', { ids: 'tudo' }],
+  ['board_hide', { ids: ['rotas', 'status'] }],
+  ['board_reveal', { ids: ['rotas'] }],
+  ['board_reveal', { ids: 'all' }],
   // languages mode: the user practises English; each mistake becomes a correction, each new word becomes vocabulary
-  ['lousa_limpar', { titulo: 'English practice: talking about yourself' }],
+  ['board_clear', { title: 'English practice: talking about yourself' }],
   [
-    'lousa_correcao',
-    { errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês, não "to have".', idioma: 'en' },
+    'board_correction',
+    { wrong: 'I have 20 years', right: 'I am 20 years old', explanation: 'Idade usa "to be" em inglês, não "to have".', language: 'en' },
   ],
   [
-    'lousa_correcao',
-    { errado: "She don't like coffee", certo: "She doesn't like coffee", explicacao: "He/she/it no presente: does/doesn't.", idioma: 'en' },
+    'board_correction',
+    {
+      wrong: "She don't like coffee",
+      right: "She doesn't like coffee",
+      explanation: "He/she/it no presente: does/doesn't.",
+      language: 'en',
+    },
   ],
   [
-    'lousa_vocabulario',
-    { palavra: 'however', traducao: 'porém, contudo', exemplo: 'It was late; however, we kept studying.', idioma: 'en' },
+    'board_vocabulary',
+    { word: 'however', translation: 'porém, contudo', example: 'It was late; however, we kept studying.', language: 'en' },
   ],
   [
-    'lousa_vocabulario',
-    { palavra: 'to look forward to', traducao: 'estar ansioso por', exemplo: 'I look forward to our next class.', idioma: 'en' },
+    'board_vocabulary',
+    { word: 'to look forward to', translation: 'estar ansioso por', example: 'I look forward to our next class.', language: 'en' },
   ],
-  ['lousa_destacar', { id: 'correcao_1', estilo: 'circular' }],
+  ['board_highlight', { id: 'correcao_1', style: 'circle' }],
   // end of the lesson: becomes flashcards (spaced repetition behind the page's "Revisar" button)
-  ['lousa_flashcards', { extras: [{ frente: 'Como dizer a idade em inglês?', verso: 'I am 20 (years old) — com "to be".' }] }],
+  ['board_flashcards', { extras: [{ front: 'Como dizer a idade em inglês?', back: 'I am 20 (years old) — com "to be".' }] }],
 ]
 
 async function main(): Promise<void> {
@@ -116,7 +121,7 @@ async function main(): Promise<void> {
     command: process.execPath,
     args: ['--import', 'tsx', 'server/src/main.ts'],
     // the demo uses tools from every mode (including the loose ones)
-    env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'tudo' } as Record<string, string>,
+    env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'all' } as Record<string, string>,
     stderr: 'inherit',
   })
   const client = new Client({ name: 'lousia-demo', version: '0.1.0' })

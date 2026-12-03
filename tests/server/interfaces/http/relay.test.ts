@@ -35,8 +35,8 @@ describe('relay ↔ principal', () => {
       addDiagram(
         clearBoard(EMPTY_BOARD, 'Reprodução'),
         [
-          { id: 'assexuada', rotulo: 'Assexuada', tipo: 'conceito' },
-          { id: 'sexuada', rotulo: 'Sexuada', tipo: 'conceito' },
+          { id: 'assexuada', label: 'Assexuada', kind: 'concept' },
+          { id: 'sexuada', label: 'Sexuada', kind: 'concept' },
         ],
         [],
       ),
@@ -49,20 +49,20 @@ describe('relay ↔ principal', () => {
     const relay = new BoardStore()
     const stop = startRelay(relay, port)
     try {
-      await wait(() => relay.getState().nos.length === 2) // adopted the primary lesson
-      expect(primary.getState().nos.map((n) => n.id)).toEqual(['assexuada', 'sexuada'])
+      await wait(() => relay.getState().nodes.length === 2) // adopted the primary lesson
+      expect(primary.getState().nodes.map((n) => n.id)).toEqual(['assexuada', 'sexuada'])
 
       // Claude (on the relay) adds a node: the primary gets the sum, not the old board
-      await relay.apply((s) => addDiagram(s, [{ id: 'clones', rotulo: 'Clones', tipo: 'dado' }], [{ de: 'assexuada', para: 'clones' }]))
-      await wait(() => primary.getState().nos.length === 3)
-      expect(primary.getState().nos.map((n) => n.id)).toEqual(['assexuada', 'sexuada', 'clones'])
+      await relay.apply((s) => addDiagram(s, [{ id: 'clones', label: 'Clones', kind: 'data' }], [{ from: 'assexuada', to: 'clones' }]))
+      await wait(() => primary.getState().nodes.length === 3)
+      expect(primary.getState().nodes.map((n) => n.id)).toEqual(['assexuada', 'sexuada', 'clones'])
 
-      // markups the page sends to the primary reach the relay (so lousa_ler can answer there)
-      await primary.replaceMarkups(primary.getState().aulaId, [
-        { id: 'shape:x', tipo: 'desenho', cobre: ['assexuada'], toca: [], perto: [], ancora: ['assexuada'], criadaEm: 1, shape: {} },
+      // markups the page sends to the primary reach the relay (so board_read can answer there)
+      await primary.replaceMarkups(primary.getState().lessonId, [
+        { id: 'shape:x', kind: 'drawing', covers: ['assexuada'], touches: [], near: [], anchor: ['assexuada'], createdAt: 1, shape: {} },
       ])
-      await wait(() => relay.getState().marcacoes.length === 1)
-      expect(relay.getState().marcacoes[0].cobre).toEqual(['assexuada'])
+      await wait(() => relay.getState().markups.length === 1)
+      expect(relay.getState().markups[0].covers).toEqual(['assexuada'])
     } finally {
       stop()
     }
@@ -75,11 +75,11 @@ describe('relay ↔ principal', () => {
     await startBoardServer(primary, port, null)
     const relay = new BoardStore()
     const stopServer = startRelay(relay, port)
-    await wait(() => relay.getState().titulo === 'Aula')
-    await relay.apply((s) => addDiagram(s, [{ id: 'ultimo', rotulo: 'Último', tipo: 'conceito' }], []))
+    await wait(() => relay.getState().title === 'Aula')
+    await relay.apply((s) => addDiagram(s, [{ id: 'ultimo', label: 'Último', kind: 'concept' }], []))
     await relay.whenPublished() // what the tools do before answering
     stopServer() // the instance closes immediately (e.g. Claude Desktop was closed)
-    await wait(() => primary.getState().nos.some((n) => n.id === 'ultimo'))
+    await wait(() => primary.getState().nodes.some((n) => n.id === 'ultimo'))
   })
 
   /** "Old version" primary: sends snapshots WITHOUT the state and keeps what it receives. */
@@ -93,12 +93,12 @@ describe('relay ↔ principal', () => {
           type: 'snapshot',
           version: 1,
           board: {
-            aulaId: '0',
-            titulo: null,
-            nos: [],
-            ligacoes: [],
-            notas: [],
-            areas: { titulo: { x: 0, y: 0, w: 1, h: 1 }, diagrama: { x: 0, y: 0, w: 1, h: 1 }, notas: { x: 0, y: 0, w: 1, h: 1 } },
+            lessonId: '0',
+            title: null,
+            nodes: [],
+            edges: [],
+            notes: [],
+            areas: { title: { x: 0, y: 0, w: 1, h: 1 }, diagram: { x: 0, y: 0, w: 1, h: 1 }, notes: { x: 0, y: 0, w: 1, h: 1 } },
           },
         }),
       )
@@ -111,7 +111,7 @@ describe('relay ↔ principal', () => {
         wss.close()
         http.close(() => r())
       })
-    return { recebidos: received, fechar: closeServer }
+    return { recebidos: received, close: closeServer }
   }
 
   it('BUG: with an old-version primary (no state in the snapshot), the relay still publishes', async () => {
@@ -125,7 +125,7 @@ describe('relay ↔ principal', () => {
       await wait(() => old.recebidos.some((m) => (m as { type: string }).type === 'publish'))
     } finally {
       stopServer()
-      await old.fechar()
+      await old.close()
     }
   })
 
@@ -135,11 +135,11 @@ describe('relay ↔ principal', () => {
     const relay = new BoardStore()
     await relay.replace(clearBoard(EMPTY_BOARD, 'Aula'))
     let became = false
-    const mode = await startBoardServer(relay, port, null, null, { pastaExportes: null }, () => (became = true))
+    const mode = await startBoardServer(relay, port, null, null, { exportsDir: null }, () => (became = true))
     expect(mode.mode).toBe('relay')
-    await old.fechar()
+    await old.close()
     await wait(() => became, 5000)
-    const r = await fetch(`http://127.0.0.1:${port}/api/flashcards/hoje`)
+    const r = await fetch(`http://127.0.0.1:${port}/api/flashcards/today`)
     expect(r.status).toBe(503) // LousIA answers now (no deck in this test)
   })
 
@@ -151,26 +151,26 @@ describe('relay ↔ principal', () => {
     const relay = new BoardStore()
     const stopServer = startRelay(relay, port)
     try {
-      await wait(() => relay.getState().titulo === 'Fotossíntese')
+      await wait(() => relay.getState().title === 'Fotossíntese')
       // without waiting between operations (like Claude calling tools in a row)
       await relay.apply((s) => ({ ok: true, value: clearBoard(s, 'Fotossíntese 2') }))
       await relay.apply((s) =>
         addDiagram(
           s,
           [
-            { id: 'luz', rotulo: 'Luz', tipo: 'externo' },
-            { id: 'folha', rotulo: 'Folha', tipo: 'processo' },
+            { id: 'luz', label: 'Luz', kind: 'external' },
+            { id: 'folha', label: 'Folha', kind: 'process' },
           ],
           [],
         ),
       )
-      await relay.apply((s) => addDiagram(s, [{ id: 'glicose', rotulo: 'Glicose', tipo: 'dado' }], [{ de: 'folha', para: 'glicose' }]))
-      await relay.apply((s) => addDiagram(s, [{ id: 'sol', rotulo: 'Sol', tipo: 'externo' }], [{ de: 'sol', para: 'luz' }]))
+      await relay.apply((s) => addDiagram(s, [{ id: 'glicose', label: 'Glicose', kind: 'data' }], [{ from: 'folha', to: 'glicose' }]))
+      await relay.apply((s) => addDiagram(s, [{ id: 'sol', label: 'Sol', kind: 'external' }], [{ from: 'sol', to: 'luz' }]))
       await new Promise((r) => setTimeout(r, 600)) // let the echoes arrive
       const ids = ['luz', 'folha', 'glicose', 'sol']
-      expect(relay.getState().nos.map((n) => n.id)).toEqual(ids)
-      await wait(() => primary.getState().nos.length === 4)
-      expect(primary.getState().nos.map((n) => n.id)).toEqual(ids)
+      expect(relay.getState().nodes.map((n) => n.id)).toEqual(ids)
+      await wait(() => primary.getState().nodes.length === 4)
+      expect(primary.getState().nodes.map((n) => n.id)).toEqual(ids)
     } finally {
       stopServer()
     }

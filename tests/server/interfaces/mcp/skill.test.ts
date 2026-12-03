@@ -20,8 +20,8 @@ function markdownFiles(dir: string): string[] {
 
 async function toolNames(): Promise<Set<string>> {
   const mcp = new McpServer({ name: 't', version: '0' })
-  const archive = { listar: async () => [], apagar: async () => false, apagarTudo: async () => 0 }
-  registerTools(mcp, new BoardStore(), () => 'x', undefined, undefined, null, { pastaExportes: null }, archive)
+  const archive = { list: async () => [], delete: async () => false, deleteAll: async () => 0 }
+  registerTools(mcp, new BoardStore(), () => 'x', undefined, undefined, null, { exportsDir: null }, archive)
   const [a, b] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 't', version: '0' })
   await Promise.all([mcp.connect(a), client.connect(b)])
@@ -39,7 +39,7 @@ describe('skill professor-lousia', () => {
     const existing = await toolNames()
     const cited = new Set(markdownFiles(SKILL_DIR).flatMap((f) => readFileSync(f, 'utf8').match(/\b(?:lousa|obsidian)_[a-z_]+\b/g) ?? []))
     // id/shape patterns that are not tools
-    const nonTools = new Set(['lousa_tmp_'])
+    const nonTools = new Set(['board_tmp_'])
     const missing = [...cited].filter((n) => !existing.has(n) && !nonTools.has(n))
     expect(missing).toEqual([])
   })

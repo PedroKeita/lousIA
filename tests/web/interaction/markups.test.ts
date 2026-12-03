@@ -31,39 +31,39 @@ const boxOf = (pts: Point[]) =>
 
 describe('ids e prefixos', () => {
   it('maps LousIA shapes to element ids', () => {
-    expect(elementOfShape('shape:lousa_no_api')).toBe('api')
-    expect(elementOfShape('shape:lousa_nota_nota_1')).toBe('nota_1')
-    expect(elementOfShape('shape:lousa_leg_sol')).toBe('sol')
-    expect(elementOfShape('shape:lousa_lig_a__b')).toBeNull()
-    expect(elementOfShape('shape:lousa_tmp_123')).toBeNull()
-    expect(isBoardShape('shape:lousa_tmp_1')).toBe(true)
+    expect(elementOfShape('shape:board_node_api')).toBe('api')
+    expect(elementOfShape('shape:board_note_note_1')).toBe('note_1')
+    expect(elementOfShape('shape:board_caption_sol')).toBe('sol')
+    expect(elementOfShape('shape:board_edge_a__b')).toBeNull()
+    expect(elementOfShape('shape:board_tmp_123')).toBeNull()
+    expect(isBoardShape('shape:board_tmp_1')).toBe(true)
     expect(isBoardShape('shape:xyz')).toBe(false)
   })
 })
 
 describe('classificar', () => {
   it('covers = whole element inside; touches = only crosses', () => {
-    const r = classify({ caixa: box(0, 0, 100, 100) }, [
-      { id: 'dentro', caixa: box(10, 10, 50, 50) },
-      { id: 'cruza', caixa: box(80, 80, 150, 150) },
-      { id: 'longe', caixa: box(500, 500, 600, 600) },
+    const r = classify({ box: box(0, 0, 100, 100) }, [
+      { id: 'dentro', box: box(10, 10, 50, 50) },
+      { id: 'cruza', box: box(80, 80, 150, 150) },
+      { id: 'longe', box: box(500, 500, 600, 600) },
     ])
-    expect(r).toEqual({ cobre: ['dentro'], toca: ['cruza'], perto: [] })
+    expect(r).toEqual({ covers: ['dentro'], touches: ['cruza'], near: [] })
   })
 
   it('BUG: a closed circle around the portrait, without touching it → covers', () => {
     const portrait = box(0, 110, 150, 414)
     const loop = ellipse(75, 262, 130, 230)
     expect(isClosedLoop(loop)).toBe(true)
-    const r = classify({ caixa: boxOf(loop), pontos: loop }, [{ id: 'jesus', caixa: portrait }])
-    expect(r.cobre).toEqual(['jesus'])
+    const r = classify({ box: boxOf(loop), points: loop }, [{ id: 'jesus', box: portrait }])
+    expect(r.covers).toEqual(['jesus'])
   })
 
   it('a closed loop A LITTLE SMALLER than the element still counts as covering (center inside)', () => {
     const portrait = box(0, 0, 150, 300)
     const loop = ellipse(75, 150, 70, 140) // loop box: 5..145 x 10..290, smaller than the portrait
-    const r = classify({ caixa: boxOf(loop), pontos: loop }, [{ id: 'jesus', caixa: portrait }])
-    expect(r).toEqual({ cobre: ['jesus'], toca: [], perto: [] })
+    const r = classify({ box: boxOf(loop), points: loop }, [{ id: 'jesus', box: portrait }])
+    expect(r).toEqual({ covers: ['jesus'], touches: [], near: [] })
   })
 
   it('an open stroke (just a line) next to it: near = the closest one within the limit', () => {
@@ -71,20 +71,20 @@ describe('classificar', () => {
       { x: 200, y: 0 },
       { x: 210, y: 100 },
     ]
-    const r = classify({ caixa: boxOf(risk), pontos: risk }, [
-      { id: 'a', caixa: box(0, 0, 150, 100) },
-      { id: 'b', caixa: box(400, 0, 500, 100) },
+    const r = classify({ box: boxOf(risk), points: risk }, [
+      { id: 'a', box: box(0, 0, 150, 100) },
+      { id: 'b', box: box(400, 0, 500, 100) },
     ])
-    expect(r).toEqual({ cobre: [], toca: [], perto: ['a'] })
-    expect(classify({ caixa: boxOf(risk) }, [{ id: 'a', caixa: box(0, 0, 150, 100) }], 10).perto).toEqual([])
+    expect(r).toEqual({ covers: [], touches: [], near: ['a'] })
+    expect(classify({ box: boxOf(risk) }, [{ id: 'a', box: box(0, 0, 150, 100) }], 10).near).toEqual([])
   })
 
   it('image with a caption: if one part is covered, it counts as covered', () => {
-    const r = classify({ caixa: box(0, 0, 100, 100) }, [
-      { id: 'sol', caixa: box(10, 10, 90, 90) },
-      { id: 'sol', caixa: box(10, 90, 200, 120) },
+    const r = classify({ box: box(0, 0, 100, 100) }, [
+      { id: 'sol', box: box(10, 10, 90, 90) },
+      { id: 'sol', box: box(10, 90, 200, 120) },
     ])
-    expect(r).toEqual({ cobre: ['sol'], toca: [], perto: [] })
+    expect(r).toEqual({ covers: ['sol'], touches: [], near: [] })
   })
 
   it('pontoNoPoligono', () => {
@@ -102,10 +102,10 @@ describe('classificar', () => {
 /** Fake editor with board shapes (boxes) and one user stroke (points). */
 function fakeEditor(portrait: Rect, loop: Point[]) {
   const shapes = [
-    { id: 'shape:lousa_no_jesus', type: 'image' },
+    { id: 'shape:board_node_jesus', type: 'image' },
     { id: 'shape:user1', type: 'draw', index: 'a5', props: {} },
   ]
-  const bounds: Record<string, Rect> = { 'shape:lousa_no_jesus': portrait, 'shape:user1': boxOf(loop) }
+  const bounds: Record<string, Rect> = { 'shape:board_node_jesus': portrait, 'shape:user1': boxOf(loop) }
   return {
     bounds,
     shapes,
@@ -131,14 +131,14 @@ describe('bug scenarios', () => {
     const loop = ellipse(75, 262, 130, 230)
     const ed = fakeEditor(box(0, 110, 150, 414), loop)
     const first = collectMarkups(ed as never, [], () => 1000)
-    expect(first[0]).toMatchObject({ cobre: ['jesus'], ancora: ['jesus'], criadaEm: 1000 })
+    expect(first[0]).toMatchObject({ covers: ['jesus'], anchor: ['jesus'], createdAt: 1000 })
     expect(first[0].shape).not.toHaveProperty('index') // the layer is not stored: always restored on top
 
     // the layout moves the portrait away from the stroke
-    ed.bounds['shape:lousa_no_jesus'] = box(900, 900, 1050, 1200)
+    ed.bounds['shape:board_node_jesus'] = box(900, 900, 1050, 1200)
     const after = reclassify(ed as never, first)
     expect(after).not.toBeNull()
-    expect(after![0]).toMatchObject({ cobre: [], ancora: ['jesus'], criadaEm: 1000 })
+    expect(after![0]).toMatchObject({ covers: [], anchor: ['jesus'], createdAt: 1000 })
 
     // nothing changed → does not resend
     expect(reclassify(ed as never, after!)).toBeNull()

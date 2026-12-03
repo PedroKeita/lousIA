@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { projectRoot } from '../project-root.ts'
 import type { Ext } from './image-type.ts'
 
-/** File name accepted on the /imagens/ route: sha256 + a known extension. Nothing else gets through. */
+/** File name accepted on the /images/ route: sha256 + a known extension. Nothing else gets through. */
 export const CACHE_FILE_NAME = /^[a-f0-9]{64}\.(png|jpg|webp|gif|svg)$/
 
 /**

@@ -9,50 +9,52 @@ import { error, ok, type ToolContext } from './context.ts'
 /** Optional Obsidian mode: search the user's vault and save the lesson as a note (with a board PNG). */
 export function registerObsidianTools({ register, store, openVault, exportsDir, pngWaitMs, now }: ToolContext): void {
   register('obsidian')(
-    'obsidian_buscar',
+    'obsidian_search',
     {
       description: OBSIDIAN_SEARCH_DESC,
-      inputSchema: { consulta: z.string().trim().min(2).max(200) },
+      inputSchema: { query: z.string().trim().min(2).max(200) },
       annotations: { readOnlyHint: true },
     },
-    async ({ consulta }) => {
+    async ({ query }) => {
       const vault = await openVault()
       if (!vault.ok) return error(vault.error)
-      const matches = await searchVault(vault.value, consulta)
+      const matches = await searchVault(vault.value, query)
       if (matches.length === 0)
-        return ok(`Nenhuma nota do cofre fala de "${consulta}". Explique do zero (e talvez salve a aula depois com obsidian_salvar_aula).`)
+        return ok(`Nenhuma nota do cofre fala de "${query}". Explique do zero (e talvez salve a aula depois com obsidian_save_lesson).`)
       const text = matches
-        .map((a, i) => `${i + 1}. [[${a.nota}]] (${a.caminho})\n${a.trechos.map((t) => `   > ${t}`).join('\n')}`)
+        .map((a, i) => `${i + 1}. [[${a.note}]] (${a.path})\n${a.excerpts.map((t) => `   > ${t}`).join('\n')}`)
         .join('\n\n')
-      return ok(`Notas do usuário sobre "${consulta}" (cite como [[Nome da nota]]):\n\n${text}`)
+      return ok(`Notas do usuário sobre "${query}" (cite como [[Nome da nota]]):\n\n${text}`)
     },
   )
 
   register('obsidian')(
-    'obsidian_salvar_aula',
+    'obsidian_save_lesson',
     {
       description: OBSIDIAN_SAVE_DESC,
-      inputSchema: { resumo: z.string().trim().max(4000).optional().describe('3–8 linhas em Markdown') },
+      inputSchema: { summary: z.string().trim().max(4000).optional().describe('3–8 linhas em Markdown') },
     },
-    async ({ resumo }) => {
+    async ({ summary }) => {
       const vault = await openVault()
       if (!vault.ok) return error(vault.error)
       await store.settle()
       const s = store.getState()
-      if (s.titulo === null && s.nos.length === 0 && s.notas.length === 0 && s.correcoes.length === 0 && s.vocabulario.length === 0) {
+      if (s.title === null && s.nodes.length === 0 && s.notes.length === 0 && s.corrections.length === 0 && s.vocabulary.length === 0) {
         return error('A lousa está vazia: não há aula para salvar.')
       }
       const png = exportsDir ? await requestPng(store, exportsDir, pngWaitMs) : null
       const data = now()
       const r = await saveToVault(
         vault.value,
-        `${dataIso(data)} - ${s.titulo ?? 'Aula'}`,
-        (attachment) => buildNote(s, { data, resumo, cards: lessonCards(s), anexo: attachment }),
+        `${dataIso(data)} - ${s.title ?? 'Aula'}`,
+        (attachment) => buildNote(s, { data, summary, cards: lessonCards(s), attachment: attachment }),
         png,
       )
       if (!r.ok) return error(r.error)
-      const image = r.value.anexo ? ` com a imagem da lousa (${r.value.anexo})` : ' (sem imagem: a página da lousa não estava aberta)'
-      return ok(`Aula salva no Obsidian em ${r.value.nota}${image}.`)
+      const image = r.value.attachment
+        ? ` com a imagem da lousa (${r.value.attachment})`
+        : ' (sem imagem: a página da lousa não estava aberta)'
+      return ok(`Aula salva no Obsidian em ${r.value.note}${image}.`)
     },
   )
 }

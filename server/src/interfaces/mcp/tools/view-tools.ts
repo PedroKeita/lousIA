@@ -22,61 +22,61 @@ export function registerViewTools(ctx: ToolContext): void {
 
 function registerHighlight({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_destacar',
+    'board_highlight',
     {
       description: HIGHLIGHT_DESC,
       annotations: { readOnlyHint: true },
       inputSchema: {
         id: ELEMENT_ID,
-        estilo: z.enum(HIGHLIGHT_STYLES).default('circular'),
+        style: z.enum(HIGHLIGHT_STYLES).default('circle'),
       },
     },
-    async ({ id, estilo }) => {
+    async ({ id, style }) => {
       const ids = allIds(store.getState())
       if (!ids.includes(id)) return error(unknownIdError(id, ids))
-      await store.sendCommand({ type: 'destaque', id, estilo })
-      return ok(`Destacando '${id}' (${estilo}, ~3 s).`)
+      await store.sendCommand({ type: 'highlight', id, style })
+      return ok(`Destacando '${id}' (${style}, ~3 s).`)
     },
   )
 }
 
 function registerRead({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_ler',
+    'board_read',
     {
       description: READ_DESC,
-      inputSchema: { detalhe: z.enum(['resumo', 'completo']).default('resumo') },
+      inputSchema: { detail: z.enum(['summary', 'full']).default('summary') },
       annotations: { readOnlyHint: true },
     },
-    async ({ detalhe }) => {
+    async ({ detail }) => {
       await store.settle() // read after the operations already queued
-      return ok(summarizeBoard(store.getState(), detalhe))
+      return ok(summarizeBoard(store.getState(), detail))
     },
   )
 }
 
 function registerCircle({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_circular',
+    'board_circle',
     {
       description: CIRCLE_DESC,
       inputSchema: {
         id: ELEMENT_ID,
-        lugar: PLACE.optional(),
+        place: PLACE.optional(),
         x: z.number().min(0).max(1).optional(),
         y: z.number().min(0).max(1).optional(),
-        raio: z.number().min(0.02).max(0.5).default(0.15),
+        radius: z.number().min(0.02).max(0.5).default(0.15),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ id, lugar, x, y, raio }) => {
+    async ({ id, place, x, y, radius }) => {
       const ids = allIds(store.getState())
       if (!ids.includes(id)) return error(unknownIdError(id, ids))
-      const point = pointFor(lugar, x, y)
-      if (!point) return error('Informe o lugar (ex.: "canto_superior_direito") ou x e y entre 0 e 1 dentro da imagem.')
-      await store.sendCommand({ type: 'circular', id, x: point.x, y: point.y, raio })
+      const point = pointFor(place, x, y)
+      if (!point) return error('Informe o place (ex.: "top_right") ou x e y entre 0 e 1 dentro da imagem.')
+      await store.sendCommand({ type: 'circle', id, x: point.x, y: point.y, radius })
       return ok(
-        `Circulando um ponto dentro de '${id}' (${lugar ?? `x=${point.x}, y=${point.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`,
+        `Circulando um ponto dentro de '${id}' (${place ?? `x=${point.x}, y=${point.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`,
       )
     },
   )
@@ -84,22 +84,22 @@ function registerCircle({ server, store }: ToolContext): void {
 
 function registerZoom({ server, store }: ToolContext): void {
   server.registerTool(
-    'lousa_zoom',
+    'board_zoom',
     {
       description: ZOOM_DESC,
       annotations: { readOnlyHint: true },
       inputSchema: {
-        alvo: ELEMENT_ID.describe('id ou "tudo"'),
-        nivel: z.number().min(MIN_ZOOM_LEVEL).max(MAX_ZOOM_LEVEL).optional().describe('zoom exato: 1 = 100%, 2 = 200%'),
+        target: ELEMENT_ID.describe('id ou "all"'),
+        level: z.number().min(MIN_ZOOM_LEVEL).max(MAX_ZOOM_LEVEL).optional().describe('zoom exato: 1 = 100%, 2 = 200%'),
       },
     },
-    async ({ alvo, nivel }) => {
+    async ({ target, level }) => {
       const ids = allIds(store.getState())
-      if (alvo !== 'tudo' && !ids.includes(alvo)) return error(`${unknownIdError(alvo, ids)} Use "tudo" para ver a lousa inteira.`)
-      await store.sendCommand({ type: 'camera', alvo, ...(nivel !== undefined ? { nivel } : {}) })
-      const how = nivel !== undefined ? ` no zoom ${Math.round(nivel * 100)}%` : ''
+      if (target !== 'all' && !ids.includes(target)) return error(`${unknownIdError(target, ids)} Use "all" para ver a lousa inteira.`)
+      await store.sendCommand({ type: 'camera', target, ...(level !== undefined ? { level } : {}) })
+      const how = level !== undefined ? ` no zoom ${Math.round(level * 100)}%` : ''
       return ok(
-        alvo === 'tudo' ? `Mostrando a lousa inteira${how}.` : `Aproximando '${alvo}'${how} (o enquadramento automático volta em 15 s).`,
+        target === 'all' ? `Mostrando a lousa inteira${how}.` : `Aproximando '${target}'${how} (o enquadramento automático volta em 15 s).`,
       )
     },
   )
@@ -107,7 +107,7 @@ function registerZoom({ server, store }: ToolContext): void {
 
 function registerScreenshot({ server, store, exportsDir, pngWaitMs }: ToolContext): void {
   server.registerTool(
-    'lousa_ver',
+    'board_view',
     {
       description: VIEW_DESC,
       annotations: { readOnlyHint: true },

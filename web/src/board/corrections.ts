@@ -9,48 +9,48 @@ import { estimateTextHeight } from './text-height.ts'
 const BLOCK_SLACK = 0.85
 
 interface CorrectionPart {
-  sufixo: string
-  texto: string
-  cor: Color
+  suffix: string
+  text: string
+  color: Color
   size: Size
-  marcas?: TextMark[]
+  marks?: TextMark[]
 }
 
 /** Languages mode: "Correções" column — wrong struck through in red, right in green, explanation in grey. */
 export function renderCorrections(ctx: RenderContext, board: BoardView): void {
   const { editor } = ctx
-  const area = board.areas.correcoes
+  const area = board.areas.corrections
   const wanted = new Set<TLShapeId>()
-  if (area && board.correcoes.length) {
+  if (area && board.corrections.length) {
     wanted.add(CORRECTIONS_HEADER_ID)
     upsertText(ctx, CORRECTIONS_HEADER_ID, area, 'Correções', { color: 'grey', font: 'draw', size: 'l' }, area.w)
     let y = area.y + NOTES_HEADER_H
-    for (const c of board.correcoes) {
+    for (const c of board.corrections) {
       const parts: CorrectionPart[] = [
-        { sufixo: 'e', texto: c.errado, cor: 'red', size: 'm', marcas: ['strike'] },
-        { sufixo: 'c', texto: `✓ ${c.certo}`, cor: 'green', size: 'm' },
-        ...(c.explicacao ? [{ sufixo: 'x', texto: c.explicacao, cor: 'grey' as Color, size: 's' as Size }] : []),
+        { suffix: 'e', text: c.wrong, color: 'red', size: 'm', marks: ['strike'] },
+        { suffix: 'c', text: `✓ ${c.right}`, color: 'green', size: 'm' },
+        ...(c.explanation ? [{ suffix: 'x', text: c.explanation, color: 'grey' as Color, size: 's' as Size }] : []),
       ]
       for (const part of parts) {
-        const id = correctionShapeId(c.id, part.sufixo)
+        const id = correctionShapeId(c.id, part.suffix)
         wanted.add(id)
         // in exam mode only the "right" part (and the explanation) hide: the wrong one stays as the question
-        const hidden = part.sufixo !== 'e' && ctx.ocultos.has(c.id)
+        const hidden = part.suffix !== 'e' && ctx.hidden.has(c.id)
         upsertText(
           ctx,
           id,
           { x: area.x, y },
-          hidden ? QUESTION : part.texto,
-          { color: part.cor, font: 'draw', size: part.size },
+          hidden ? QUESTION : part.text,
+          { color: part.color, font: 'draw', size: part.size },
           area.w,
-          hidden ? undefined : part.marcas,
+          hidden ? undefined : part.marks,
         )
         const measured = editor.getShapePageBounds(id)?.h ?? 0
-        y += Math.max(measured, estimateTextHeight(part.texto, part.size, area.w) * BLOCK_SLACK)
+        y += Math.max(measured, estimateTextHeight(part.text, part.size, area.w) * BLOCK_SLACK)
       }
       y += NOTE_GAP * 2
     }
   }
-  deleteMissing(editor, `${PREFIX}cor_`, wanted)
+  deleteMissing(editor, `${PREFIX}correction_`, wanted)
   if (!wanted.has(CORRECTIONS_HEADER_ID) && editor.getShape(CORRECTIONS_HEADER_ID)) editor.deleteShapes([CORRECTIONS_HEADER_ID])
 }

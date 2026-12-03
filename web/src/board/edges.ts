@@ -8,16 +8,16 @@ const CENTER_ANCHOR = { normalizedAnchor: { x: 0.5, y: 0.5 }, isExact: false, is
 /** Arrows between nodes, bound to both ends so they follow the nodes when the layout moves them. */
 export function renderEdges({ editor }: RenderContext, board: BoardView): void {
   const wanted = new Set<TLShapeId>()
-  const pos = new Map(board.nos.map((n) => [n.id, n]))
-  for (const l of board.ligacoes) {
-    const id = edgeId(l.de, l.para)
+  const pos = new Map(board.nodes.map((n) => [n.id, n]))
+  for (const l of board.edges) {
+    const id = edgeId(l.from, l.to)
     wanted.add(id)
     if (editor.getShape(id)) {
       editor.updateShape({ id, type: 'arrow', props: { bend: l.bend } })
       continue
     }
-    const from = pos.get(l.de)
-    const to = pos.get(l.para)
+    const from = pos.get(l.from)
+    const to = pos.get(l.to)
     if (!from || !to) continue
     editor.createShape({
       id,
@@ -31,13 +31,13 @@ export function renderEdges({ editor }: RenderContext, board: BoardView): void {
         size: 's',
         color: 'black',
         font: 'draw',
-        richText: toRichText(l.rotulo ?? ''),
+        richText: toRichText(l.label ?? ''),
       },
     })
     editor.createBindings([
-      { type: 'arrow', fromId: id, toId: nodeId(l.de), props: { terminal: 'start', ...CENTER_ANCHOR } },
-      { type: 'arrow', fromId: id, toId: nodeId(l.para), props: { terminal: 'end', ...CENTER_ANCHOR } },
+      { type: 'arrow', fromId: id, toId: nodeId(l.from), props: { terminal: 'start', ...CENTER_ANCHOR } },
+      { type: 'arrow', fromId: id, toId: nodeId(l.to), props: { terminal: 'end', ...CENTER_ANCHOR } },
     ])
   }
-  deleteMissing(editor, `${PREFIX}lig_`, wanted)
+  deleteMissing(editor, `${PREFIX}edge_`, wanted)
 }

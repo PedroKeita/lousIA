@@ -19,30 +19,30 @@ const TODAY = new Date(2026, 11, 1, 10)
 describe('SM-2', () => {
   it('a new card is due today; easy → 1 day, then 6, then interval × ease', () => {
     const a0 = initialSchedule(TODAY)
-    expect(a0.proxima).toBe('2026-12-01')
-    const a1 = review(a0, 'facil', TODAY)
-    expect(a1).toMatchObject({ intervalo: 1, repeticoes: 1, proxima: '2026-12-02' })
-    const a2 = review(a1, 'facil', TODAY)
-    expect(a2).toMatchObject({ intervalo: 6, repeticoes: 2, proxima: '2026-12-07' })
-    const a3 = review(a2, 'facil', TODAY)
-    expect(a3.intervalo).toBe(Math.round(6 * a3.facilidade))
-    expect(a3.facilidade).toBeGreaterThan(a0.facilidade)
+    expect(a0.next).toBe('2026-12-01')
+    const a1 = review(a0, 'easy', TODAY)
+    expect(a1).toMatchObject({ interval: 1, repetitions: 1, next: '2026-12-02' })
+    const a2 = review(a1, 'easy', TODAY)
+    expect(a2).toMatchObject({ interval: 6, repetitions: 2, next: '2026-12-07' })
+    const a3 = review(a2, 'easy', TODAY)
+    expect(a3.interval).toBe(Math.round(6 * a3.ease))
+    expect(a3.ease).toBeGreaterThan(a0.ease)
   })
 
   it('missed starts over (tomorrow) and lowers the ease; hard keeps the sequence but lowers the ease', () => {
-    const good = review(review(initialSchedule(TODAY), 'facil', TODAY), 'facil', TODAY)
-    const missed = review(good, 'errei', TODAY)
-    expect(missed).toMatchObject({ intervalo: 1, repeticoes: 0, proxima: '2026-12-02' })
-    expect(missed.facilidade).toBeLessThan(good.facilidade)
-    const hard = review(good, 'dificil', TODAY)
-    expect(hard.repeticoes).toBe(3)
-    expect(hard.facilidade).toBeLessThan(good.facilidade)
+    const good = review(review(initialSchedule(TODAY), 'easy', TODAY), 'easy', TODAY)
+    const missed = review(good, 'missed', TODAY)
+    expect(missed).toMatchObject({ interval: 1, repetitions: 0, next: '2026-12-02' })
+    expect(missed.ease).toBeLessThan(good.ease)
+    const hard = review(good, 'hard', TODAY)
+    expect(hard.repetitions).toBe(3)
+    expect(hard.ease).toBeLessThan(good.ease)
   })
 
   it('never lets the ease drop below 1.3', () => {
     let a = initialSchedule(TODAY)
-    for (let i = 0; i < 20; i++) a = review(a, 'errei', TODAY)
-    expect(a.facilidade).toBe(1.3)
+    for (let i = 0; i < 20; i++) a = review(a, 'missed', TODAY)
+    expect(a.ease).toBe(1.3)
   })
 
   it('dia() usa a data local', () => {
@@ -52,31 +52,39 @@ describe('SM-2', () => {
 
 const languageLesson: BoardState = {
   ...EMPTY_BOARD,
-  aulaId: '1',
-  titulo: 'English',
-  nos: [
-    { id: 'a', rotulo: 'API', tipo: 'processo' },
-    { id: 'b', rotulo: 'Banco', tipo: 'dado' },
-    { id: 'solto', rotulo: 'Solto', tipo: 'conceito' },
-    { id: 'img', rotulo: 'Foto', tipo: 'imagem', imagem: { src: `/imagens/${'a'.repeat(64)}.png`, mime: 'image/png', w: 1, h: 1 } },
+  lessonId: '1',
+  title: 'English',
+  nodes: [
+    { id: 'a', label: 'API', kind: 'process' },
+    { id: 'b', label: 'Banco', kind: 'data' },
+    { id: 'solto', label: 'Solto', kind: 'concept' },
+    { id: 'img', label: 'Foto', kind: 'image', image: { src: `/images/${'a'.repeat(64)}.png`, mime: 'image/png', w: 1, h: 1 } },
   ],
-  ligacoes: [{ de: 'a', para: 'b', rotulo: 'consulta' }],
-  correcoes: [{ id: 'c1', errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa to be.', idioma: 'en' }],
-  vocabulario: [{ id: 'v1', palavra: 'however', traducao: 'porém', exemplo: 'However, it rained.', idioma: 'en' }],
+  edges: [{ from: 'a', to: 'b', label: 'consulta' }],
+  corrections: [{ id: 'c1', wrong: 'I have 20 years', right: 'I am 20 years old', explanation: 'Idade usa to be.', language: 'en' }],
+  vocabulary: [{ id: 'v1', word: 'however', translation: 'porém', example: 'However, it rained.', language: 'en' }],
 }
 
 describe('lesson cards', () => {
   it('generates vocabulary, corrections and linked concepts (no loose nodes or images) + extras', () => {
-    const cards = lessonCards(languageLesson, [{ frente: 'Para que serve uma API?', verso: 'Integrar sistemas.' }])
-    expect(cards.map((c) => c.origem)).toEqual(['vocabulario', 'correcao', 'conceito', 'conceito', 'extra'])
-    expect(cards[0]).toMatchObject({ frente: '[EN] however', verso: 'porém\n"However, it rained."' })
-    expect(cards[1]).toMatchObject({ frente: '[EN] Corrija: "I have 20 years"', verso: 'I am 20 years old\nIdade usa to be.' })
-    expect(cards[2].verso).toBe('API → Banco (consulta)')
+    const cards = lessonCards(languageLesson, [{ front: 'Para que serve uma API?', back: 'Integrar sistemas.' }])
+    expect(cards.map((c) => c.source)).toEqual(['vocabulary', 'correction', 'concept', 'concept', 'extra'])
+    expect(cards[0]).toMatchObject({ front: '[EN] however', back: 'porém\n"However, it rained."' })
+    expect(cards[1]).toMatchObject({ front: '[EN] Corrija: "I have 20 years"', back: 'I am 20 years old\nIdade usa to be.' })
+    expect(cards[2].back).toBe('API → Banco (consulta)')
   })
 
   it('Anki CSV: front;back quoted, quotes doubled, line breaks as <br>', () => {
     const csv = toCsv([
-      { id: 'x', frente: 'Diga "oi"', verso: 'linha1\nlinha2', origem: 'extra', aula: 'A', criadoEm: '', agenda: initialSchedule(TODAY) },
+      {
+        id: 'x',
+        front: 'Diga "oi"',
+        back: 'linha1\nlinha2',
+        source: 'extra',
+        lesson: 'A',
+        createdAt: '',
+        schedule: initialSchedule(TODAY),
+      },
     ])
     expect(csv).toBe('"Diga ""oi""";"linha1<br>linha2"\n')
   })
@@ -108,31 +116,31 @@ describe('Deck (arquivo) + API HTTP', () => {
 
   it('add does not duplicate cards (same front) and persists', async () => {
     const cards = lessonCards(languageLesson)
-    expect(await deck.add(cards, 'English')).toMatchObject({ novos: cards.length, existentes: 0 })
-    expect(await deck.add(cards, 'English de novo')).toMatchObject({ novos: 0, existentes: cards.length })
+    expect(await deck.add(cards, 'English')).toMatchObject({ created: cards.length, existing: 0 })
+    expect(await deck.add(cards, 'English de novo')).toMatchObject({ created: 0, existing: cards.length })
     expect(await new Deck(dir, () => TODAY).all()).toHaveLength(cards.length)
   })
 
   it("GET today → POST answer reschedules and the card leaves today's list", async () => {
     await deck.add(lessonCards(languageLesson), 'English')
-    const today = (await (await fetch(`${base}/api/flashcards/hoje`)).json()) as { cards: { id: string }[] }
+    const today = (await (await fetch(`${base}/api/flashcards/today`)).json()) as { cards: { id: string }[] }
     expect(today.cards.length).toBeGreaterThan(0)
     const id = today.cards[0].id
-    const r = await fetch(`${base}/api/flashcards/${id}/resposta`, {
+    const r = await fetch(`${base}/api/flashcards/${id}/answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: `http://localhost:${port}` },
-      body: JSON.stringify({ resposta: 'facil' }),
+      body: JSON.stringify({ resposta: 'easy' }),
     })
     expect(r.status).toBe(200)
-    expect(((await r.json()) as { agenda: { proxima: string } }).agenda.proxima).toBe('2026-12-02')
+    expect(((await r.json()) as { schedule: { next: string } }).schedule.next).toBe('2026-12-02')
     expect((await deck.dueToday()).map((c) => c.id)).not.toContain(id)
   })
 
   it('refuses a POST from another origin, without an origin or without JSON (protection against malicious sites)', async () => {
     await deck.add(lessonCards(languageLesson), 'English')
     const id = cardId('[EN] however')
-    const post = (headers: Record<string, string>, body = JSON.stringify({ resposta: 'facil' })) =>
-      fetch(`${base}/api/flashcards/${id}/resposta`, { method: 'POST', headers, body })
+    const post = (headers: Record<string, string>, body = JSON.stringify({ resposta: 'easy' })) =>
+      fetch(`${base}/api/flashcards/${id}/answer`, { method: 'POST', headers, body })
     expect((await post({ 'Content-Type': 'application/json', Origin: 'https://site-malicioso.example' })).status).toBe(403)
     expect((await post({ 'Content-Type': 'application/json' })).status).toBe(403)
     expect((await post({ 'Content-Type': 'text/plain', Origin: `http://localhost:${port}` })).status).toBe(415)
@@ -149,7 +157,7 @@ describe('Deck (arquivo) + API HTTP', () => {
     expect(await r.text()).toMatch(/"\[EN\] however";"porém<br>""However, it rained."""/)
   })
 
-  it('ferramenta lousa_flashcards via cliente MCP real', async () => {
+  it('ferramenta board_flashcards via cliente MCP real', async () => {
     const store = new BoardStore()
     await store.replace(languageLesson)
     const mcp = new McpServer({ name: 't', version: '0' })
@@ -158,8 +166,8 @@ describe('Deck (arquivo) + API HTTP', () => {
     const client = new Client({ name: 't', version: '0' })
     await Promise.all([mcp.connect(a), client.connect(b)])
     const r = (await client.callTool({
-      name: 'lousa_flashcards',
-      arguments: { extras: [{ frente: 'O que é API?', verso: 'Interface.' }] },
+      name: 'board_flashcards',
+      arguments: { extras: [{ front: 'O que é API?', back: 'Interface.' }] },
     })) as { isError?: boolean; content: { text: string }[] }
     expect(r.isError).toBeFalsy()
     expect(r.content[0].text).toMatch(/5 novo\(s\) \(1 vocabulário, 1 correções, 2 conceitos, 1 extras; 0 já existiam\)/)
@@ -170,7 +178,7 @@ describe('Deck (arquivo) + API HTTP', () => {
     const [c, d] = InMemoryTransport.createLinkedPair()
     const client2 = new Client({ name: 't2', version: '0' })
     await Promise.all([mcp2.connect(c), client2.connect(d)])
-    const r2 = (await client2.callTool({ name: 'lousa_flashcards', arguments: {} })) as { isError?: boolean }
+    const r2 = (await client2.callTool({ name: 'board_flashcards', arguments: {} })) as { isError?: boolean }
     expect(r2.isError).toBe(true)
   })
 })

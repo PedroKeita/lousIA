@@ -7,7 +7,7 @@ export const MAX_DURATION_MS = 1500
 export interface NewText {
   id: TLShapeId
   type: 'text' | 'geo'
-  texto: string
+  text: string
 }
 
 /** How many letters to show per step to fit in MAX_DURATION_MS. */
@@ -49,17 +49,17 @@ export class Handwriting {
     this.active.clear()
   }
 
-  private animate({ id, texto }: NewText): void {
+  private animate({ id, text }: NewText): void {
     this.cancel(id)
-    if (!texto) return
-    const step = lettersPerStep(texto.length)
+    if (!text) return
+    const step = lettersPerStep(text.length)
     let shown = 0
     this.set(id, '')
     const timer = setInterval(() => {
       if (!this.editor.getShape(id)) return this.cancel(id)
-      shown = Math.min(texto.length, shown + step)
-      this.set(id, texto.slice(0, shown))
-      if (shown >= texto.length) this.cancel(id)
+      shown = Math.min(text.length, shown + step)
+      this.set(id, text.slice(0, shown))
+      if (shown >= text.length) this.cancel(id)
     }, MS_PER_LETTER)
     this.active.set(id, timer)
   }

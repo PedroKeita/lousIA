@@ -51,7 +51,7 @@ export async function startBoardServer(
   port: number,
   staticDir: string | null,
   deck: Deck | null = null,
-  options: ApiOptions = { pastaExportes: null },
+  options: ApiOptions = { exportsDir: null },
   /** Called if this instance started as a relay and later took over the port (the primary closed). */
   onBecomePrimary: () => void = () => {},
 ): Promise<BoardServerMode> {
@@ -80,7 +80,7 @@ export async function startBoardServer(
 }
 
 function listenAsPrimary(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null, options: ApiOptions): Promise<void> {
-  const handleMcp = options.criarMcp ? createMcpRoute(options.criarMcp) : null
+  const handleMcp = options.createMcp ? createMcpRoute(options.createMcp) : null
   const http = createServer((req, res) => {
     const handler = async () => {
       if (handleMcp && (req.url ?? '').split('?')[0] === MCP_PATH) return handleMcp(req, res)
@@ -114,8 +114,8 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
       if (parsed.data.type === 'relay') return sendAll(parsed.data.comando)
-      if (parsed.data.type === 'marcacoes') return void store.replaceMarkups(parsed.data.aulaId, parsed.data.itens)
-      if (parsed.data.type === 'apagar') return void deleteByUser(store, parsed.data.aulaId, parsed.data.ids)
+      if (parsed.data.type === 'markups') return void store.replaceMarkups(parsed.data.lessonId, parsed.data.itens)
+      if (parsed.data.type === 'delete') return void deleteByUser(store, parsed.data.lessonId, parsed.data.ids)
       // the primary ADOPTS the relay's state (single source of truth, saved to disk); without state, it only forwards the view
       const state = BoardStateSchema.safeParse(parsed.data.state)
       if (state.success) void store.replace(state.data)
@@ -153,7 +153,7 @@ export function startRelay(store: BoardStore, port: number, host = HOST, take: (
    * Until the echo of our last publication arrives, those snapshots are ignored — otherwise the relay
    * would go back to an old state and lose what it just did.
    */
-  let awaitingEcho: { json: string; desde: number } | null = null
+  let awaitingEcho: { json: string; since: number } | null = null
   /** Primary from an old version (does not send the state): publish as before, without waiting for an echo. */
   let legacyPrimary = false
 
@@ -164,7 +164,7 @@ export function startRelay(store: BoardStore, port: number, host = HOST, take: (
     const state = canonical(store.getState())
     if (received === null || state === received) return // not synced yet, or the change came from the primary
     if (socket?.readyState !== WebSocket.OPEN) return
-    if (!legacyPrimary) awaitingEcho = { json: state, desde: Date.now() }
+    if (!legacyPrimary) awaitingEcho = { json: state, since: Date.now() }
     socket.send(JSON.stringify({ type: 'publish', board, state: store.getState() } satisfies PublishMsg))
   }
 
@@ -193,7 +193,7 @@ export function startRelay(store: BoardStore, port: number, host = HOST, take: (
           received = json
           return
         }
-        if (Date.now() - awaitingEcho.desde < MAX_ECHO_MS) return // late echo of an earlier state
+        if (Date.now() - awaitingEcho.since < MAX_ECHO_MS) return // late echo of an earlier state
         awaitingEcho = null // the primary changed through another source: it is the source of truth
       }
       if (json === received) return
@@ -235,7 +235,7 @@ export function startRelay(store: BoardStore, port: number, host = HOST, take: (
   return shutdown
 }
 
-const IMAGES_PREFIX = '/imagens/'
+const IMAGES_PREFIX = '/images/'
 
 /** Serves ONLY cache files, by the exact name sha256.ext. SVG goes out with a CSP that blocks everything. */
 async function serveImage(req: IncomingMessage, res: ServerResponse): Promise<void> {

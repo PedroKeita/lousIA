@@ -43,14 +43,14 @@ function nodeWidth(label: string): number {
 
 /** Image: fixed size (aspect ratio kept) + caption strip. Other nodes: from the label. */
 function nodeSize(n: Node): { width: number; height: number } {
-  if (n.imagem) {
-    const width = Math.max(n.imagem.w, MIN_W)
-    return { width, height: n.imagem.h + captionHeight(n.rotulo, width) }
+  if (n.image) {
+    const width = Math.max(n.image.w, MIN_W)
+    return { width, height: n.image.h + captionHeight(n.label, width) }
   }
-  return { width: nodeWidth(n.rotulo), height: NODE_H }
+  return { width: nodeWidth(n.label), height: NODE_H }
 }
 
-export const edgeKey = (l: { de: string; para: string }) => `${l.de}->${l.para}`
+export const edgeKey = (l: { from: string; to: string }) => `${l.from}->${l.to}`
 
 const elk = new ELK()
 
@@ -87,9 +87,9 @@ async function runElk(nodes: readonly Node[], edges: readonly Edge[], direction:
     children: nodes.map((n) => ({ id: n.id, ...nodeSize(n) })),
     edges: edges.map((l, i) => ({
       id: `e${i}`,
-      sources: [l.de],
-      targets: [l.para],
-      labels: l.rotulo ? [{ text: l.rotulo, width: l.rotulo.length * 10 + 16, height: 26 }] : [],
+      sources: [l.from],
+      targets: [l.to],
+      labels: l.label ? [{ text: l.label, width: l.label.length * 10 + 16, height: 26 }] : [],
     })),
   })
   return (graph.children ?? []).map((c) => ({ id: c.id, x: c.x ?? 0, y: c.y ?? 0, w: c.width ?? MIN_W, h: c.height ?? NODE_H }))
@@ -114,8 +114,8 @@ function place(raw: readonly PlacedNode[], edges: readonly Edge[], direction: Di
   const byId = new Map(placed.map((n) => [n.id, n]))
   const bends: Record<string, number> = {}
   for (const l of edges) {
-    const from = byId.get(l.de)
-    const to = byId.get(l.para)
+    const from = byId.get(l.from)
+    const to = byId.get(l.to)
     if (!from || !to) continue
     bends[edgeKey(l)] = chooseBend(
       from,

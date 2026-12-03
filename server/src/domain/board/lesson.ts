@@ -15,42 +15,42 @@ import type {
 export interface Node {
   readonly id: string
   /** For images, this is the caption. */
-  readonly rotulo: string
-  readonly tipo: NodeType | ViewNodeType
+  readonly label: string
+  readonly kind: NodeType | ViewNodeType
   /** Present when the node is an image (already validated and cached). */
-  readonly imagem?: ImageAsset
-  /** Colour chosen with lousa_editar (otherwise, the type's colour). */
-  readonly cor?: ColorName
+  readonly image?: ImageAsset
+  /** Colour chosen with board_edit (otherwise, the type's colour). */
+  readonly color?: ColorName
 }
 export interface Edge {
-  readonly de: string
-  readonly para: string
-  readonly rotulo?: string
+  readonly from: string
+  readonly to: string
+  readonly label?: string
 }
 export interface Note {
   readonly id: string
-  readonly texto: string
-  readonly estilo: NoteStyle
-  readonly tamanho: TextSize
-  readonly cor?: ColorName
+  readonly text: string
+  readonly style: NoteStyle
+  readonly size: TextSize
+  readonly color?: ColorName
 }
 export interface BoardState {
-  readonly aulaId: string
-  readonly titulo: string | null
-  readonly nos: readonly Node[]
-  readonly ligacoes: readonly Edge[]
-  readonly notas: readonly Note[]
+  readonly lessonId: string
+  readonly title: string | null
+  readonly nodes: readonly Node[]
+  readonly edges: readonly Edge[]
+  readonly notes: readonly Note[]
   /** Languages mode: the lesson's corrected sentences and vocabulary (they become flashcards). */
-  readonly correcoes: readonly Correction[]
-  readonly vocabulario: readonly Vocabulary[]
+  readonly corrections: readonly Correction[]
+  readonly vocabulary: readonly Vocabulary[]
   /** Exam mode: hidden ids (the layout stays the same; the page shows "?"). */
-  readonly ocultos: readonly string[]
+  readonly hidden: readonly string[]
   /** What the user drew by hand (outside the automatic layout). */
-  readonly marcacoes: readonly Markup[]
-  /** Positions Claude chose (lousa_editar with lugar/ao_lado_de/abaixo_de), in page coordinates. Fixed: the automatic layout does not move them. */
-  readonly posicoes: Readonly<Record<string, Position>>
+  readonly markups: readonly Markup[]
+  /** Positions Claude chose (board_edit with lugar/ao_lado_de/abaixo_de), in page coordinates. Fixed: the automatic layout does not move them. */
+  readonly positions: Readonly<Record<string, Position>>
   /** Real tables (grid), e.g. comparisons. */
-  readonly tabelas: readonly Table[]
+  readonly tables: readonly Table[]
 }
 
 export interface Position {
@@ -61,37 +61,37 @@ export interface Position {
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
 export const EMPTY_BOARD: BoardState = {
-  aulaId: '0',
-  titulo: null,
-  nos: [],
-  ligacoes: [],
-  notas: [],
-  correcoes: [],
-  vocabulario: [],
-  ocultos: [],
-  marcacoes: [],
-  posicoes: {},
-  tabelas: [],
+  lessonId: '0',
+  title: null,
+  nodes: [],
+  edges: [],
+  notes: [],
+  corrections: [],
+  vocabulary: [],
+  hidden: [],
+  markups: [],
+  positions: {},
+  tables: [],
 }
 
 export function clearBoard(state: BoardState, title: string): BoardState {
-  return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo: title }
+  return { ...EMPTY_BOARD, lessonId: String(Number(state.lessonId) + 1), title: title }
 }
 
 /** Every id on the board (nodes, images and notes) in a single space: no id repeats across types. */
 export function allIds(state: BoardState): string[] {
   return [
-    ...state.nos.map((n) => n.id),
-    ...state.notas.map((n) => n.id),
-    ...state.correcoes.map((c) => c.id),
-    ...state.vocabulario.map((v) => v.id),
-    ...state.tabelas.map((t) => t.id),
+    ...state.nodes.map((n) => n.id),
+    ...state.notes.map((n) => n.id),
+    ...state.corrections.map((c) => c.id),
+    ...state.vocabulary.map((v) => v.id),
+    ...state.tables.map((t) => t.id),
   ]
 }
 
 /** Ids present in `after` that were not in `before` (so responses can list what was created). */
 export function createdIds(before: BoardState, after: BoardState): string[] {
-  if (before.aulaId !== after.aulaId) return allIds(after)
+  if (before.lessonId !== after.lessonId) return allIds(after)
   const old = new Set(allIds(before))
   return allIds(after).filter((id) => !old.has(id))
 }

@@ -80,7 +80,7 @@ export class BoardStore {
       const updated = setMarkups(this.state, lessonId, items)
       if (updated === this.state) return
       this.state = updated
-      this.view = { ...this.view, marcacoes: [...updated.marcacoes] } // the layout does not change
+      this.view = { ...this.view, markups: [...updated.markups] } // the layout does not change
       for (const l of this.listeners) l(this.view)
     }
     const next = this.queue.then(run, run)
@@ -93,7 +93,7 @@ export class BoardStore {
     const run = async (): Promise<Result<BoardState>> => {
       const result = op(this.state)
       if (!result.ok) return result
-      if (result.value.aulaId !== this.state.aulaId) this.direction = 'RIGHT'
+      if (result.value.lessonId !== this.state.lessonId) this.direction = 'RIGHT'
       this.state = result.value
       this.view = await this.buildView(this.state)
       for (const l of this.listeners) l(this.view)
@@ -105,29 +105,29 @@ export class BoardStore {
   }
 
   private async buildView(state: BoardState): Promise<BoardView> {
-    const layout = await layoutDiagram(state.nos, state.ligacoes, this.direction)
+    const layout = await layoutDiagram(state.nodes, state.edges, this.direction)
     this.direction = layout.direction
     const byId = new Map(layout.nodes.map((p) => [p.id, p]))
     return {
-      aulaId: state.aulaId,
-      titulo: state.titulo,
-      nos: state.nos.flatMap((n) => {
+      lessonId: state.lessonId,
+      title: state.title,
+      nodes: state.nodes.flatMap((n) => {
         const p = byId.get(n.id)
         if (!p) return []
         // a position chosen by Claude wins over the automatic layout (the size stays the layout's)
-        const fixed = state.posicoes[n.id]
+        const fixed = state.positions[n.id]
         return [{ ...n, x: fixed?.x ?? p.x, y: fixed?.y ?? p.y, w: p.w, h: p.h }]
       }),
-      ligacoes: state.ligacoes.map((l) => ({ ...l, bend: layout.bends[edgeKey(l)] ?? 0 })),
-      notas: state.notas.map((n) => {
-        const fixed = state.posicoes[n.id]
+      edges: state.edges.map((l) => ({ ...l, bend: layout.bends[edgeKey(l)] ?? 0 })),
+      notes: state.notes.map((n) => {
+        const fixed = state.positions[n.id]
         return fixed ? { ...n, x: fixed.x, y: fixed.y } : { ...n }
       }),
-      correcoes: [...state.correcoes],
-      vocabulario: [...state.vocabulario],
-      ocultos: [...state.ocultos],
+      corrections: [...state.corrections],
+      vocabulary: [...state.vocabulary],
+      hidden: [...state.hidden],
       ...withTables(state, layout.size),
-      marcacoes: [...state.marcacoes],
+      markups: [...state.markups],
     }
   }
 }
@@ -136,27 +136,27 @@ export class BoardStore {
  * Tables go below the diagram (or in its place when there are no nodes). The diagram area grows to
  * fit the tables, so the notes column always stays to their right without overlapping.
  */
-function withTables(state: BoardState, diagram: { w: number; h: number }): Pick<BoardView, 'tabelas' | 'areas'> {
+function withTables(state: BoardState, diagram: { w: number; h: number }): Pick<BoardView, 'tables' | 'areas'> {
   const hasNodes = diagram.w > 0
-  const source = { x: DIAGRAM_ORIGIN.x, y: DIAGRAM_ORIGIN.y + (hasNodes ? diagram.h + TABLE_GAP : 0) }
-  const { tabelas, bloco } = positionTables(state.tabelas, source, state.posicoes)
-  const size = bloco.h === 0 ? diagram : { w: Math.max(diagram.w, bloco.w), h: source.y - DIAGRAM_ORIGIN.y + bloco.h }
-  return { tabelas, areas: areas(size, state.correcoes.length > 0) }
+  const origin = { x: DIAGRAM_ORIGIN.x, y: DIAGRAM_ORIGIN.y + (hasNodes ? diagram.h + TABLE_GAP : 0) }
+  const { tables, block } = positionTables(state.tables, origin, state.positions)
+  const size = block.h === 0 ? diagram : { w: Math.max(diagram.w, block.w), h: origin.y - DIAGRAM_ORIGIN.y + block.h }
+  return { tables, areas: areas(size, state.corrections.length > 0) }
 }
 
 function emptyView(state: BoardState): BoardView {
   return {
-    aulaId: state.aulaId,
-    titulo: null,
-    nos: [],
-    ligacoes: [],
-    notas: [],
-    correcoes: [],
-    vocabulario: [],
-    ocultos: [],
+    lessonId: state.lessonId,
+    title: null,
+    nodes: [],
+    edges: [],
+    notes: [],
+    corrections: [],
+    vocabulary: [],
+    hidden: [],
     areas: areas({ w: 0, h: 0 }, false),
-    marcacoes: [],
-    tabelas: [],
+    markups: [],
+    tables: [],
   }
 }
 
@@ -166,6 +166,6 @@ function emptyView(state: BoardState): BoardView {
  */
 export async function deleteByUser(store: BoardStore, lessonId: string, ids: readonly string[]): Promise<void> {
   await store.apply((s) =>
-    s.aulaId === lessonId ? { ok: true, value: deleteElements(s, ids).state } : { ok: false, error: 'aula diferente' },
+    s.lessonId === lessonId ? { ok: true, value: deleteElements(s, ids).state } : { ok: false, error: 'aula diferente' },
   )
 }

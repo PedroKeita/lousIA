@@ -7,19 +7,19 @@ import { MOVE_MS, QUESTION, toRichTextWithMarks, type Color, type Font, type Tex
 export interface RenderContext {
   readonly editor: Editor
   /** Exam mode: ids hidden in this snapshot ("?" instead of the text, same layout). */
-  readonly ocultos: ReadonlySet<string>
+  readonly hidden: ReadonlySet<string>
   /** Texts created in this render (handwriting animation runs after the layout measured everything). */
-  readonly novos: NewText[]
+  readonly created: NewText[]
   /** Last text/style applied per shape (to update only what changed). */
-  readonly textos: Map<TLShapeId, { text: string; color: Color; size: Size; font: Font }>
+  readonly texts: Map<TLShapeId, { text: string; color: Color; size: Size; font: Font }>
   /** Last label/colour/size applied per node or caption. */
-  readonly nosAplicados: Map<TLShapeId, string>
+  readonly appliedNodes: Map<TLShapeId, string>
   /** An edit arrived mid-animation: stop the animation (the next update writes the new text). */
-  readonly textoMudou: (id: TLShapeId) => void
+  readonly onTextChanged: (id: TLShapeId) => void
 }
 
 /** Displayed text: "?" when the element is hidden in exam mode. */
-export const display = (ctx: RenderContext, id: string, text: string): string => (ctx.ocultos.has(id) ? QUESTION : text)
+export const display = (ctx: RenderContext, id: string, text: string): string => (ctx.hidden.has(id) ? QUESTION : text)
 
 /** Creates a text shape, or updates its text/style and animates it to the new position. */
 export function upsertText(
@@ -38,16 +38,16 @@ export function upsertText(
   const existing = editor.getShape(id)
   if (!existing) {
     editor.createShape({ id, type: 'text', x: pos.x, y: pos.y, props: { richText, color, font, size, autoSize: false, w } })
-    ctx.textos.set(id, { text, color, size, font })
+    ctx.texts.set(id, { text, color, size, font })
     // the handwriting animation rewrites the text without marks: struck-through texts appear ready
-    if (id !== NOTES_HEADER_ID && id !== CORRECTIONS_HEADER_ID && !marks?.length) ctx.novos.push({ id, type: 'text', texto: text })
+    if (id !== NOTES_HEADER_ID && id !== CORRECTIONS_HEADER_ID && !marks?.length) ctx.created.push({ id, type: 'text', text: text })
     return
   }
-  const current = ctx.textos.get(id)
+  const current = ctx.texts.get(id)
   if (!current || current.text !== text || current.color !== color || current.size !== size || current.font !== font) {
-    ctx.textoMudou(id)
+    ctx.onTextChanged(id)
     editor.updateShape({ id, type: 'text', props: { richText, color, font, size } })
-    ctx.textos.set(id, { text, color, size, font })
+    ctx.texts.set(id, { text, color, size, font })
   }
   if (existing.x !== pos.x || existing.y !== pos.y) {
     editor.animateShape({ id, type: 'text', x: pos.x, y: pos.y }, { animation: { duration: MOVE_MS } })

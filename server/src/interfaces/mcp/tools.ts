@@ -22,23 +22,23 @@ export function registerTools(
   store: BoardStore,
   boardUrl: () => string,
   images: ImageDependencies = defaultDependencies(),
-  /** Archives the lesson before lousa_limpar (Persistencia.arquivar). */
+  /** Archives the lesson before board_clear (Persistencia.arquivar). */
   archive: (s: BoardState) => Promise<string | null> = async () => null,
   deck: Deck | null = null,
   obsidian: {
-    pastaExportes: string | null
-    cofre?: () => Promise<Result<string>>
-    esperaPngMs?: number
-    agora?: () => Date
-    modos?: ReadonlySet<Mode>
+    exportsDir: string | null
+    vault?: () => Promise<Result<string>>
+    pngWaitMs?: number
+    now?: () => Date
+    modes?: ReadonlySet<Mode>
   } = {
-    pastaExportes: null,
+    exportsDir: null,
   },
-  /** Archived lessons (list and delete); without it, lousa_historico is not registered. */
+  /** Archived lessons (list and delete); without it, board_archive is not registered. */
   archiveAccess: ArchiveAccess | null = null,
 ): void {
   /** Modes that are off (LOUSA_MODOS) do not register their tools: fewer tokens in every message. */
-  const modes = obsidian.modos ?? new Set(MODES)
+  const modes = obsidian.modes ?? new Set(MODES)
   const nothing = (() => undefined) as unknown as McpServer['registerTool']
   const ctx: ToolContext = {
     server,
@@ -47,10 +47,10 @@ export function registerTools(
     images: images,
     archive: archive,
     deck,
-    exportsDir: obsidian.pastaExportes,
-    openVault: obsidian.cofre ?? (() => openVault()),
-    pngWaitMs: obsidian.esperaPngMs,
-    now: obsidian.agora ?? (() => new Date()),
+    exportsDir: obsidian.exportsDir,
+    openVault: obsidian.vault ?? (() => openVault()),
+    pngWaitMs: obsidian.pngWaitMs,
+    now: obsidian.now ?? (() => new Date()),
     register: (mode) => (modes.has(mode) ? server.registerTool.bind(server) : nothing),
   }
 

@@ -5,7 +5,7 @@ export type ConnectionStatus = 'conectando' | 'conectado' | 'desconectado'
 export interface BoardHandlers {
   /** `first` = first snapshot of this connection (reload/reconnect): do not animate. */
   onSnapshot: (board: BoardView, first: boolean) => void
-  onComando: (command: Command) => void
+  onCommand: (command: Command) => void
   onStatus: (s: ConnectionStatus) => void
 }
 
@@ -18,8 +18,8 @@ const RETRY_MS = 1500
  */
 export interface BoardConnection {
   /** Sends the user's markups (ignored while disconnected: the next send carries the full list). */
-  enviar: (msg: MarkupsMsg | DeleteMsg) => void
-  fechar: () => void
+  send: (msg: MarkupsMsg | DeleteMsg) => void
+  close: () => void
 }
 
 export function connectBoard(handlers: BoardHandlers): BoardConnection {
@@ -51,7 +51,7 @@ export function connectBoard(handlers: BoardHandlers): BoardConnection {
       }
       const msg = parsed.data
       if (msg.type !== 'snapshot') {
-        handlers.onComando(msg)
+        handlers.onCommand(msg)
         return
       }
       if (msg.version < lastVersion) return
@@ -68,10 +68,10 @@ export function connectBoard(handlers: BoardHandlers): BoardConnection {
 
   connect()
   return {
-    enviar: (msg) => {
+    send: (msg) => {
       if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg))
     },
-    fechar: () => {
+    close: () => {
       stopped = true
       clearTimeout(retry)
       socket?.close()

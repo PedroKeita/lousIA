@@ -34,23 +34,23 @@ export class BoardRenderer {
     const added: NewText[] = []
     const ctx: RenderContext = {
       editor: this.editor,
-      ocultos: new Set(board.ocultos),
-      novos: added,
-      textos: this.texts,
-      nosAplicados: this.appliedNodes,
-      textoMudou: (id) => this.handwriting.cancel(id),
+      hidden: new Set(board.hidden),
+      created: added,
+      texts: this.texts,
+      appliedNodes: this.appliedNodes,
+      onTextChanged: (id) => this.handwriting.cancel(id),
     }
     this.editor.run(() => {
-      if (board.aulaId !== this.lessonId) {
+      if (board.lessonId !== this.lessonId) {
         this.clearAll()
-        this.lessonId = board.aulaId
+        this.lessonId = board.lessonId
       }
       this.renderTitle(board, added)
       renderNodes(ctx, board)
       renderEdges(ctx, board)
       renderNotes(ctx, board)
       renderCorrections(ctx, board)
-      renderTables(this.editor, board.tabelas, ctx.ocultos)
+      renderTables(this.editor, board.tables, ctx.hidden)
     })
     if (animate) this.handwriting.start(added)
   }
@@ -76,8 +76,8 @@ export class BoardRenderer {
   /** tldraw shapes that represent a board element (node, image + caption, note, correction, table). */
   shapeIdsFor(id: string): TLShapeId[] {
     const correction = ['e', 'c', 'x'].map((part) => correctionShapeId(id, part))
-    // table: every cell and the title (prefix lousa_tab_<id>~)
-    const table = [...this.editor.getCurrentPageShapeIds()].filter((sid) => sid.startsWith(`shape:${PREFIX}tab_${id}~`))
+    // table: every cell and the title (prefix board_table_<id>~)
+    const table = [...this.editor.getCurrentPageShapeIds()].filter((sid) => sid.startsWith(`shape:${PREFIX}table_${id}~`))
     return [nodeId(id), captionShapeId(id), noteId(id), vocabShapeId(id), ...correction, ...table].filter((sid) =>
       this.editor.getShape(sid),
     )
@@ -93,18 +93,18 @@ export class BoardRenderer {
   }
 
   private renderTitle(board: BoardView, added: NewText[]): void {
-    if (!board.titulo) return
-    const { x, y } = board.areas.titulo
-    const richText = toRichText(board.titulo)
+    if (!board.title) return
+    const { x, y } = board.areas.title
+    const richText = toRichText(board.title)
     if (this.editor.getShape(TITLE_ID)) {
-      if (this.appliedTitle !== board.titulo) {
+      if (this.appliedTitle !== board.title) {
         this.handwriting.cancel(TITLE_ID)
         this.editor.updateShape({ id: TITLE_ID, type: 'text', props: { richText } })
       }
     } else {
       this.editor.createShape({ id: TITLE_ID, type: 'text', x, y, props: { richText, size: 'xl', color: 'blue', font: 'draw' } })
-      added.push({ id: TITLE_ID, type: 'text', texto: board.titulo })
+      added.push({ id: TITLE_ID, type: 'text', text: board.title })
     }
-    this.appliedTitle = board.titulo
+    this.appliedTitle = board.title
   }
 }

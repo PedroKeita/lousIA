@@ -15,7 +15,7 @@ export const exportFilePath = (dir: string, request: string) => join(dir, `${req
  */
 export async function requestPng(store: BoardStore, dir: string, waitMs = PNG_WAIT_MS): Promise<Uint8Array | null> {
   const request = randomBytes(8).toString('hex')
-  await store.sendCommand({ type: 'exportar_png', pedido: request })
+  await store.sendCommand({ type: 'export_png', pedido: request })
   const file = exportFilePath(dir, request)
   const end = Date.now() + waitMs
   while (Date.now() < end) {

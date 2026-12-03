@@ -20,13 +20,13 @@ const ok = (r: { ok: boolean; value?: BoardState; error?: string }): BoardState 
 const lesson = (): BoardState =>
   ok(
     writeNote(
-      ok(addDiagram(clearBoard(EMPTY_BOARD, 'Sistema Solar'), [{ id: 'sol', rotulo: 'Sol', tipo: 'conceito', cor: 'yellow' }], [])),
+      ok(addDiagram(clearBoard(EMPTY_BOARD, 'Sistema Solar'), [{ id: 'sol', label: 'Sol', kind: 'concept', color: 'yellow' }], [])),
       {
         id: 'dica',
-        texto: 'O Sol é uma estrela',
-        estilo: 'lista',
-        tamanho: 'grande',
-        cor: 'orange',
+        text: 'O Sol é uma estrela',
+        style: 'list',
+        size: 'large',
+        color: 'orange',
       },
     ),
   )
@@ -48,7 +48,7 @@ describe('Persistencia', () => {
     p.save(lesson())
     await p.flush()
     const json = JSON.parse(await readFile(p.file, 'utf8'))
-    expect(json.versao).toBe(1)
+    expect(json.version).toBe(2)
     expect(await new Storage(dir, 0).load()).toEqual(lesson())
   })
 
@@ -61,7 +61,7 @@ describe('Persistencia', () => {
 
   it('refuses a file with the wrong shape too', async () => {
     const p = new Storage(dir, 0)
-    await writeFile(p.file, JSON.stringify({ versao: 1, salvoEm: 'x', estado: { aulaId: 1, nos: 'x' } }), 'utf8')
+    await writeFile(p.file, JSON.stringify({ version: 1, savedAt: 'x', state: { lessonId: 1, nodes: 'x' } }), 'utf8')
     expect(await p.load()).toBeNull()
   })
 
@@ -70,15 +70,15 @@ describe('Persistencia', () => {
     expect(await p.archiveLesson(EMPTY_BOARD)).toBeNull()
     const file = await p.archiveLesson(lesson())
     expect(file).toMatch(/historico[\\/]2026-12-01_153005_sistema-solar\.json$/)
-    expect(JSON.parse(await readFile(file!, 'utf8')).estado.titulo).toBe('Sistema Solar')
+    expect(JSON.parse(await readFile(file!, 'utf8')).state.title).toBe('Sistema Solar')
   })
 
   it('saves corrections and vocabulary and brings them back on load', async () => {
     const p = new Storage(dir, 0)
     const state: BoardState = {
       ...lesson(),
-      correcoes: [{ id: 'c1', errado: 'I have 20 years', certo: 'I am 20 years old', idioma: 'en' }],
-      vocabulario: [{ id: 'v1', palavra: 'however', traducao: 'porém', exemplo: 'However, …', idioma: 'en' }],
+      corrections: [{ id: 'c1', wrong: 'I have 20 years', right: 'I am 20 years old', language: 'en' }],
+      vocabulary: [{ id: 'v1', word: 'however', translation: 'porém', example: 'However, …', language: 'en' }],
     }
     p.save(state)
     await p.flush()
@@ -113,18 +113,18 @@ describe('Persistencia', () => {
     }
 
     const first = await setup()
-    await first.client.callTool({ name: 'lousa_limpar', arguments: { titulo: 'Sistema Solar' } })
-    await first.client.callTool({ name: 'lousa_diagrama', arguments: { nos: [{ id: 'sol', rotulo: 'Sol', tipo: 'conceito' }] } })
-    await first.client.callTool({ name: 'lousa_escrever', arguments: { id: 'dica', texto: 'Estrela', estilo: 'lista' } })
+    await first.client.callTool({ name: 'board_clear', arguments: { title: 'Sistema Solar' } })
+    await first.client.callTool({ name: 'board_diagram', arguments: { nodes: [{ id: 'sol', label: 'Sol', kind: 'concept' }] } })
+    await first.client.callTool({ name: 'board_write', arguments: { id: 'dica', text: 'Estrela', style: 'list' } })
     await first.persistencia.flush()
     const before = first.store.getState()
 
     const restarted = await setup()
     expect(restarted.store.getState()).toEqual(before)
-    expect(restarted.store.getView().nos.map((n) => n.id)).toEqual(['sol'])
+    expect(restarted.store.getView().nodes.map((n) => n.id)).toEqual(['sol'])
 
-    // lousa_limpar archives the previous lesson before clearing
-    const r = (await restarted.client.callTool({ name: 'lousa_limpar', arguments: { titulo: 'Planetas' } })) as {
+    // board_clear archives the previous lesson before clearing
+    const r = (await restarted.client.callTool({ name: 'board_clear', arguments: { title: 'Planetas' } })) as {
       content: { text: string }[]
     }
     expect(r.content[0].text).toMatch(/arquivada no histórico/)

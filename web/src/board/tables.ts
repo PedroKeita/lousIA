@@ -1,12 +1,12 @@
 import { createShapeId, toRichText, type Editor, type TLShapeId } from 'tldraw'
 import type { ColorName, TableView } from '../../../shared/board.ts'
 
-const PREFIX = 'lousa_tab_'
+const PREFIX = 'board_table_'
 /** Height of the title above the grid (the server reserves the same space: TABLE_TITLE_H). */
 const TITLE_H = 44
 const QUESTION = '?'
 
-/** One shape per cell: `lousa_tab_<id>~<row>x<column>` (row 0 = header); title: `~t`. */
+/** One shape per cell: `board_table_<id>~<row>x<column>` (row 0 = header); title: `~t`. */
 const cellShapeId = (table: string, line: number, column: number): TLShapeId => createShapeId(`${PREFIX}${table}~${line}x${column}`)
 const titleShapeId = (table: string): TLShapeId => createShapeId(`${PREFIX}${table}~t`)
 
@@ -23,7 +23,7 @@ export function cellStyle(line: number, column: number, firstColumnIsLabels: boo
 }
 
 /** If the 1st column header is empty (e.g. ['', 'A', 'B']), the 1st column holds row labels. */
-export const hasRowLabelColumn = (t: Pick<TableView, 'colunas'>): boolean => t.colunas[0].trim() === ''
+export const hasRowLabelColumn = (t: Pick<TableView, 'columns'>): boolean => t.columns[0].trim() === ''
 
 /**
  * Draws the tables as a grid of rectangles with the text in the middle. Only renders: the server already
@@ -33,7 +33,7 @@ export function renderTables(editor: Editor, tables: readonly TableView[], hidde
   const wanted = new Set<TLShapeId>()
   for (const t of tables) {
     const hidden = hiddenIds.has(t.id)
-    if (t.titulo) {
+    if (t.title) {
       const id = titleShapeId(t.id)
       wanted.add(id)
       upsertTitle(
@@ -41,11 +41,11 @@ export function renderTables(editor: Editor, tables: readonly TableView[], hidde
         id,
         t.x,
         t.y - TITLE_H,
-        t.titulo,
-        t.larguras.reduce((a, b) => a + b, 0),
+        t.title,
+        t.widths.reduce((a, b) => a + b, 0),
       )
     }
-    const grid = [t.colunas, ...t.linhas]
+    const grid = [t.columns, ...t.rows]
     const labels = hasRowLabelColumn(t)
     let y = t.y
     grid.forEach((line, l) => {
@@ -54,10 +54,10 @@ export function renderTables(editor: Editor, tables: readonly TableView[], hidde
         const id = cellShapeId(t.id, l, c)
         wanted.add(id)
         const content = hidden && l > 0 ? QUESTION : text
-        upsertCell(editor, id, { x, y, w: t.larguras[c], h: t.alturas[l] }, content, cellStyle(l, c, labels))
-        x += t.larguras[c]
+        upsertCell(editor, id, { x, y, w: t.widths[c], h: t.heights[l] }, content, cellStyle(l, c, labels))
+        x += t.widths[c]
       })
-      y += t.alturas[l]
+      y += t.heights[l]
     })
   }
   const leftover = [...editor.getCurrentPageShapeIds()].filter((id) => id.startsWith(`shape:${PREFIX}`) && !wanted.has(id))

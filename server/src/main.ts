@@ -48,15 +48,15 @@ async function main(): Promise<void> {
     log(`lousa restaurada de ${storage.file}`)
   }
   // the teacher's manual goes ONCE in the server instructions (not in every tool description)
-  const { modos, invalidos } = parseModes(process.env.LOUSA_MODOS)
-  if (invalidos.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalidos.join(', ')}). Válidos: ${MODES.join(', ')}, tudo`)
-  log(`modos ligados: ${[...modos].join(', ')}`)
+  const { modes, invalid } = parseModes(process.env.LOUSA_MODOS)
+  if (invalid.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalid.join(', ')}). Válidos: ${MODES.join(', ')}, all`)
+  log(`modos ligados: ${[...modes].join(', ')}`)
   let boardUrl = `http://localhost:${port}`
   const deck = new Deck(storage.dir)
   const exportsDir = join(storage.dir, 'exportes')
   // a factory: stdio (Desktop, direct) and the /mcp endpoint (bridge) use the same tools and the same state
   const createMcp = () => {
-    const server = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instructions(modos) })
+    const server = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instructions(modes) })
     registerTools(
       server,
       store,
@@ -64,11 +64,11 @@ async function main(): Promise<void> {
       undefined,
       (s) => storage.archiveLesson(s),
       deck,
-      { pastaExportes: exportsDir, modos },
+      { exportsDir: exportsDir, modes },
       {
-        listar: () => storage.listArchive(),
-        apagar: (fileName) => storage.deleteArchived(fileName),
-        apagarTudo: () => storage.deleteAllArchived(),
+        list: () => storage.listArchive(),
+        delete: (fileName) => storage.deleteArchived(fileName),
+        deleteAll: () => storage.deleteAllArchived(),
       },
     )
     return server
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
   }
 
   // On some machines a process's FIRST DNS lookup takes several seconds (afterwards the OS caches it).
-  // Warms up the recommended image source so the first lousa_imagem does not run past its 10 s limit.
+  // Warms up the recommended image source so the first board_image does not run past its 10 s limit.
   for (const host of RECOMMENDED_IMAGE_HOSTS) lookup(host, { all: true }, () => {})
 
   try {
@@ -98,7 +98,7 @@ async function main(): Promise<void> {
       store.subscribe(() => storage.save(store.getState()))
       storage.save(store.getState())
     }
-    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes: exportsDir, criarMcp: createMcp }, saveToDisk)
+    const mode = await startBoardServer(store, port, findStaticDir(), deck, { exportsDir: exportsDir, createMcp: createMcp }, saveToDisk)
     boardUrl = mode.url
     if (mode.mode === 'principal') store.subscribe(() => storage.save(store.getState()))
   } catch (err) {

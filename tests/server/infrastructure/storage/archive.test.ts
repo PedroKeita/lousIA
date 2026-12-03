@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { Storage } from '../../../../server/src/infrastructure/storage/persistence.ts'
 import { EMPTY_BOARD, type BoardState } from '../../../../server/src/domain/board/lesson.ts'
 
-const lesson = (lessonId: string, title: string): BoardState => ({ ...EMPTY_BOARD, aulaId: lessonId, titulo: title })
+const lesson = (lessonId: string, title: string): BoardState => ({ ...EMPTY_BOARD, lessonId: lessonId, title: title })
 
 describe('archive of lessons', () => {
   let dir: string
@@ -21,15 +21,15 @@ describe('archive of lessons', () => {
 
   it('lists the archived lessons with title and file name', async () => {
     const items = await p.listArchive()
-    expect(items.map((i) => i.titulo).sort()).toEqual(['Fotossíntese', 'Revolução Russa'])
-    expect(items.every((i) => i.nome.endsWith('.json'))).toBe(true)
+    expect(items.map((i) => i.title).sort()).toEqual(['Fotossíntese', 'Revolução Russa'])
+    expect(items.every((i) => i.name.endsWith('.json'))).toBe(true)
   })
 
   it('deletes one archived lesson by name and leaves the others alone', async () => {
     const [first] = await p.listArchive()
-    expect(await p.deleteArchived(first.nome)).toBe(true)
+    expect(await p.deleteArchived(first.name)).toBe(true)
     expect(await p.listArchive()).toHaveLength(1)
-    expect(await p.deleteArchived(first.nome)).toBe(false)
+    expect(await p.deleteArchived(first.name)).toBe(false)
   })
 
   it('deletes everything that is archived', async () => {

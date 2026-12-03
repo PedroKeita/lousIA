@@ -72,10 +72,10 @@ async function listNotes(root: string): Promise<string[]> {
 }
 
 export interface VaultMatch {
-  nota: string
-  caminho: string
-  pontos: number
-  trechos: string[]
+  note: string
+  path: string
+  points: number
+  excerpts: string[]
 }
 
 /** Excerpts around the matches (up to 2 per note). */
@@ -117,16 +117,16 @@ export async function searchVault(root: string, query: string): Promise<VaultMat
       }
       if (points > 0)
         matches.push({
-          nota: basename(file, '.md'),
-          caminho: relative(root, real).split(sep).join('/'),
-          pontos: points,
-          trechos: excerpts(content, ts),
+          note: basename(file, '.md'),
+          path: relative(root, real).split(sep).join('/'),
+          points: points,
+          excerpts: excerpts(content, ts),
         })
     } catch {
       /* file disappeared or no permission: skip it */
     }
   }
-  return matches.sort((a, b) => b.pontos - a.pontos || a.nota.localeCompare(b.nota)).slice(0, MAX_RESULTS)
+  return matches.sort((a, b) => b.points - a.points || a.note.localeCompare(b.note)).slice(0, MAX_RESULTS)
 }
 
 /** Safe file name (Windows/macOS/Linux). */
@@ -151,7 +151,7 @@ export async function saveToVault(
   baseName: string,
   setup: (attachment: string | null) => string,
   png: Uint8Array | null,
-): Promise<Result<{ nota: string; anexo: string | null }>> {
+): Promise<Result<{ note: string; attachment: string | null }>> {
   const dir = join(root, LOUSIA_DIR)
   const attachments = join(dir, 'anexos')
   await mkdir(png ? attachments : dir, { recursive: true })
@@ -167,7 +167,7 @@ export async function saveToVault(
     await writeFile(join(attachments, attachment), png, { flag: 'wx' })
   }
   await writeFile(join(dir, `${noteName}.md`), setup(attachment), { encoding: 'utf8', flag: 'wx' }) // wx: nunca sobrescreve
-  return { ok: true, value: { nota: `${LOUSIA_DIR}/${noteName}.md`, anexo: attachment ? `${LOUSIA_DIR}/anexos/${attachment}` : null } }
+  return { ok: true, value: { note: `${LOUSIA_DIR}/${noteName}.md`, attachment: attachment ? `${LOUSIA_DIR}/anexos/${attachment}` : null } }
 }
 
 async function fileExists(p: string): Promise<boolean> {

@@ -1,11 +1,12 @@
 import { allIds, type BoardState } from './lesson.ts'
 
-const MARKUP_TYPE: Record<string, string> = {
-  desenho: 'desenho à mão',
-  texto: 'texto escrito',
-  forma: 'forma',
-  seta: 'seta/linha',
-  outro: 'marcação',
+/** Markup kinds as Claude reads them in board_read (Portuguese on purpose). */
+const MARKUP_LABEL: Record<string, string> = {
+  drawing: 'desenho à mão',
+  text: 'texto escrito',
+  shape: 'forma',
+  arrow: 'seta/linha',
+  other: 'marcação',
 }
 
 /** Text summary of the board state, so Claude can "read" what is drawn and what the user marked. */
@@ -13,69 +14,69 @@ const truncate = (t: string, n = 40) => (t.length > n ? `${t.slice(0, n - 1)}…
 
 /** Short version (default): one line per group, ids with labels; markups always complete. */
 function shortSummary(s: BoardState): string[] {
-  const lines = [`Título: ${s.titulo ?? '(sem título)'} · ${s.nos.length} nós, ${s.ligacoes.length} ligações`]
-  if (s.nos.length) lines.push(`Nós: ${s.nos.map((n) => `${n.id} "${truncate(n.rotulo, 24)}"${n.imagem ? ' [imagem]' : ''}`).join('; ')}`)
-  if (s.notas.length) lines.push(`Anotações: ${s.notas.map((n) => `${n.id} "${truncate(n.texto)}"`).join('; ')}`)
-  if (s.correcoes.length) lines.push(`Correções: ${s.correcoes.map((c) => `${c.id} "${truncate(c.errado, 30)}"`).join('; ')}`)
-  if (s.vocabulario.length) lines.push(`Vocabulário: ${s.vocabulario.map((v) => `${v.id} ${v.palavra}`).join('; ')}`)
-  if (s.tabelas.length)
+  const lines = [`Título: ${s.title ?? '(sem título)'} · ${s.nodes.length} nós, ${s.edges.length} ligações`]
+  if (s.nodes.length) lines.push(`Nós: ${s.nodes.map((n) => `${n.id} "${truncate(n.label, 24)}"${n.image ? ' [imagem]' : ''}`).join('; ')}`)
+  if (s.notes.length) lines.push(`Anotações: ${s.notes.map((n) => `${n.id} "${truncate(n.text)}"`).join('; ')}`)
+  if (s.corrections.length) lines.push(`Correções: ${s.corrections.map((c) => `${c.id} "${truncate(c.wrong, 30)}"`).join('; ')}`)
+  if (s.vocabulary.length) lines.push(`Vocabulário: ${s.vocabulary.map((v) => `${v.id} ${v.word}`).join('; ')}`)
+  if (s.tables.length)
     lines.push(
-      `Tabelas: ${s.tabelas.map((t) => `${t.id} (${t.colunas.length}×${t.linhas.length}${t.titulo ? ` "${truncate(t.titulo)}"` : ''})`).join('; ')}`,
+      `Tabelas: ${s.tables.map((t) => `${t.id} (${t.columns.length}×${t.rows.length}${t.title ? ` "${truncate(t.title)}"` : ''})`).join('; ')}`,
     )
-  if (s.ocultos.length) lines.push(`Escondidos na prova: ${s.ocultos.join(', ')} (não diga a resposta antes de ele tentar)`)
+  if (s.hidden.length) lines.push(`Escondidos na prova: ${s.hidden.join(', ')} (não diga a resposta antes de ele tentar)`)
   return lines
 }
 
-export function summarizeBoard(s: BoardState, detail: 'resumo' | 'completo' = 'completo'): string {
+export function summarizeBoard(s: BoardState, detail: 'summary' | 'full' = 'full'): string {
   if (
-    s.titulo === null &&
-    s.nos.length === 0 &&
-    s.notas.length === 0 &&
-    s.correcoes.length === 0 &&
-    s.vocabulario.length === 0 &&
-    s.tabelas.length === 0 &&
-    s.marcacoes.length === 0
+    s.title === null &&
+    s.nodes.length === 0 &&
+    s.notes.length === 0 &&
+    s.corrections.length === 0 &&
+    s.vocabulary.length === 0 &&
+    s.tables.length === 0 &&
+    s.markups.length === 0
   ) {
-    return 'A lousa está vazia. Use lousa_limpar para começar uma aula.'
+    return 'A lousa está vazia. Use board_clear para começar uma aula.'
   }
-  const lines: string[] = detail === 'resumo' ? shortSummary(s) : [`Título: ${s.titulo ?? '(sem título)'}`]
-  if (detail === 'resumo') return [...lines, ...markupsAsText(s)].join('\n')
+  const lines: string[] = detail === 'summary' ? shortSummary(s) : [`Título: ${s.title ?? '(sem título)'}`]
+  if (detail === 'summary') return [...lines, ...markupsAsText(s)].join('\n')
 
-  const diagram = s.nos.filter((n) => !n.imagem)
-  const images = s.nos.filter((n) => n.imagem)
+  const diagram = s.nodes.filter((n) => !n.image)
+  const images = s.nodes.filter((n) => n.image)
   lines.push('', `Nós do diagrama (${diagram.length}):`)
-  for (const n of diagram) lines.push(`- ${n.id}: "${n.rotulo}" (${n.tipo}${n.cor ? `, ${n.cor}` : ''})`)
+  for (const n of diagram) lines.push(`- ${n.id}: "${n.label}" (${n.kind}${n.color ? `, ${n.color}` : ''})`)
   if (images.length) {
     lines.push('', `Imagens/ilustrações (${images.length}):`)
-    for (const n of images) lines.push(`- ${n.id}: legenda "${n.rotulo}"`)
+    for (const n of images) lines.push(`- ${n.id}: legenda "${n.label}"`)
   }
-  if (s.ligacoes.length) {
-    lines.push('', `Ligações (${s.ligacoes.length}):`)
-    for (const l of s.ligacoes) lines.push(`- ${l.de} → ${l.para}${l.rotulo ? ` ("${l.rotulo}")` : ''}`)
+  if (s.edges.length) {
+    lines.push('', `Ligações (${s.edges.length}):`)
+    for (const l of s.edges) lines.push(`- ${l.from} → ${l.to}${l.label ? ` ("${l.label}")` : ''}`)
   }
-  if (s.notas.length) {
-    lines.push('', `Anotações (${s.notas.length}):`)
-    for (const n of s.notas) lines.push(`- ${n.id}: "${n.texto}" (${n.estilo}, ${n.tamanho}${n.cor ? `, ${n.cor}` : ''})`)
-  }
-
-  if (s.correcoes.length) {
-    lines.push('', `Correções (${s.correcoes.length}):`)
-    for (const c of s.correcoes)
-      lines.push(`- ${c.id} [${c.idioma}]: "${c.errado}" → "${c.certo}"${c.explicacao ? ` (${c.explicacao})` : ''}`)
-  }
-  if (s.vocabulario.length) {
-    lines.push('', `Vocabulário (${s.vocabulario.length}):`)
-    for (const v of s.vocabulario) lines.push(`- ${v.id} [${v.idioma}]: ${v.palavra} = ${v.traducao} — "${v.exemplo}"`)
-  }
-  for (const t of s.tabelas) {
-    lines.push('', `Tabela ${t.id}${t.titulo ? ` "${t.titulo}"` : ''}:`, `| ${t.colunas.join(' | ')} |`)
-    for (const l of t.linhas) lines.push(`| ${l.join(' | ')} |`)
+  if (s.notes.length) {
+    lines.push('', `Anotações (${s.notes.length}):`)
+    for (const n of s.notes) lines.push(`- ${n.id}: "${n.text}" (${n.style}, ${n.size}${n.color ? `, ${n.color}` : ''})`)
   }
 
-  if (s.ocultos.length) {
+  if (s.corrections.length) {
+    lines.push('', `Correções (${s.corrections.length}):`)
+    for (const c of s.corrections)
+      lines.push(`- ${c.id} [${c.language}]: "${c.wrong}" → "${c.right}"${c.explanation ? ` (${c.explanation})` : ''}`)
+  }
+  if (s.vocabulary.length) {
+    lines.push('', `Vocabulário (${s.vocabulary.length}):`)
+    for (const v of s.vocabulary) lines.push(`- ${v.id} [${v.language}]: ${v.word} = ${v.translation} — "${v.example}"`)
+  }
+  for (const t of s.tables) {
+    lines.push('', `Tabela ${t.id}${t.title ? ` "${t.title}"` : ''}:`, `| ${t.columns.join(' | ')} |`)
+    for (const l of t.rows) lines.push(`| ${l.join(' | ')} |`)
+  }
+
+  if (s.hidden.length) {
     lines.push(
       '',
-      `Escondidos na prova (${s.ocultos.length}): ${s.ocultos.join(', ')} — o usuário vê "?" no lugar; não diga a resposta antes de ele tentar.`,
+      `Escondidos na prova (${s.hidden.length}): ${s.hidden.join(', ')} — o usuário vê "?" no lugar; não diga a resposta antes de ele tentar.`,
     )
   }
 
@@ -89,16 +90,16 @@ function markupsAsText(s: BoardState): string[] {
   // newest first: it is usually what the user is asking about
   const existing = new Set(allIds(s))
   const only = (ids: readonly string[]) => ids.filter((id) => existing.has(id))
-  const markups = [...s.marcacoes].sort((a, b) => b.criadaEm - a.criadaEm)
+  const markups = [...s.markups].sort((a, b) => b.createdAt - a.createdAt)
   lines.push(`Marcações do usuário (${markups.length}, da mais recente para a mais antiga):`)
   if (markups.length === 0) lines.push('- nenhuma (o usuário não desenhou nada à mão)')
   markups.forEach((m, i) => {
-    const covers = only(m.cobre)
-    const touches = only(m.toca)
-    const near = only(m.perto)
-    const anchor = only(m.ancora)
-    const parts = [`${i === 0 ? '(MAIS RECENTE) ' : ''}${MARKUP_TYPE[m.tipo] ?? m.tipo}`]
-    if (m.texto) parts.push(`com o texto "${m.texto}"`)
+    const covers = only(m.covers)
+    const touches = only(m.touches)
+    const near = only(m.near)
+    const anchor = only(m.anchor)
+    const parts = [`${i === 0 ? '(MAIS RECENTE) ' : ''}${MARKUP_LABEL[m.kind] ?? m.kind}`]
+    if (m.text) parts.push(`com o texto "${m.text}"`)
     parts.push(`cobre: ${covers.join(', ') || '—'}`)
     parts.push(`toca: ${touches.join(', ') || '—'}`)
     parts.push(`perto: ${near.join(', ') || '—'}`)

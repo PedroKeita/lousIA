@@ -5,25 +5,25 @@ export const MAX_NOTES = 20
 
 export interface NewNote {
   readonly id?: string
-  readonly texto: string
-  readonly estilo: NoteStyle
-  readonly tamanho?: TextSize
-  readonly cor?: ColorName
+  readonly text: string
+  readonly style: NoteStyle
+  readonly size?: TextSize
+  readonly color?: ColorName
 }
 
-/** Next free id in the form nota_N. */
+/** Next free id in the form note_N. */
 function nextNoteId(state: BoardState): string {
   const used = new Set(allIds(state))
-  let n = state.notas.length + 1
-  while (used.has(`nota_${n}`)) n++
-  return `nota_${n}`
+  let n = state.notes.length + 1
+  while (used.has(`note_${n}`)) n++
+  return `note_${n}`
 }
 
 export function writeNote(state: BoardState, created: NewNote): Result<BoardState> {
-  if (state.notas.length >= MAX_NOTES) {
+  if (state.notes.length >= MAX_NOTES) {
     return {
       ok: false,
-      error: `A coluna de anotações já tem ${MAX_NOTES} itens. Apague as que não servem mais (lousa_apagar) ou chame lousa_limpar.`,
+      error: `A coluna de anotações já tem ${MAX_NOTES} itens. Apague as que não servem mais (board_delete) ou chame board_clear.`,
     }
   }
   if (created.id && allIds(state).includes(created.id)) {
@@ -31,10 +31,10 @@ export function writeNote(state: BoardState, created: NewNote): Result<BoardStat
   }
   const note: Note = {
     id: created.id ?? nextNoteId(state),
-    texto: created.texto,
-    estilo: created.estilo,
-    tamanho: created.tamanho ?? 'medio',
-    ...(created.cor ? { cor: created.cor } : {}),
+    text: created.text,
+    style: created.style,
+    size: created.size ?? 'medium',
+    ...(created.color ? { color: created.color } : {}),
   }
-  return { ok: true, value: { ...state, notas: [...state.notas, note] } }
+  return { ok: true, value: { ...state, notes: [...state.notes, note] } }
 }

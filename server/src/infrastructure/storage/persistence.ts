@@ -3,13 +3,15 @@ import { dirname, join, resolve } from 'node:path'
 import { projectRoot } from '../project-root.ts'
 import { z } from 'zod'
 import { log } from '../log.ts'
+import { migrateStorageFile } from './legacy-v1.ts'
 import { BoardStateSchema } from '../../domain/board/schema.ts'
 import type { BoardState } from '../../domain/board/lesson.ts'
 
 const DEBOUNCE_MS = 500
-const FILE_VERSION = 1
+/** Version 2: English field names. Version-1 files are converted on read (legacy-v1.ts). */
+const FILE_VERSION = 2
 
-const StorageFileSchema = z.object({ versao: z.literal(FILE_VERSION), salvoEm: z.string(), estado: BoardStateSchema })
+const StorageFileSchema = z.object({ version: z.literal(FILE_VERSION), savedAt: z.string(), state: BoardStateSchema })
 
 /**
  * Board data folder: LOUSA_DADOS_DIR or <project root>/.lousa-cache.
@@ -22,7 +24,7 @@ export function dataDir(): string {
 }
 
 const hasContent = (s: BoardState) =>
-  s.titulo !== null || s.nos.length > 0 || s.notas.length > 0 || s.correcoes.length > 0 || s.vocabulario.length > 0 || s.tabelas.length > 0
+  s.title !== null || s.nodes.length > 0 || s.notes.length > 0 || s.corrections.length > 0 || s.vocabulary.length > 0 || s.tables.length > 0
 
 /** "Como funciona uma API REST!" → "como-funciona-uma-api-rest" */
 export function slug(text: string): string {
@@ -49,7 +51,7 @@ async function writeAtomically(file: string, content: string): Promise<void> {
 
 /**
  * Saves the board to <data>/lousa.json (debounced, atomic write), loads it on start
- * and archives lessons into <data>/historico/ before lousa_limpar.
+ * and archives lessons into <data>/historico/ before board_clear.
  */
 export class Storage {
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -80,8 +82,8 @@ export class Storage {
     } catch {
       /* falls through to the validation below */
     }
-    const parsed = StorageFileSchema.safeParse(json)
-    if (parsed.success) return parsed.data.estado
+    const parsed = StorageFileSchema.safeParse(migrateStorageFile(json))
+    if (parsed.success) return parsed.data.state
     const bad = `${this.file}.bad`
     log(`lousa.json inválido; começando vazia. O arquivo foi guardado em ${bad}`)
     await rename(this.file, bad).catch((err) => log('não consegui renomear o arquivo inválido', err))
@@ -101,7 +103,7 @@ export class Storage {
     const state = this.pending
     this.pending = null
     if (!state) return this.writing
-    const content = JSON.stringify({ versao: FILE_VERSION, salvoEm: this.now().toISOString(), estado: state }, null, 2)
+    const content = JSON.stringify({ version: FILE_VERSION, savedAt: this.now().toISOString(), state: state }, null, 2)
     this.writing = this.writing.then(() => writeAtomically(this.file, content)).catch((err) => log('falha ao salvar lousa.json', err))
     return this.writing
   }
@@ -109,9 +111,9 @@ export class Storage {
   /** Archives the lesson into historico/<date>_<title>.json. An empty lesson is not archived. Returns the path. */
   async archiveLesson(state: BoardState): Promise<string | null> {
     if (!hasContent(state)) return null
-    const name = `${stamp(this.now())}_${slug(state.titulo ?? 'sem-titulo')}.json`
+    const name = `${stamp(this.now())}_${slug(state.title ?? 'sem-titulo')}.json`
     const file = join(this.dir, 'historico', name)
-    await writeAtomically(file, JSON.stringify({ versao: FILE_VERSION, salvoEm: this.now().toISOString(), estado: state }, null, 2))
+    await writeAtomically(file, JSON.stringify({ version: FILE_VERSION, savedAt: this.now().toISOString(), state: state }, null, 2))
     return file
   }
 
@@ -128,7 +130,7 @@ export class Storage {
       return []
     }
     const items = await Promise.all(names.filter(isValidName).map((fileName) => readArchiveItem(join(this.archiveDir, fileName), fileName)))
-    return items.filter((i): i is ArchiveItem => i !== null).sort((a, b) => b.nome.localeCompare(a.nome))
+    return items.filter((i): i is ArchiveItem => i !== null).sort((a, b) => b.name.localeCompare(a.name))
   }
 
   /** Deletes ONE archived lesson by the exact name from the listing. A name with a path is refused. */
@@ -148,16 +150,16 @@ export class Storage {
   async deleteAllArchived(): Promise<number> {
     let deleted = 0
     for (const item of await this.listArchive()) {
-      if (await this.deleteArchived(item.nome)) deleted++
+      if (await this.deleteArchived(item.name)) deleted++
     }
     return deleted
   }
 }
 
 export interface ArchiveItem {
-  nome: string
-  titulo: string | null
-  salvoEm: string
+  name: string
+  title: string | null
+  savedAt: string
 }
 
 /** Only plain .json file names (no slashes, no "..") leave the archive folder. */
@@ -166,9 +168,9 @@ const isValidName = (fileName: string): boolean => ARCHIVE_FILE_NAME.test(fileNa
 
 async function readArchiveItem(file: string, fileName: string): Promise<ArchiveItem | null> {
   try {
-    const parsed = StorageFileSchema.safeParse(JSON.parse(await readFile(file, 'utf8')))
+    const parsed = StorageFileSchema.safeParse(migrateStorageFile(JSON.parse(await readFile(file, 'utf8'))))
     if (!parsed.success) return null
-    return { nome: fileName, titulo: parsed.data.estado.titulo, salvoEm: parsed.data.salvoEm }
+    return { name: fileName, title: parsed.data.state.title, savedAt: parsed.data.savedAt }
   } catch {
     return null
   }

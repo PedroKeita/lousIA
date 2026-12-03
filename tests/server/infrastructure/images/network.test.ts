@@ -84,7 +84,7 @@ describe('baixarImagem', () => {
   afterAll(() => new Promise<void>((r) => server.close(() => r())))
 
   // fake DNS: img.test → 127.0.0.1; ipPermitido lets the local test server through
-  const opts = { resolver: resolveTo('127.0.0.1'), ipPermitido: () => true }
+  const opts = { resolver: resolveTo('127.0.0.1'), isIpAllowed: () => true }
 
   it('downloads an image', async () => {
     const r = await downloadImage(`${base}/ok.png`, opts)
@@ -131,9 +131,9 @@ describe('baixarImagem', () => {
 describe('Wikimedia thumbnail fallback', () => {
   it('recognises thumbnails and orders the standard widths by proximity', () => {
     const t = wikimediaThumbnail('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sol.png/400px-Sol.png')
-    expect(t?.largura).toBe(400)
-    expect(t?.alternativas).toEqual([330, 500, 250, 960, 1280])
-    expect(t?.comLargura(330)).toBe('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sol.png/330px-Sol.png')
+    expect(t?.width).toBe(400)
+    expect(t?.alternatives).toEqual([330, 500, 250, 960, 1280])
+    expect(t?.withWidth(330)).toBe('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sol.png/330px-Sol.png')
     expect(wikimediaThumbnail('https://upload.wikimedia.org/wikipedia/commons/a/ab/Sol.png')).toBeNull()
     expect(wikimediaThumbnail('https://example.com/thumb/a/400px-Sol.png')).toBeNull()
   })
@@ -153,7 +153,7 @@ describe('Wikimedia thumbnail fallback', () => {
       port = (server.address() as AddressInfo).port
     })
     afterAll(() => new Promise<void>((r) => server.close(() => r())))
-    const opts = { resolver: resolveTo('127.0.0.1'), ipPermitido: () => true }
+    const opts = { resolver: resolveTo('127.0.0.1'), isIpAllowed: () => true }
 
     it('400 at the requested width → tries the nearest standard width', async () => {
       requests.length = 0

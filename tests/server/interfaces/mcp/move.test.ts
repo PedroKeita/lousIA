@@ -13,30 +13,30 @@ async function setup() {
   const store = new BoardStore()
   await store.replace({
     ...EMPTY_BOARD,
-    aulaId: '1',
-    titulo: 'Aula',
-    nos: [{ id: 'luz', rotulo: 'Luz', tipo: 'externo' }],
-    notas: [
-      { id: 'a', texto: 'Primeira', estilo: 'lista', tamanho: 'medio' },
-      { id: 'b', texto: 'Segunda', estilo: 'lista', tamanho: 'medio' },
+    lessonId: '1',
+    title: 'Aula',
+    nodes: [{ id: 'luz', label: 'Luz', kind: 'external' }],
+    notes: [
+      { id: 'a', text: 'Primeira', style: 'list', size: 'medium' },
+      { id: 'b', text: 'Segunda', style: 'list', size: 'medium' },
     ],
   })
   const mcp = new McpServer({ name: 't', version: '0' })
-  registerTools(mcp, store, () => 'x', undefined, undefined, null, { pastaExportes: null })
+  registerTools(mcp, store, () => 'x', undefined, undefined, null, { exportsDir: null })
   const [x, y] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 't', version: '0' })
   await Promise.all([mcp.connect(x), client.connect(y)])
   const call = async (args: Record<string, unknown>) =>
-    (await client.callTool({ name: 'lousa_editar', arguments: args })) as { isError?: boolean; content: { text: string }[] }
+    (await client.callTool({ name: 'board_edit', arguments: args })) as { isError?: boolean; content: { text: string }[] }
   return { store, call }
 }
 
-describe('moving elements with lousa_editar', () => {
+describe('moving elements with board_edit', () => {
   it('puts two notes side by side (lugar, then ao_lado_de)', async () => {
     const { store, call } = await setup()
-    expect((await call({ id: 'a', lugar: 'canto_inferior_esquerdo' })).isError).toBeFalsy()
-    expect((await call({ id: 'b', ao_lado_de: 'a' })).isError).toBeFalsy()
-    const [a, b] = store.getView().notas
+    expect((await call({ id: 'a', place: 'bottom_left' })).isError).toBeFalsy()
+    expect((await call({ id: 'b', next_to: 'a' })).isError).toBeFalsy()
+    const [a, b] = store.getView().notes
     expect(a.x).toBeDefined()
     expect(b.y).toBe(a.y)
     expect(b.x!).toBeGreaterThan(a.x!)
@@ -44,28 +44,28 @@ describe('moving elements with lousa_editar', () => {
 
   it('a moved node leaves the automatic layout; automatico brings it back', async () => {
     const { store, call } = await setup()
-    const before = store.getView().nos[0]
-    await call({ id: 'luz', abaixo_de: 'luz' }).then((r) => expect(r.isError).toBe(true))
-    await call({ id: 'luz', lugar: 'canto_inferior_direito' })
-    expect(store.getView().nos[0].x).not.toBe(before.x)
-    await call({ id: 'luz', automatico: true })
-    expect(store.getView().nos[0]).toMatchObject({ x: before.x, y: before.y })
+    const before = store.getView().nodes[0]
+    await call({ id: 'luz', below: 'luz' }).then((r) => expect(r.isError).toBe(true))
+    await call({ id: 'luz', place: 'bottom_right' })
+    expect(store.getView().nodes[0].x).not.toBe(before.x)
+    await call({ id: 'luz', auto: true })
+    expect(store.getView().nodes[0]).toMatchObject({ x: before.x, y: before.y })
   })
 
   it('refuses two destinations at once', async () => {
     const { call } = await setup()
-    expect((await call({ id: 'a', lugar: 'centro', ao_lado_de: 'luz' })).isError).toBe(true)
+    expect((await call({ id: 'a', place: 'center', next_to: 'luz' })).isError).toBe(true)
   })
 
   it('deleting removes the position (a reused id is not born pinned)', async () => {
     const { store, call } = await setup()
-    await call({ id: 'luz', lugar: 'centro' })
-    expect(deleteElements(store.getState(), ['luz']).state.posicoes).toEqual({})
+    await call({ id: 'luz', place: 'center' })
+    expect(deleteElements(store.getState(), ['luz']).state.positions).toEqual({})
   })
 
   it('a file saved before this version (without posicoes) still loads', () => {
-    const { posicoes: _sem, ...antigo } = EMPTY_BOARD
-    expect(BoardStateSchema.safeParse(antigo).success).toBe(true)
+    const { positions: _sem, ...previous } = EMPTY_BOARD
+    expect(BoardStateSchema.safeParse(previous).success).toBe(true)
   })
 
   it('SVG: CSS escapes and @import in style are refused; <style> is removed', () => {

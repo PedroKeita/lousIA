@@ -19,16 +19,16 @@ import { pngHeader } from '../../../fixtures/images.ts'
 const DATA = new Date(2026, 11, 1, 15, 30)
 const lesson: BoardState = {
   ...EMPTY_BOARD,
-  aulaId: '1',
-  titulo: 'Fotossíntese',
-  nos: [
-    { id: 'luz', rotulo: 'Luz do sol', tipo: 'externo' },
-    { id: 'folha', rotulo: 'Folha', tipo: 'processo' },
+  lessonId: '1',
+  title: 'Fotossíntese',
+  nodes: [
+    { id: 'luz', label: 'Luz do sol', kind: 'external' },
+    { id: 'folha', label: 'Folha', kind: 'process' },
   ],
-  ligacoes: [{ de: 'luz', para: 'folha', rotulo: 'energia' }],
-  notas: [{ id: 'f', texto: '6CO2 + 6H2O → C6H12O6', estilo: 'formula', tamanho: 'medio' }],
-  correcoes: [{ id: 'c', errado: 'I have 20 years', certo: 'I am 20 years old', idioma: 'en' }],
-  vocabulario: [{ id: 'v', palavra: 'leaf', traducao: 'folha', exemplo: 'A green leaf.', idioma: 'en' }],
+  edges: [{ from: 'luz', to: 'folha', label: 'energia' }],
+  notes: [{ id: 'f', text: '6CO2 + 6H2O → C6H12O6', style: 'formula', size: 'medium' }],
+  corrections: [{ id: 'c', wrong: 'I have 20 years', right: 'I am 20 years old', language: 'en' }],
+  vocabulary: [{ id: 'v', word: 'leaf', translation: 'folha', example: 'A green leaf.', language: 'en' }],
 }
 
 /** Folder link that works on Windows without admin (junction) and on Linux/macOS. */
@@ -64,9 +64,9 @@ describe('Obsidian', () => {
 
   it('searchVault: the title weighs more, excerpts and relative path; ignores .obsidian', async () => {
     const r = await searchVault(vault, 'fotossíntese')
-    expect(r.map((a) => a.nota)).toEqual(['Fotossíntese', 'Respiração celular'])
-    expect(r[0].caminho).toBe('Biologia/Fotossíntese.md')
-    expect(r[0].trechos[0]).toMatch(/cloroplastos/)
+    expect(r.map((a) => a.note)).toEqual(['Fotossíntese', 'Respiração celular'])
+    expect(r[0].path).toBe('Biologia/Fotossíntese.md')
+    expect(r[0].excerpts[0]).toMatch(/cloroplastos/)
     expect(await searchVault(vault, 'xyzw')).toEqual([])
     expect(terms('Fotossíntese, ação!')).toEqual(['fotossintese', 'acao'])
   })
@@ -74,15 +74,15 @@ describe('Obsidian', () => {
   it('searchVault NEVER reads outside the vault (a link to an outside folder is ignored)', async () => {
     await linkDir(outside, join(vault, 'atalho'))
     const r = await searchVault(vault, 'fotossíntese segredo')
-    expect(r.map((a) => a.nota)).not.toContain('Segredo fotossíntese')
+    expect(r.map((a) => a.note)).not.toContain('Segredo fotossíntese')
     expect(JSON.stringify(r)).not.toMatch(/FORA DO COFRE/)
   })
 
   it('salvarNoCofre: grava em LousIA/, nunca sobrescreve, nome seguro', async () => {
     const a = await saveToVault(vault, '2026-12-01 - Fotossíntese: luz?', () => 'um', null)
     const b = await saveToVault(vault, '2026-12-01 - Fotossíntese: luz?', () => 'dois', null)
-    expect(a).toEqual({ ok: true, value: { nota: 'LousIA/2026-12-01 - Fotossíntese luz.md', anexo: null } })
-    expect(b.ok && b.value.nota).toBe('LousIA/2026-12-01 - Fotossíntese luz (2).md')
+    expect(a).toEqual({ ok: true, value: { note: 'LousIA/2026-12-01 - Fotossíntese luz.md', attachment: null } })
+    expect(b.ok && b.value.note).toBe('LousIA/2026-12-01 - Fotossíntese luz (2).md')
     expect(await readFile(join(vault, 'LousIA', '2026-12-01 - Fotossíntese luz.md'), 'utf8')).toBe('um')
     expect(safeFileName('a/b\\c<>:"|?*')).toBe('a b c')
   })
@@ -97,9 +97,9 @@ describe('Obsidian', () => {
   it('buildNote: frontmatter, sections and flashcards in the front::back format', () => {
     const note = buildNote(lesson, {
       data: DATA,
-      resumo: 'Plantas fazem glicose com luz.',
-      cards: [{ frente: 'O que é clorofila?', verso: 'Pigmento verde', origem: 'extra' }],
-      anexo: '2026-12-01 - Fotossíntese.png',
+      summary: 'Plantas fazem glicose com luz.',
+      cards: [{ front: 'O que é clorofila?', back: 'Pigmento verde', source: 'extra' }],
+      attachment: '2026-12-01 - Fotossíntese.png',
     })
     expect(note).toMatch(/^---\ntitulo: "Fotossíntese"\ndata: 2026-12-01\n/)
     expect(note).toMatch(/!\[\[2026-12-01 - Fotossíntese\.png\]\]/)
@@ -125,17 +125,17 @@ describe('Obsidian', () => {
       // (temp file + rename, so the waiting tool never reads a half-written file)
       if (withPage) {
         store.onCommand((c) => {
-          if (c.type !== 'exportar_png') return
+          if (c.type !== 'export_png') return
           const destination = exportFilePath(exports, c.pedido)
           void writeFile(`${destination}.tmp`, pngHeader(10, 10)).then(() => rename(`${destination}.tmp`, destination))
         })
       }
       const mcp = new McpServer({ name: 't', version: '0' })
       registerTools(mcp, store, () => 'http://localhost:5175', undefined, undefined, null, {
-        pastaExportes: exports,
-        cofre: () => openVault(vault),
-        esperaPngMs: 500,
-        agora: () => DATA,
+        exportsDir: exports,
+        vault: () => openVault(vault),
+        pngWaitMs: 500,
+        now: () => DATA,
       })
       const [a, b] = InMemoryTransport.createLinkedPair()
       client = new Client({ name: 't', version: '0' })
@@ -144,15 +144,15 @@ describe('Obsidian', () => {
     const call = async (name: string, args: Record<string, unknown>) =>
       (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
 
-    it('obsidian_buscar returns notes with [[name]] and excerpts', async () => {
+    it('obsidian_search returns notes with [[name]] and excerpts', async () => {
       await setup(false)
-      const r = await call('obsidian_buscar', { consulta: 'fotossíntese' })
+      const r = await call('obsidian_search', { query: 'fotossíntese' })
       expect(r.content[0].text).toMatch(/1\. \[\[Fotossíntese\]\] \(Biologia\/Fotossíntese\.md\)\n   > .*cloroplastos/)
     })
 
-    it('obsidian_salvar_aula writes the note + the board PNG', async () => {
+    it('obsidian_save_lesson writes the note + the board PNG', async () => {
       await setup(true)
-      const r = await call('obsidian_salvar_aula', { resumo: 'Resumo curto.' })
+      const r = await call('obsidian_save_lesson', { summary: 'Resumo curto.' })
       expect(r.isError).toBeFalsy()
       expect(r.content[0].text).toMatch(
         /LousIA\/2026-12-01 - Fotossíntese\.md com a imagem da lousa \(LousIA\/anexos\/2026-12-01 - Fotossíntese\.png\)/,
@@ -163,9 +163,9 @@ describe('Obsidian', () => {
       expect((await readFile(join(vault, 'LousIA', 'anexos', '2026-12-01 - Fotossíntese.png')))[1]).toBe(0x50)
     })
 
-    it('lousa_ver returns the board screenshot as a PNG image', async () => {
+    it('board_view returns the board screenshot as a PNG image', async () => {
       await setup(true)
-      const r = (await client.callTool({ name: 'lousa_ver', arguments: {} })) as {
+      const r = (await client.callTool({ name: 'board_view', arguments: {} })) as {
         isError?: boolean
         content: { type: string; data?: string; mimeType?: string }[]
       }
@@ -175,34 +175,34 @@ describe('Obsidian', () => {
       expect(Buffer.from(r.content[0].data ?? '', 'base64')[1]).toBe(0x50)
     })
 
-    it('lousa_ver without an open page warns instead of making up the image', async () => {
+    it('board_view without an open page warns instead of making up the image', async () => {
       await setup(false)
-      const r = (await client.callTool({ name: 'lousa_ver', arguments: {} })) as { isError?: boolean; content: { text: string }[] }
+      const r = (await client.callTool({ name: 'board_view', arguments: {} })) as { isError?: boolean; content: { text: string }[] }
       expect(r.isError).toBe(true)
       expect(r.content[0].text).toMatch(/página da lousa não estava aberta/)
     })
 
     it('without an open page: saves without the image and warns', async () => {
       await setup(false)
-      const r = await call('obsidian_salvar_aula', {})
+      const r = await call('obsidian_save_lesson', {})
       expect(r.content[0].text).toMatch(/sem imagem: a página da lousa não estava aberta/)
     })
   })
 
-  describe('POST /api/exportar/<pedido>', () => {
+  describe('POST /api/export/<pedido>', () => {
     let server: Server
     let port: number
     let exportsDir: string
     beforeEach(async () => {
       exportsDir = join(tmp, 'exp')
-      server = createServer((req, res) => void handleApi(req, res, null, port, { pastaExportes: exportsDir }))
+      server = createServer((req, res) => void handleApi(req, res, null, port, { exportsDir: exportsDir }))
       await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
       port = (server.address() as AddressInfo).port
     })
     afterEach(() => new Promise<void>((r) => server.close(() => r())))
 
     const send = (body: Uint8Array, headers: Record<string, string>) =>
-      fetch(`http://127.0.0.1:${port}/api/exportar/0123456789abcdef`, { method: 'POST', headers, body: new Blob([body as BlobPart]) })
+      fetch(`http://127.0.0.1:${port}/api/export/0123456789abcdef`, { method: 'POST', headers, body: new Blob([body as BlobPart]) })
 
     it('accepts the page PNG and writes it for the tool; refuses another origin and what is not PNG', async () => {
       const source = { Origin: `http://localhost:${port}`, 'Content-Type': 'image/png' }

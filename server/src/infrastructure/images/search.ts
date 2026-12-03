@@ -8,13 +8,13 @@ const TIMEOUT_MS = 20_000
 const ACCEPTED_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'])
 
 export interface ImageCandidate {
-  titulo: string
-  /** Direct file address (without tracking parameters). Goes to lousa_imagem. */
+  title: string
+  /** Direct file address (without tracking parameters). Goes to board_image. */
   url: string
-  largura: number
-  altura: number
-  licenca: string
-  pagina: string
+  width: number
+  height: number
+  license: string
+  page: string
 }
 
 /** Strips the "?utm_..." the API appends: the address stays stable and clean. */
@@ -25,7 +25,7 @@ export function cleanUrl(url: string): string {
 }
 
 /**
- * Searches files on Wikimedia Commons and returns candidates ready for lousa_imagem.
+ * Searches files on Wikimedia Commons and returns candidates ready for board_image.
  * Only image files the board accepts and within the size limit; in Commons' own order.
  */
 export async function searchImages(term: string, fetcher: typeof fetch = fetch): Promise<ImageCandidate[]> {
@@ -56,12 +56,12 @@ export async function searchImages(term: string, fetcher: typeof fetch = fetch):
     .sort((a, b) => (a.p.index ?? 0) - (b.p.index ?? 0))
     .slice(0, MAX_CANDIDATES)
     .map(({ p, info }) => ({
-      titulo: (p.title ?? '').replace(/^Ficheiro:|^File:/, ''),
+      title: (p.title ?? '').replace(/^Ficheiro:|^File:/, ''),
       url: cleanUrl(info!.url),
-      largura: info!.width,
-      altura: info!.height,
-      licenca: info!.extmetadata?.LicenseShortName?.value ?? 'licença não informada',
-      pagina: info!.descriptionurl,
+      width: info!.width,
+      height: info!.height,
+      license: info!.extmetadata?.LicenseShortName?.value ?? 'licença não informada',
+      page: info!.descriptionurl,
     }))
 }
 
@@ -82,6 +82,6 @@ interface CommonsPage {
 /** Text for Claude to pick a candidate. */
 export function formatCandidates(term: string, candidates: ImageCandidate[]): string {
   if (candidates.length === 0) return `Nenhuma imagem livre encontrada para "${term}". Tente outros termos em inglês.`
-  const lines = candidates.map((c, i) => `${i + 1}. ${c.titulo} (${c.largura}×${c.altura}, ${c.licenca})\n   url: ${c.url}`)
-  return `Candidatos para "${term}" (escolha um e chame lousa_imagem com a url; cite a licença):\n${lines.join('\n')}`
+  const lines = candidates.map((c, i) => `${i + 1}. ${c.title} (${c.width}×${c.height}, ${c.license})\n   url: ${c.url}`)
+  return `Candidatos para "${term}" (escolha um e chame board_image com a url; cite a licença):\n${lines.join('\n')}`
 }

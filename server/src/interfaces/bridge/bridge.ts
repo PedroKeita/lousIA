@@ -69,7 +69,7 @@ async function ensureBoard(): Promise<void> {
 }
 
 /** Sends a message to the board. Returns the answer (or undefined for accepted notifications). */
-async function send(msg: Msg): Promise<{ status: number; corpo: Msg[]; sessao?: string }> {
+async function send(msg: Msg): Promise<{ status: number; body: Msg[]; session?: string }> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }
   if (session) headers['mcp-session-id'] = session
   const res = await fetch(URL_MCP, { method: 'POST', headers: headers, body: JSON.stringify(msg), signal: AbortSignal.timeout(60_000) })
@@ -92,7 +92,7 @@ async function send(msg: Msg): Promise<{ status: number; corpo: Msg[]; sessao?: 
       body = Array.isArray(j) ? j : [j]
     }
   }
-  return { status: res.status, corpo: body, sessao: newSession }
+  return { status: res.status, body: body, session: newSession }
 }
 
 /** Redoes the session from scratch (the board restarted and no longer knows the old session). */
@@ -100,7 +100,7 @@ async function restartSession(): Promise<void> {
   session = undefined
   if (!initialRequest) return
   const r = await send(initialRequest)
-  session = r.sessao ?? session
+  session = r.session ?? session
   if (initialNotification) await send(initialNotification)
 }
 
@@ -119,10 +119,10 @@ async function handle(msg: Msg): Promise<void> {
       await restartSession()
       r = await send(msg)
     }
-    if (msg.method === 'initialize') session = r.sessao ?? session
-    diary(`respondido ${msg.method ?? `resposta ${msg.id}`} status=${r.status} mensagens=${r.corpo.length}`)
-    for (const m of r.corpo) emit(m)
-    if (r.status >= 400 && msg.id !== undefined && r.corpo.length === 0) {
+    if (msg.method === 'initialize') session = r.session ?? session
+    diary(`respondido ${msg.method ?? `resposta ${msg.id}`} status=${r.status} mensagens=${r.body.length}`)
+    for (const m of r.body) emit(m)
+    if (r.status >= 400 && msg.id !== undefined && r.body.length === 0) {
       emit({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: `A lousa respondeu ${r.status}.` } })
     }
   } catch (err) {

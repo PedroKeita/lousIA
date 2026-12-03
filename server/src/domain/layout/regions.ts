@@ -18,7 +18,7 @@ const CORRECTIONS_W = 360
 export function areas(
   diagram: { w: number; h: number },
   withCorrections = false,
-): { titulo: Box; diagrama: Box; notas: Box; correcoes?: Box } {
+): { title: Box; diagram: Box; notes: Box; corrections?: Box } {
   // lesson without a diagram (e.g. languages mode): the columns start on the left, with no empty space reserved
   const noDiagram = diagram.w === 0
   const d: Box = {
@@ -31,9 +31,9 @@ export function areas(
   const corrections: Box | undefined = withCorrections ? { x: notes.x + notes.w + GAP, y: d.y, w: CORRECTIONS_W, h: d.h } : undefined
   const right = corrections ? corrections.x + corrections.w : notes.x + notes.w
   return {
-    titulo: { ...TITLE, w: Math.max(TITLE.w, right) },
-    diagrama: d,
-    notas: notes,
-    ...(corrections ? { correcoes: corrections } : {}),
+    title: { ...TITLE, w: Math.max(TITLE.w, right) },
+    diagram: d,
+    notes: notes,
+    ...(corrections ? { corrections: corrections } : {}),
   }
 }

@@ -11,7 +11,7 @@ export interface ToolContext {
   readonly store: BoardStore
   readonly boardUrl: () => string
   readonly images: ImageDependencies
-  /** Archives the lesson before lousa_limpar (returns the file path, or null when nothing was archived). */
+  /** Archives the lesson before board_clear (returns the file path, or null when nothing was archived). */
   readonly archive: (s: BoardState) => Promise<string | null>
   readonly deck: Deck | null
   /** Folder where the page drops PNG exports; null = screenshots unavailable. */
