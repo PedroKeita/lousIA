@@ -26,7 +26,7 @@ npm run build        # собирает web/dist (страницу) и dist/serv
 Один сервер, всегда запущен, и все чаты подключаются к нему (никакой борьбы за порт и перезапусков Claude Desktop):
 
 ```bash
-npm run service install   # Windows (WinSW, запускать в терминале администратора) или Linux (пользовательская служба systemd)
+npm run service install   # Windows (WinSW, запускать в терминале администратора), Linux (пользовательская служба systemd) или macOS (launchd)
 npm run mcp:config        # показывает, что вставить в Claude Desktop (через mcp-remote), и команду для Claude Code
 ```
 

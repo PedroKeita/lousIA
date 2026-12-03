@@ -3,7 +3,7 @@
 Um único servidor, sempre de pé, e os clientes (Claude Desktop, Claude Code, outras IAs) só se conectam a ele.
 
 ```
-serviço (Windows: WinSW · Linux: systemd)
+serviço (Windows: WinSW · Linux: systemd · macOS: launchd)
   └─ node dist/server.js  →  http://127.0.0.1:5175  (página + WebSocket + /mcp + /health)
         ▲
 Claude Desktop (mcp-remote) · Claude Code (HTTP) · MCP Inspector
@@ -19,6 +19,7 @@ npm run service status      # também: start | stop | restart | uninstall
 
 - **Windows:** usa o [WinSW](https://github.com/winsw/winsw), baixado na primeira instalação para `deploy/windows/bin/`. Rode `install` e `uninstall` num terminal **de administrador**. Logs do serviço em `.lousa-cache/logs/service/`.
 - **Linux:** cria um serviço **do usuário** do systemd (`~/.config/systemd/user/lousia.service`), sem root, então ele enxerga suas pastas de imagens e o Obsidian. Para subir no boot mesmo sem login: `loginctl enable-linger "$USER"`. Logs: `journalctl --user -u lousia -f`.
+- **macOS:** cria um LaunchAgent do usuário (`~/Library/LaunchAgents/dev.lousia.server.plist`), sem root. Sobe quando você faz login e reinicia se cair. Logs do launchd em `.lousa-cache/logs/launchd.*.log`.
 - Depois de um `npm run build`, rode `npm run service restart` para carregar a versão nova.
 
 Logs da própria LousIA (JSON, um arquivo por dia, últimos 7): `.lousa-cache/logs/lousia.<data>.<n>.log`.

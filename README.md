@@ -26,7 +26,7 @@ Add the server to Claude (below), then ask: **"explain how a REST API works, dra
 One server, always up, and every chat connects to it (no fighting over the port, no restarting Claude Desktop):
 
 ```bash
-npm run service install   # Windows (WinSW, run from an administrator terminal) or Linux (systemd user service)
+npm run service install   # Windows (WinSW, run from an administrator terminal), Linux (systemd user service) or macOS (launchd)
 npm run mcp:config        # prints what to paste into Claude Desktop (via mcp-remote) and the Claude Code command
 ```
 
