@@ -7,7 +7,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const WINSW_VERSION = 'v2.12.0'
@@ -55,9 +55,21 @@ const exe = (root: string) => join(binDir(root), `${NAME}.exe`)
 async function download(root: string): Promise<void> {
   if (existsSync(exe(root))) return
   console.error(`baixando WinSW ${WINSW_VERSION}…`)
-  const res = await fetch(WINSW_URL)
-  if (!res.ok) throw new Error(`não consegui baixar o WinSW (${res.status})`)
-  await writeFile(exe(root), Buffer.from(await res.arrayBuffer()))
+  try {
+    const res = await fetch(WINSW_URL)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    await writeFile(exe(root), Buffer.from(await res.arrayBuffer()))
+  } catch (err) {
+    // on some networks Node cannot connect (e.g. it tries IPv6 first) while the system curl can
+    const cause = err instanceof Error ? ((err.cause as Error | undefined)?.message ?? err.message) : String(err)
+    console.error(`o Node não conseguiu baixar (${cause}); tentando com curl…`)
+    try {
+      execFileSync('curl.exe', ['-fsSL', '--retry', '2', '-o', exe(root), WINSW_URL], { stdio: 'inherit' })
+    } catch {
+      await rm(exe(root), { force: true })
+      throw new Error(`não consegui baixar o WinSW. Baixe à mão ${WINSW_URL} e salve como ${exe(root)}; depois rode de novo.`)
+    }
+  }
 }
 
 /** Runs a WinSW command (install/uninstall/start/stop/restart/status). install/uninstall need an admin terminal. */
