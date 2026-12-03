@@ -30,5 +30,61 @@
     "vitest/no-conditional-expect": "warn",
     "vitest/require-mock-type-parameters": "warn",
     "vitest/expect-expect": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["server/src/domain/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/application/**", "**/infrastructure/**", "**/interfaces/**"],
+                "message": "domain must stay pure: no application, infrastructure or interfaces imports."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/src/application/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/infrastructure/**", "**/interfaces/**"],
+                "message": "application depends only on domain."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/src/infrastructure/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/interfaces/**"],
+                "message": "infrastructure must not depend on interfaces (MCP/HTTP)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
 }

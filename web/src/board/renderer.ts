@@ -1,7 +1,7 @@
 import { AssetRecordType, createShapeId, toRichText, type Editor, type TLRichText, type TLShapeId, type TLShapePartial } from 'tldraw'
-import { Escrita, type TextoNovo } from './escrita.ts'
-import { alturaEstimadaTexto } from './alturaTexto.ts'
-import { renderTabelas } from './tabela.ts'
+import { Escrita, type TextoNovo } from './handwriting.ts'
+import { alturaEstimadaTexto } from './text-height.ts'
+import { renderTabelas } from './tables.ts'
 import type { BoardView, Cor, EstiloNota, Imagem, TamanhoTexto, TipoNo } from '../../../shared/board.ts'
 
 const MOVE_MS = 300

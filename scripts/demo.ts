@@ -114,7 +114,7 @@ const AULA: Call[] = [
 async function main(): Promise<void> {
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: ['--import', 'tsx', 'server/src/index.ts'],
+    args: ['--import', 'tsx', 'server/src/main.ts'],
     // o demo usa ferramentas de todos os modos (inclusive as avulsas)
     env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'tudo' } as Record<string, string>,
     stderr: 'inherit',
