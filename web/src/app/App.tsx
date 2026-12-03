@@ -1,22 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Tldraw, type Editor } from 'tldraw'
-import 'tldraw/tldraw.css'
+import { CaptureUpdateAction, Excalidraw } from '@excalidraw/excalidraw'
+import '@excalidraw/excalidraw/index.css'
+import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { BoardView, Command, Markup } from '../../../shared/board.ts'
-import { BoardRenderer } from '../board/renderer.ts'
-import { BoardCamera, pauseOnInteraction } from '../interaction/camera.ts'
-import { watchDeletions } from '../interaction/deletions.ts'
-import { layoutReporter, measureBoard } from '../interaction/layout-report.ts'
-import { circleAt, highlight } from '../interaction/highlight.ts'
-import { exportPng } from '../board/export-png.ts'
-import { watchMoves } from '../interaction/moves.ts'
-import { bringMarkupsToFront, reclassify, restoreMarkups, watchMarkups } from '../interaction/markups.ts'
+import { BoardScene } from '../canvas/board-scene.ts'
+import { exportPng } from '../canvas/export-png.ts'
+import { elementOfId } from '../canvas/ids.ts'
+import type { SceneElement } from '../canvas/scene-diff.ts'
+import { BoardCamera, pauseOnInteraction, type CameraPort } from '../interaction/camera.ts'
+import { BLINK_MS, HIGHLIGHT_MS, circleInside, highlightSkeletons, unionBox } from '../interaction/highlight.ts'
+import { boxesByElement, layoutReporter, measureBoard } from '../interaction/layout-report.ts'
+import { watchUserChanges } from '../interaction/user-changes.ts'
 import { connectBoard, type ConnectionStatus } from '../sync/connection.ts'
 import { Review } from '../review/Review.tsx'
 import './app.css'
-
-const TLDRAW_COMPONENTS = { StylePanel: null }
-/** Restacks the notes once more after each snapshot (a font that arrives late). */
-const RESTACK_FALLBACK_MS = 800
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
   connecting: 'conectando…',
@@ -33,122 +30,132 @@ function safely(label: string, fn: () => void): void {
   }
 }
 
+const sceneOf = (api: ExcalidrawImperativeAPI) => api.getSceneElementsIncludingDeleted() as unknown as readonly SceneElement[]
+
+function cameraPort(api: ExcalidrawImperativeAPI): CameraPort {
+  return {
+    viewport: () => {
+      const s = api.getAppState()
+      return { w: s.width, h: s.height }
+    },
+    set: ({ zoom, scrollX, scrollY }) =>
+      api.updateScene({
+        appState: { scrollX, scrollY, zoom: { value: zoom as never } },
+        captureUpdate: CaptureUpdateAction.NEVER,
+      }),
+    contentBox: () => unionBox([...boxesByElement(sceneOf(api)).values()].flat()),
+    boxesOf: (ids) => {
+      const byElement = boxesByElement(sceneOf(api))
+      return ids.flatMap((id) => byElement.get(id) ?? [])
+    },
+  }
+}
+
+/** Scene ids that belong to a lesson element (an image, its caption…). */
+function sceneIdsOf(api: ExcalidrawImperativeAPI, element: string): Set<string> {
+  return new Set(
+    api
+      .getSceneElements()
+      .filter((e) => elementOfId(e.id)?.element === element)
+      .map((e) => e.id),
+  )
+}
+
 export function App() {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [editor, setEditor] = useState<Editor | null>(null)
+  const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
 
   useEffect(() => {
-    if (!editor || !containerRef.current) return
-    const renderer = new BoardRenderer(editor)
-    const camera = new BoardCamera(editor)
-    const detachGestures = pauseOnInteraction(containerRef.current, editor, camera)
+    if (!api || !containerRef.current) return
+    const scene = new BoardScene(api)
+    const camera = new BoardCamera(cameraPort(api))
+    const detachGestures = pauseOnInteraction(containerRef.current, () => api.getAppState().activeTool.type === 'hand', camera)
 
     let lessonId: string | null = null
     let last: BoardView | null = null
-    /** Last known markups (from the server or sent): they keep the anchor and the creation time. */
     let markups: readonly Markup[] = []
     let connection: ReturnType<typeof connectBoard> | null = null
-    const sendMarkups = (items: Markup[]) => {
-      markups = items
-      if (lessonId !== null) connection?.send({ type: 'markups', lessonId, items })
+    const send = (fn: (id: string) => Parameters<NonNullable<typeof connection>['send']>[0]) => {
+      if (lessonId !== null) connection?.send(fn(lessonId))
     }
 
-    // after the board settles, tell the server where each element really is (it warns Claude about overlaps)
     const reporter = layoutReporter(
-      () =>
-        last && lessonId !== null
-          ? { type: 'layout', lessonId, boxes: measureBoard(editor, last, (id) => renderer.shapeIdsFor(id)) }
-          : null,
+      () => (last && lessonId !== null ? { type: 'layout', lessonId, boxes: measureBoard(sceneOf(api), last) } : null),
       (msg) => connection?.send(msg),
     )
 
-    const draw = (board: BoardView, animate: boolean) => {
-      // what comes from the server enters as "remote": so the deletion watcher only sees what the USER deletes
-      editor.store.mergeRemoteChanges(() => renderer.render(board, animate))
-      restoreMarkups(editor, board.markups)
-      bringMarkupsToFront(editor) // user strokes always above newly created nodes/images
-      // the layout may have moved the elements: reclassify keeping the anchor
-      const fresh = reclassify(editor, markups)
-      if (fresh) sendMarkups(fresh)
-      reporter.schedule()
-    }
-
-    const onSnapshot = (board: BoardView, first: boolean) =>
+    const onSnapshot = (board: BoardView) =>
       safely('desenhar o snapshot', () => {
         lessonId = board.lessonId
         last = board
         markups = board.markups
-        draw(board, !first)
-        camera.afterSnapshot(board, !first)
-        restackWhenFontsReady()
+        scene.render(board)
+        camera.afterSnapshot(board)
+        reporter.schedule()
       })
 
-    // Notes are stacked by measuring the text's real height: when the handwriting font finishes
-    // loading, the heights change. Redraws (without animating) to restack without overlap.
-    const restack = () =>
-      safely('reempilhar após carregar as fontes', () => {
-        if (!last) return
-        renderer.remeasureTexts() // tldraw does not re-measure on its own when the font arrives
-        draw(last, false)
-      })
-    /**
-     * After each snapshot: waits for tldraw to load the fonts used ON THE PAGE (the handwriting one is only
-     * requested when the first text appears) and restacks. A fallback restack covers the rest.
-     */
-    let safety: ReturnType<typeof setTimeout> | undefined
-    const restackWhenFontsReady = () => {
-      void editor.fonts.loadRequiredFontsForCurrentPage().then(restack, restack)
-      clearTimeout(safety)
-      safety = setTimeout(restack, RESTACK_FALLBACK_MS)
+    const blink = (ids: Set<string>) => {
+      const steps = Math.floor(HIGHLIGHT_MS / BLINK_MS)
+      for (let i = 1; i <= steps; i++) setTimeout(() => scene.setOpacity(ids, i % 2 === 1 && i < steps ? 20 : 100), i * BLINK_MS)
     }
-    document.fonts?.addEventListener('loadingdone', restack)
 
     const onCommand = (c: Command) =>
       safely(`executar o comando ${c.type}`, () => {
         if (c.type === 'export_png') {
-          exportPng(editor, c.pedido).catch((err) => console.error('[lousa] falha ao exportar o PNG da lousa', err))
+          exportPng(api, c.pedido).catch((err) => console.error('[lousa] falha ao exportar o PNG da lousa', err))
           return
         }
-        const target = c.type === 'camera' ? c.target : c.id
-        const ok =
-          c.type === 'camera'
-            ? camera.goTo(c.target, renderer.shapeIdsFor(c.target), c.level)
-            : c.type === 'circle'
-              ? circleAt(editor, renderer.shapeIdsFor(c.id), c.x, c.y, c.radius)
-              : highlight(editor, renderer.shapeIdsFor(c.id), c.style)
-        if (!ok) console.warn(`[lousa] elemento '${target}' não está na lousa`)
+        if (c.type === 'camera') {
+          if (!camera.goTo(c.target, [c.target], c.level)) console.warn(`[lousa] elemento '${c.target}' não está na lousa`)
+          return
+        }
+        const box = unionBox(boxesByElement(sceneOf(api)).get(c.id) ?? [])
+        if (!box) {
+          console.warn(`[lousa] elemento '${c.id}' não está na lousa`)
+          return
+        }
+        if (c.type === 'circle') scene.addTemporary(circleInside(box, c.x, c.y, c.radius), HIGHLIGHT_MS)
+        else if (c.style === 'blink') blink(sceneIdsOf(api, c.id))
+        else scene.addTemporary(highlightSkeletons(box, c.style), HIGHLIGHT_MS)
       })
 
     connection = connectBoard({ onSnapshot, onCommand, onStatus: setStatus })
-    const stopWatching = watchMarkups(editor, sendMarkups, () => markups)
-    // the user deleted a lesson element by hand: the server removes it from the state (otherwise the snapshot recreates it)
-    const stopDeletions = watchDeletions(editor, (ids) => {
-      if (lessonId !== null) connection?.send({ type: 'delete', lessonId, ids })
-    })
-    // the user moved or resized an element by hand: the server keeps it (otherwise the next snapshot undoes it)
-    const stopMoves = watchMoves(
-      editor,
-      () => last,
-      (moves) => {
-        if (lessonId !== null) connection?.send({ type: 'move', lessonId, moves })
+
+    const stopWatching = watchUserChanges(
+      (onChange) => api.onChange(onChange),
+      {
+        scene: () => sceneOf(api),
+        produced: () => scene.produced,
+        busy: () => {
+          const s = api.getAppState()
+          return s.selectedElementsAreBeingDragged || s.isResizing || s.newElement !== null || s.editingTextElement !== null
+        },
+        board: () => last,
+        markups: () => markups,
+        acknowledge: (changed, removed) => scene.acknowledge(changed, removed),
+      },
+      {
+        deleted: (ids) => send((id) => ({ type: 'delete', lessonId: id, ids })),
+        moved: (moves) => send((id) => ({ type: 'move', lessonId: id, moves })),
+        markups: (items) => {
+          markups = items
+          send((id) => ({ type: 'markups', lessonId: id, items }))
+        },
       },
     )
+
     return () => {
-      stopMoves()
-      reporter.cancel()
-      stopDeletions()
-      document.fonts?.removeEventListener('loadingdone', restack)
-      clearTimeout(safety)
       stopWatching()
+      reporter.cancel()
       connection?.close()
       detachGestures()
     }
-  }, [editor])
+  }, [api])
 
   return (
     <div className="app" ref={containerRef}>
-      <Tldraw onMount={setEditor} components={TLDRAW_COMPONENTS} />
+      <Excalidraw excalidrawAPI={setApi} langCode="pt-BR" />
       <Review />
       <div className={`status status-${status}`} role="status">
         <span className="dot" aria-hidden /> LousIA · {STATUS_LABEL[status]}

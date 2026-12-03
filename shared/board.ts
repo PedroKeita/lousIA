@@ -12,7 +12,7 @@ export const NOTE_STYLES = ['keyword', 'list', 'formula'] as const
 
 export const IMAGE_SIZES = ['small', 'medium', 'large'] as const
 export const TEXT_SIZES = ['small', 'medium', 'large', 'title'] as const
-/** Closed palette: tldraw's colour names (no hex). */
+/** Closed palette of colour names (the page maps them to hex). */
 export const COLORS = [
   'black',
   'grey',
@@ -92,7 +92,7 @@ const MARKUP_TYPES = ['drawing', 'text', 'shape', 'arrow', 'other'] as const
 /**
  * Something the USER drew/wrote by hand on the page. It is not part of the automatic layout.
  * `cobre` = whole elements inside the markup; `toca` = elements it crosses.
- * `shape` = the tldraw shape record, so the page can recreate it on reload.
+ * `shape` = the Excalidraw element, so the page can recreate it on reload.
  */
 export const MarkupSchema = z.object({
   id: z.string().min(1).max(80),

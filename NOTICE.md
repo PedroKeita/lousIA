@@ -3,22 +3,11 @@
 LousIA's own code is licensed under the MIT License (see [LICENSE](LICENSE)).
 Third-party components keep their own licenses. The main ones:
 
-## tldraw (required attention)
+## Excalidraw
 
-The board page is built on the **tldraw SDK** (`tldraw`, `@tldraw/editor`, `@tldraw/driver`).
-tldraw is **not** open source. Its license is the [tldraw license](https://github.com/tldraw/tldraw/blob/main/LICENSE.md), which:
+The board page is built on [Excalidraw](https://github.com/excalidraw/excalidraw) (`@excalidraw/excalidraw`), MIT License, Copyright (c) 2020 Excalidraw.
 
-- allows use in development environments and modification;
-- does not allow use in production environments;
-- requires a license key in production (HTTPS on a non-loopback domain with `NODE_ENV=production`). Without one, the editor stops rendering after five seconds;
-- does not allow distributing the SDK as a standalone product (only as part of another application);
-- requires a verbatim copy of its license in any distribution, and that its notices are kept.
-
-What this means for LousIA:
-
-- Running it on your own computer (`localhost`) is development-style use and needs no key.
-- Publishing the code under MIT is fine. The MIT license covers LousIA's code only; it does not change tldraw's terms.
-- Hosting a public demo on the web counts as production. That needs a tldraw license key: a hobby license for non-commercial projects (with approval and a "made with tldraw" watermark) or a commercial license. See https://tldraw.dev/pricing and https://tldraw.dev/sdk-features/license-key.
+The production build copies the fonts that ship with Excalidraw into `web/dist/fonts` (so the board works offline). They keep their own open font licenses, mostly the SIL Open Font License 1.1 (Excalifont, Virgil, Cascadia Code, Nunito, Lilita One, Xiaolai and others).
 
 ## Other dependencies
 

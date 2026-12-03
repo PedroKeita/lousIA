@@ -1,7 +1,9 @@
-import type { Editor, TLShapeId } from 'tldraw'
 import type { BoardView, LayoutMsg } from '../../../shared/board.ts'
+import { elementOfId } from '../canvas/ids.ts'
+import { elementBox, type SceneElement } from '../canvas/scene-diff.ts'
+import { unionBox } from './highlight.ts'
 
-/** Wait after the last render: lets the move animation (300 ms) finish so boxes are the final ones. */
+/** Wait after the last render, so text re-measuring (fonts) has settled. */
 const LAYOUT_REPORT_DELAY_MS = 450
 
 type Box = LayoutMsg['boxes'][number]
@@ -17,21 +19,24 @@ function elementIds(board: BoardView): string[] {
   ]
 }
 
-/**
- * Real box of each element: the union of its shapes (an image + its caption, a correction's
- * three lines, a table's cells). Elements with no shape on the page are skipped.
- */
-export function measureBoard(editor: Editor, board: BoardView, shapeIdsFor: (id: string) => TLShapeId[]): Box[] {
+/** Boxes of the scene elements of each lesson element (an image + caption, a table's cells…). */
+export function boxesByElement(scene: readonly SceneElement[]): Map<string, ReturnType<typeof elementBox>[]> {
+  const byElement = new Map<string, ReturnType<typeof elementBox>[]>()
+  for (const e of scene) {
+    const owner = e.isDeleted ? null : elementOfId(e.id)
+    // exam cards sit exactly on their image: no need to count them twice
+    if (!owner || owner.kind === 'exam') continue
+    byElement.set(owner.element, [...(byElement.get(owner.element) ?? []), elementBox(e)])
+  }
+  return byElement
+}
+
+/** Real box of each lesson element: the union of its parts. Elements with nothing on the page are skipped. */
+export function measureBoard(scene: readonly SceneElement[], board: BoardView): Box[] {
+  const byElement = boxesByElement(scene)
   return elementIds(board).flatMap((id) => {
-    const bounds = shapeIdsFor(id)
-      .map((sid) => editor.getShapePageBounds(sid))
-      .filter((b): b is NonNullable<typeof b> => !!b)
-    if (bounds.length === 0) return []
-    const minX = Math.min(...bounds.map((b) => b.minX))
-    const minY = Math.min(...bounds.map((b) => b.minY))
-    const maxX = Math.max(...bounds.map((b) => b.maxX))
-    const maxY = Math.max(...bounds.map((b) => b.maxY))
-    return [{ id, x: minX, y: minY, w: maxX - minX, h: maxY - minY }]
+    const box = unionBox(byElement.get(id) ?? [])
+    return box ? [{ id, ...box }] : []
   })
 }
 

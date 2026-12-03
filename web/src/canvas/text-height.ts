@@ -1,20 +1,17 @@
+import { FONT_PX, type Size } from './palette.ts'
+
 /**
- * Estimate of a tldraw text height, without depending on the DOM.
- * tldraw's real measure can come out small if the handwriting font has not loaded yet
- * (and it does not re-measure later); using the LARGER of the measure and this estimate avoids overlap.
+ * Estimate of a text's height, without the DOM: used to stack notes before the browser measures them.
+ * Generous on purpose (handwriting font), so stacked texts never overlap.
  */
 
-/** tldraw font sizes (FONT_SIZES, in px): s, m, l, xl. */
-export const FONT_PX = { s: 18, m: 24, l: 36, xl: 44 } as const
-export type FontSize = keyof typeof FONT_PX
-
-/** Average character width relative to the font size (generous for the handwriting font). */
+/** Average character width relative to the font size. */
 const LETTER_WIDTH = 0.62
 const LINE_HEIGHT = 1.35
-/** tldraw text inner margin (top + bottom). */
+/** Inner margin (top + bottom). */
 const PADDING = 16
 
-export function estimateTextHeight(text: string, size: FontSize, width: number): number {
+export function estimateTextHeight(text: string, size: Size, width: number): number {
   const px = FONT_PX[size]
   const perLine = Math.max(1, Math.floor((width - PADDING) / (px * LETTER_WIDTH)))
   // wraps by words: a word that does not fit at the end of the line goes whole to the next one
@@ -37,4 +34,9 @@ export function estimateTextHeight(text: string, size: FontSize, width: number):
     }
   }
   return Math.ceil(lines * px * LINE_HEIGHT + PADDING)
+}
+
+/** Width of a single-line text (for the line that strikes a wrong answer through). */
+export function estimateTextWidth(text: string, size: Size): number {
+  return Math.ceil(text.length * FONT_PX[size] * 0.55 + PADDING)
 }
