@@ -1,0 +1,49 @@
+name: Bug report
+description: Something on the board or in the server does not work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Screenshots of the board help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Ask Claude to ...
+        2. Open http://localhost:5175
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LousIA version
+      description: The `version` field of http://127.0.0.1:5175/health, or the commit.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, Linux, macOS, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Claude client
+      options: [Claude Desktop, Claude Code, Both, Other MCP client]
+  - type: dropdown
+    id: run
+    attributes:
+      label: How the server runs
+      options: [Service (WinSW / systemd), PM2, Started by Claude, npm run dev]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from the server log (.lousa-cache/logs) or the browser console. Remove anything private.
+      render: text
