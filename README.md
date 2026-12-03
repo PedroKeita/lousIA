@@ -12,13 +12,26 @@ npm run build        # gera web/dist (página) + dist/server.js (servidor MCP)
 
 Depois de adicionar ao Claude (abaixo), peça: **"me explica como funciona uma API REST desenhando na lousa"** e abra **http://localhost:5175**.
 
-### Claude Code
+### Recomendado: servidor como serviço
+
+Um servidor só, sempre de pé, e todos os chats conectam nele (sem briga pela porta, sem reiniciar o Desktop):
+
+```bash
+npm run service install   # Windows (WinSW, terminal de administrador) ou Linux (systemd do usuário)
+npm run mcp:config        # mostra o que colar no Claude Desktop (via mcp-remote) e o comando do Claude Code
+```
+
+Confira em http://127.0.0.1:5175/health. Detalhes, PM2, MCP Inspector, Uptime Kuma e Tailscale: [deploy/README.md](deploy/README.md).
+
+### Alternativa: o Claude inicia o servidor
+
+#### Claude Code
 
 ```bash
 claude mcp add lousia -- node "C:/Users/<você>/Documents/projetos/lousAI/dist/server.js"
 ```
 
-### Claude Desktop
+#### Claude Desktop
 
 Abra `claude_desktop_config.json` (Configurações → Desenvolvedor → Editar configuração) e acrescente:
 
@@ -48,6 +61,7 @@ Todas as variáveis são opcionais e estão explicadas em [.env.example](.env.ex
 | `LOUSA_OBSIDIAN` | Caminho do cofre do Obsidian | — |
 | `LOUSA_PASTAS_IMAGENS` | Pastas liberadas para imagens locais (separadas por `;`) | nenhuma |
 | `LOUSA_DADOS_DIR` / `LOUSA_CACHE_DIR` | Pastas de dados e do cache de imagens | `.lousa-cache` |
+| `LOUSA_ORIGENS` | Origens https extras da página (ex.: endereço do `tailscale serve`) | nenhuma |
 
 ### Desenvolvimento
 
