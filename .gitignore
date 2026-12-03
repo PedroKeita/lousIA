@@ -20,3 +20,7 @@ Thumbs.db
 gan-harness/
 dist/
 .lousa-cache/
+
+# python
+__pycache__/
+*.pyc
