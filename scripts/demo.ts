@@ -5,8 +5,14 @@
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { fileURLToPath } from 'node:url'
 
 const PAUSE_MS = Number(process.env.DEMO_PAUSE_MS ?? 1200)
+/** Keeps the server up after the lesson (record:demo films the finished board). */
+const HOLD_MS = Number(process.env.DEMO_HOLD_MS ?? 0)
+export const LESSON_DONE = 'demo: fim da aula'
+/** Waits before the first step (record:demo opens the page in the meantime). */
+const START_DELAY_MS = Number(process.env.DEMO_START_DELAY_MS ?? 0)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 type Call = [name: string, args: Record<string, unknown>]
@@ -140,8 +146,9 @@ async function main(): Promise<void> {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ['--import', 'tsx', 'server/src/main.ts'],
-    // the demo uses tools from every mode
-    env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'all' } as Record<string, string>,
+    // the demo uses tools from every mode. LOUSA_KEEPALIVE=1 runs the server itself (not the bridge, which
+    // starts dist/server.js and only exists after a build): primary on a free port, relay when the board is up.
+    env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'all', LOUSA_KEEPALIVE: '1' } as Record<string, string>,
     stderr: 'inherit',
   })
   const client = new Client({ name: 'lousia-demo', version: '0.1.0' })
@@ -150,6 +157,7 @@ async function main(): Promise<void> {
   const { tools } = await client.listTools()
   process.stdout.write(`ferramentas: ${tools.map((t) => t.name).join(', ')}\n`)
 
+  await sleep(START_DELAY_MS)
   for (const [name, args] of LESSON) {
     const res = await client.callTool({ name, arguments: args })
     const text = (res.content as { type: string; text?: string }[]).map((c) => c.text ?? '').join(' ')
@@ -157,10 +165,14 @@ async function main(): Promise<void> {
     await sleep(PAUSE_MS)
   }
 
+  process.stdout.write(`${LESSON_DONE}\n`)
+  await sleep(HOLD_MS)
   await client.close()
 }
 
-main().catch((err) => {
-  process.stderr.write(`${err instanceof Error ? err.stack : String(err)}\n`)
-  process.exit(1)
-})
+// only when run directly (record-demo imports LESSON_DONE)
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])
+  main().catch((err) => {
+    process.stderr.write(`${err instanceof Error ? err.stack : String(err)}\n`)
+    process.exit(1)
+  })
