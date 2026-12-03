@@ -6,8 +6,8 @@ import { log } from '../log.ts'
 import type { BoardState } from '../board/state.ts'
 import { RESPOSTAS, agendaInicial, revisar, venceAte, type Agenda, type Resposta } from './sm2.ts'
 
-export const ORIGENS = ['vocabulario', 'correcao', 'conceito', 'extra'] as const
-export type Origem = (typeof ORIGENS)[number]
+const ORIGENS = ['vocabulario', 'correcao', 'conceito', 'extra'] as const
+type Origem = (typeof ORIGENS)[number]
 
 const AgendaSchema = z.object({
   intervalo: z.number(),

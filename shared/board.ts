@@ -64,7 +64,6 @@ const BoxSchema = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.n
 export type Box = z.infer<typeof BoxSchema>
 
 export const IDIOMAS = ['en', 'es'] as const
-export type Idioma = (typeof IDIOMAS)[number]
 
 /** Modo idiomas: frase corrigida (o errado aparece riscado em vermelho, o certo em verde). */
 export const CorrecaoSchema = z.object({
@@ -88,7 +87,7 @@ export type Vocabulario = z.infer<typeof VocabularioSchema>
 
 export const MAX_MARCACOES = 100
 export const MAX_MARCACAO_BYTES = 50 * 1024
-export const TIPOS_MARCACAO = ['desenho', 'texto', 'forma', 'seta', 'outro'] as const
+const TIPOS_MARCACAO = ['desenho', 'texto', 'forma', 'seta', 'outro'] as const
 
 /**
  * Algo que o USUÁRIO desenhou/escreveu à mão na página. Não entra no layout automático.
@@ -131,7 +130,7 @@ export const TabelaSchema = z.object({
 export type Tabela = z.infer<typeof TabelaSchema>
 
 /** Na view a tabela já vem posicionada e medida: x,y do canto, largura de cada coluna e altura de cada linha (cabeçalho = linha 0). */
-export const TabelaViewSchema = TabelaSchema.extend({
+const TabelaViewSchema = TabelaSchema.extend({
   x: z.number(),
   y: z.number(),
   larguras: z.array(z.number().positive()),
@@ -139,7 +138,7 @@ export const TabelaViewSchema = TabelaSchema.extend({
 })
 export type TabelaView = z.infer<typeof TabelaViewSchema>
 
-export const BoardViewSchema = z.object({
+const BoardViewSchema = z.object({
   /** Muda a cada `lousa_limpar`: a página apaga tudo quando ele muda. */
   aulaId: z.string(),
   titulo: z.string().nullable(),
@@ -194,7 +193,7 @@ export type EstiloDestaque = (typeof ESTILOS_DESTAQUE)[number]
  * Comandos efêmeros (não mudam o estado da lousa): a página executa e esquece.
  * `alvo` é o id de um elemento ou "tudo".
  */
-export const ComandoSchema = z.discriminatedUnion('type', [
+const ComandoSchema = z.discriminatedUnion('type', [
   /** `nivel` = zoom exato (1 = 100%); ausente = só aproxima o alvo. */
   z.object({ type: z.literal('camera'), alvo: z.string(), nivel: z.number().min(NIVEL_ZOOM_MIN).max(NIVEL_ZOOM_MAX).optional() }),
   z.object({ type: z.literal('destaque'), id: z.string(), estilo: z.enum(ESTILOS_DESTAQUE) }),
@@ -223,7 +222,7 @@ export const ServerMsgSchema = z.union([SnapshotMsgSchema, ComandoSchema])
 export type ServerMsg = z.infer<typeof ServerMsgSchema>
 
 /** Outra instância do servidor (porta ocupada) → servidor principal. */
-export const PublishMsgSchema = z.object({
+const PublishMsgSchema = z.object({
   type: z.literal('publish'),
   board: BoardViewSchema,
   /** Estado semântico do relay (validado no servidor): o principal adota e salva. */
@@ -231,17 +230,17 @@ export const PublishMsgSchema = z.object({
 })
 export type PublishMsg = z.infer<typeof PublishMsgSchema>
 /** Relay → principal: repassa um comando para as páginas. */
-export const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: ComandoSchema })
+const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: ComandoSchema })
 export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
 /** Página → servidor: as marcações atuais do usuário (lista completa, substitui a anterior). */
-export const MarcacoesMsgSchema = z.object({
+const MarcacoesMsgSchema = z.object({
   type: z.literal('marcacoes'),
   aulaId: z.string(),
   itens: z.array(MarcacaoSchema).max(MAX_MARCACOES),
 })
 export type MarcacoesMsg = z.infer<typeof MarcacoesMsgSchema>
 /** Página → servidor: o usuário apagou elementos da lousa à mão (sem isso, o próximo snapshot os traria de volta). */
-export const ApagarMsgSchema = z.object({ type: z.literal('apagar'), aulaId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })
+const ApagarMsgSchema = z.object({ type: z.literal('apagar'), aulaId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })
 export type ApagarMsg = z.infer<typeof ApagarMsgSchema>
 export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarcacoesMsgSchema, ApagarMsgSchema])
 

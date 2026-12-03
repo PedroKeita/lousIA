@@ -7,8 +7,7 @@ const TITULO_H = 44
 const PERGUNTA = '?'
 
 /** Uma forma por célula: `lousa_tab_<id>~<linha>x<coluna>` (linha 0 = cabeçalho); título: `~t`. */
-export const celulaId = (tabela: string, linha: number, coluna: number): TLShapeId =>
-  createShapeId(`${PREFIXO}${tabela}~${linha}x${coluna}`)
+const celulaId = (tabela: string, linha: number, coluna: number): TLShapeId => createShapeId(`${PREFIXO}${tabela}~${linha}x${coluna}`)
 const tituloId = (tabela: string): TLShapeId => createShapeId(`${PREFIXO}${tabela}~t`)
 
 interface Estilo {

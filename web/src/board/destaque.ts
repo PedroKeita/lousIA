@@ -1,7 +1,7 @@
 import { b64Vecs, createShapeId, type Editor, type TLShapeId } from 'tldraw'
 import type { EstiloDestaque } from '../../../shared/board.ts'
 
-export const DURACAO_MS = 3000
+const DURACAO_MS = 3000
 const PISCAR_MS = 250
 const MARGEM = 14
 /** Traço à mão: dá quase uma volta e meia, com leve variação de raio (não parece um círculo perfeito). */
@@ -13,7 +13,7 @@ const TREMOR = 0.04
  * Pontos de um círculo desenhado à mão, em coordenadas locais do traço (centro em (r, r)).
  * Um traço `draw` do tldraw: o mesmo pincel que o usuário usa.
  */
-export function pontosCirculoMao(r: number): { x: number; y: number }[] {
+function pontosCirculoMao(r: number): { x: number; y: number }[] {
   return Array.from({ length: PASSOS_TRACO + 1 }, (_, i) => {
     const t = (i / PASSOS_TRACO) * VOLTAS_TRACO * 2 * Math.PI
     const raioLocal = r * (1 + TREMOR * Math.sin(3 * t))

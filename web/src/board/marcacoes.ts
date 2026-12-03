@@ -4,7 +4,7 @@ import { MAX_MARCACAO_BYTES, MAX_MARCACOES, type Marcacao } from '../../../share
 const PREFIXO_LOUSA = 'shape:lousa_'
 const DEBOUNCE_MS = 400
 /** Até onde um traço "ao lado" ainda aponta para um elemento (unidades da página). */
-export const DISTANCIA_PERTO = 120
+const DISTANCIA_PERTO = 120
 /** Um traço é um laço fechado se as pontas ficam a menos disso (ou ≤ 25% do tamanho do traço). */
 const FECHAMENTO_MIN = 30
 
@@ -161,7 +161,7 @@ export function coletarMarcacoes(editor: Editor, anteriores: readonly Marcacao[]
 }
 
 /** Mesma classificação/âncora? (ignora o registro da forma). */
-export function mesmasMarcacoes(a: readonly Marcacao[], b: readonly Marcacao[]): boolean {
+function mesmasMarcacoes(a: readonly Marcacao[], b: readonly Marcacao[]): boolean {
   const resumo = (ms: readonly Marcacao[]) => JSON.stringify(ms.map((m) => [m.id, m.cobre, m.toca, m.perto, m.ancora]))
   return resumo(a) === resumo(b)
 }

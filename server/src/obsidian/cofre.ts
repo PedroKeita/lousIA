@@ -2,12 +2,12 @@ import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/pr
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { Result } from '../board/state.ts'
 
-export const MAX_ARQUIVOS = 5000
-export const MAX_BYTES_NOTA = 1024 * 1024
-export const MAX_RESULTADOS = 5
+const MAX_ARQUIVOS = 5000
+const MAX_BYTES_NOTA = 1024 * 1024
+const MAX_RESULTADOS = 5
 const TRECHO = 300
 const IGNORAR = new Set(['.obsidian', '.trash', '.git', 'node_modules'])
-export const PASTA_LOUSIA = 'LousIA'
+const PASTA_LOUSIA = 'LousIA'
 
 /** Caminho do cofre (LOUSA_OBSIDIAN), resolvido. Erro claro se não configurado ou inexistente. */
 export async function abrirCofre(env = process.env.LOUSA_OBSIDIAN): Promise<Result<string>> {
@@ -28,7 +28,7 @@ export async function abrirCofre(env = process.env.LOUSA_OBSIDIAN): Promise<Resu
 }
 
 /** `alvo` (já resolvido com realpath) está dentro de `raiz`? */
-export function dentro(raiz: string, alvo: string): boolean {
+function dentro(raiz: string, alvo: string): boolean {
   const rel = relative(raiz, alvo)
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
 }

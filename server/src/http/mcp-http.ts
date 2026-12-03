@@ -49,15 +49,13 @@ export function criarRotaMcp(criar: () => McpServer) {
     // sem sessão válida: só um "initialize" abre uma sessão nova
     const ehInicio = (corpo as { method?: string } | undefined)?.method === 'initialize'
     if (!ehInicio) {
-      res
-        .writeHead(sessaoId ? 404 : 400, { 'Content-Type': 'application/json' })
-        .end(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            error: { code: -32000, message: sessaoId ? 'Sessão expirada; refaça a conexão.' : 'Envie initialize primeiro.' },
-            id: null,
-          }),
-        )
+      res.writeHead(sessaoId ? 404 : 400, { 'Content-Type': 'application/json' }).end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          error: { code: -32000, message: sessaoId ? 'Sessão expirada; refaça a conexão.' : 'Envie initialize primeiro.' },
+          id: null,
+        }),
+      )
       return
     }
 

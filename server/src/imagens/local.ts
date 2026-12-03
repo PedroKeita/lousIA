@@ -4,7 +4,7 @@ import type { Result } from '../board/state.ts'
 import { MAX_BYTES, tamanhoExcedido } from './tipo.ts'
 
 /** Pastas de LOUSA_PASTAS_IMAGENS (separadas por ;). */
-export function pastasPermitidas(env = process.env.LOUSA_PASTAS_IMAGENS): string[] {
+function pastasPermitidas(env = process.env.LOUSA_PASTAS_IMAGENS): string[] {
   return (env ?? '')
     .split(';')
     .map((p) => p.trim())

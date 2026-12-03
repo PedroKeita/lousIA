@@ -6,7 +6,7 @@ import ipaddr from 'ipaddr.js'
 import type { Result } from '../board/state.ts'
 import { MAX_BYTES, tamanhoExcedido } from './tipo.ts'
 
-export const TIMEOUT_MS = 10_000
+const TIMEOUT_MS = 10_000
 const MAX_REDIRECTS = 3
 const USER_AGENT = 'LousIA/0.1 (lousa local de estudo)'
 
@@ -73,7 +73,7 @@ export async function baixarImagem(raw: string, opts: OpcoesFetch = {}): Promise
 }
 
 /** Larguras de miniatura que a Wikimedia sempre gera. */
-export const LARGURAS_WIKIMEDIA = [250, 330, 500, 960, 1280] as const
+const LARGURAS_WIKIMEDIA = [250, 330, 500, 960, 1280] as const
 const MAX_TENTATIVAS_WIKIMEDIA = 3
 
 /**

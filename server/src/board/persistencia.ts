@@ -6,7 +6,7 @@ import { log } from '../log.ts'
 import { BoardStateSchema } from './schema.ts'
 import type { BoardState } from './state.ts'
 
-export const DEBOUNCE_MS = 500
+const DEBOUNCE_MS = 500
 const VERSAO_ARQUIVO = 1
 
 const ArquivoSchema = z.object({ versao: z.literal(VERSAO_ARQUIVO), salvoEm: z.string(), estado: BoardStateSchema })
@@ -22,7 +22,7 @@ export function pastaDados(): string {
   return join(raiz, '.lousa-cache')
 }
 
-export const temConteudo = (s: BoardState) =>
+const temConteudo = (s: BoardState) =>
   s.titulo !== null || s.nos.length > 0 || s.notas.length > 0 || s.correcoes.length > 0 || s.vocabulario.length > 0 || s.tabelas.length > 0
 
 /** "Como funciona uma API REST!" → "como-funciona-uma-api-rest" */

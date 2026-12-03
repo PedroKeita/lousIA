@@ -9,10 +9,10 @@ export const NOTAS_W = 320
 export const DIAGRAMA_ORIGEM = { x: 0, y: TITULO.h + 40 }
 
 /** Tamanho mínimo da área do diagrama: evita zoom exagerado no começo da aula. */
-export const DIAGRAMA_MIN = { w: 760, h: 420 }
+const DIAGRAMA_MIN = { w: 760, h: 420 }
 
 /** Largura da coluna "Correções" (modo idiomas). */
-export const CORRECOES_W = 360
+const CORRECOES_W = 360
 
 /** Monta as áreas (título, diagrama, anotações e, no modo idiomas, correções) a partir do tamanho real do diagrama. */
 export function areas(

@@ -37,12 +37,12 @@ const RIGHT_BIAS = 1.3
 const SWITCH_GAIN = 1.15
 
 /** Largura estimada pelo rótulo (fonte "m" do tldraw). */
-export function nodeWidth(rotulo: string): number {
+function nodeWidth(rotulo: string): number {
   return Math.min(MAX_W, Math.max(MIN_W, rotulo.length * CHAR_W + LABEL_PAD))
 }
 
 /** Imagem: tamanho fixo (proporção preservada) + faixa da legenda. Demais nós: pelo rótulo. */
-export function nodeSize(n: No): { width: number; height: number } {
+function nodeSize(n: No): { width: number; height: number } {
   if (n.imagem) {
     const width = Math.max(n.imagem.w, MIN_W)
     return { width, height: n.imagem.h + alturaLegenda(n.rotulo, width) }

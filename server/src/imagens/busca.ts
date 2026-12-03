@@ -3,7 +3,7 @@ import { MAX_BYTES } from './tipo.ts'
 /** API pública da Wikimedia Commons (sem chave). Identificamos a LousIA no User-Agent. */
 const API = 'https://commons.wikimedia.org/w/api.php'
 const USER_AGENT = 'LousIA/0.1 (lousa local de estudo)'
-export const MAX_CANDIDATOS = 5
+const MAX_CANDIDATOS = 5
 const TIMEOUT_MS = 20_000
 const MIMES_ACEITOS = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'])
 

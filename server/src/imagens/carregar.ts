@@ -7,7 +7,7 @@ import { sanitizarSvg } from './svg.ts'
 import { detectarImagem, FORMATOS, MAX_BYTES, type ImagemDetectada } from './tipo.ts'
 
 /** Lado maior exibido na lousa para cada tamanho. */
-export const LADO_MAIOR: Record<TamanhoImagem, number> = { pequena: 160, media: 260, grande: 380 }
+const LADO_MAIOR: Record<TamanhoImagem, number> = { pequena: 160, media: 260, grande: 380 }
 
 export interface ImagemPronta {
   /** Caminho servido pelo próprio servidor, ex.: /imagens/<sha256>.png */

@@ -30,7 +30,7 @@ export interface Ligacao {
   readonly para: string
   readonly rotulo?: string
 }
-export interface Nota {
+interface Nota {
   readonly id: string
   readonly texto: string
   readonly estilo: EstiloNota
@@ -250,7 +250,7 @@ export interface Edicao {
 }
 
 /** Define ou limpa (null) a posição fixa de um elemento. Função pura. */
-export function posicionar(state: BoardState, id: string, posicao: Posicao | null): BoardState {
+function posicionar(state: BoardState, id: string, posicao: Posicao | null): BoardState {
   if (posicao === null) {
     const { [id]: _removida, ...restantes } = state.posicoes
     return { ...state, posicoes: restantes }
@@ -259,7 +259,7 @@ export function posicionar(state: BoardState, id: string, posicao: Posicao | nul
 }
 
 /** Um degrau acima ou abaixo, sem passar das pontas da escala de tamanhos. */
-export function degrauDeTamanho(atual: TamanhoTexto, ajuste: 'aumentar' | 'diminuir'): TamanhoTexto {
+function degrauDeTamanho(atual: TamanhoTexto, ajuste: 'aumentar' | 'diminuir'): TamanhoTexto {
   const i = TAMANHOS_TEXTO.indexOf(atual)
   const j = ajuste === 'aumentar' ? i + 1 : i - 1
   return TAMANHOS_TEXTO[Math.min(TAMANHOS_TEXTO.length - 1, Math.max(0, j))]
@@ -352,8 +352,8 @@ export function definirMarcacoes(state: BoardState, aulaId: string, itens: reado
   return { ...state, marcacoes: [...itens] }
 }
 
-export const MAX_CORRECOES = 30
-export const MAX_VOCABULARIO = 30
+const MAX_CORRECOES = 30
+const MAX_VOCABULARIO = 30
 
 /** Próximo id livre no formato <prefixo>_N. */
 function gerarId(state: BoardState, prefixo: string, n: number): string {

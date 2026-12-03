@@ -16,8 +16,7 @@ export function letrasPorPasso(tamanho: number): number {
   return Math.max(1, Math.ceil(tamanho / passos))
 }
 
-export const preferirMenosMovimento = (): boolean =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const preferirMenosMovimento = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * "Escrita à mão": o texto já está criado completo (layout medido); aqui ele é apagado e

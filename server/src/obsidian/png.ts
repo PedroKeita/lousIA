@@ -3,9 +3,8 @@ import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BoardStore } from '../board/store.ts'
 
-export const ESPERA_PNG_MS = 10_000
+const ESPERA_PNG_MS = 10_000
 const INTERVALO_MS = 200
-export const PEDIDO = /^[a-f0-9]{16}$/
 
 export const arquivoDoPedido = (pasta: string, pedido: string) => join(pasta, `${pedido}.png`)
 
