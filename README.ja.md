@@ -4,6 +4,8 @@
 
 Claude（Desktop または Code）にホワイトボードを与える **MCP** サーバーです。Claude と会話すると、Claude が LousIA のツールを呼び出し、ローカルのページ（[Excalidraw](https://github.com/excalidraw/excalidraw) で作成）に図がリアルタイムで描かれていきます。
 
+![授業をリアルタイムで描く LousIA](docs/demo.gif)
+
 Claude のサブスクリプションで動作し、Anthropic の API キーは不要です。元の設計メモ（ポルトガル語）は [tutor-lousa-ia.md](tutor-lousa-ia.md) にあります。
 
 > Claude が読むツールの説明と授業の指示はブラジル・ポルトガル語で書かれているため、授業はデフォルトでポルトガル語になります。別の言語で教えるよう Claude に頼めば、その言語で教えてくれます。
@@ -161,6 +163,7 @@ Claude は**座標を渡しません**。レイアウトは自動（ELK）です
 ```bash
 npm run dev          # サーバー（5175、自動リロード）＋ http://localhost:5173 のホットリロード付きページ
 npm run demo         # 別のターミナルで：Claude の役をして REST API の授業をする
+npm run record:demo  # デモを docs/demo.gif に録画（Chrome と ffmpeg が必要）
 npm test             # Vitest（tests/）
 npm run check        # 型チェック＋lint＋フォーマット＋テスト
 npm run knip         # 使われていないコードと依存関係

@@ -4,6 +4,8 @@
 
 An **MCP** server that gives Claude (Desktop or Code) a whiteboard. You talk to Claude, Claude calls LousIA's tools, and a local page (built on [Excalidraw](https://github.com/excalidraw/excalidraw)) shows the diagram being drawn live.
 
+![LousIA drawing a lesson live](docs/demo.gif)
+
 It runs on your Claude subscription: no Anthropic API key is needed. The original design notes (in Portuguese) are in [tutor-lousa-ia.md](tutor-lousa-ia.md).
 
 > The tool descriptions and the teaching instructions that Claude reads are in Brazilian Portuguese, so lessons come out in Portuguese by default. Ask Claude to teach in another language and it will.
@@ -161,6 +163,7 @@ The test [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) fails if the
 ```bash
 npm run dev          # server (5175, auto-reload) + page with hot reload at http://localhost:5173
 npm run demo         # in another terminal: plays Claude's part and teaches a REST API lesson
+npm run record:demo  # records the demo into docs/demo.gif (needs Chrome and ffmpeg)
 npm test             # Vitest (tests/)
 npm run check        # typecheck + lint + format + tests
 npm run knip         # unused code and dependencies

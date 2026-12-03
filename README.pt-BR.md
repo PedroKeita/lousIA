@@ -4,6 +4,8 @@
 
 Servidor **MCP** que dá ao Claude (Desktop ou Code) uma lousa. Você conversa com o Claude, ele chama as ferramentas da LousIA e uma página local (feita com o [Excalidraw](https://github.com/excalidraw/excalidraw)) mostra o diagrama sendo desenhado em tempo real.
 
+![A LousIA desenhando uma aula ao vivo](docs/demo.gif)
+
 Roda na sua assinatura do Claude: não precisa de chave da API da Anthropic. A visão original do projeto está em [tutor-lousa-ia.md](tutor-lousa-ia.md).
 
 ## Começo rápido
@@ -159,6 +161,7 @@ O teste [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) falha se a sk
 ```bash
 npm run dev          # servidor (5175, recarrega sozinho) + página com hot reload em http://localhost:5173
 npm run demo         # em outro terminal: faz o papel do Claude e dá uma aula de API REST
+npm run record:demo  # grava a demo em docs/demo.gif (precisa do Chrome e do ffmpeg)
 npm test             # Vitest (tests/)
 npm run check        # typecheck + lint + formatação + testes
 npm run knip         # código e dependências sem uso
