@@ -4,6 +4,9 @@
   "license": "MIT",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "concurrently -k -n lousa,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
     "dev:server": "cross-env LOUSA_KEEPALIVE=1 node --watch-path=server/src --watch-path=shared --import tsx server/src/main.ts",
@@ -12,6 +15,7 @@
     "build": "vite build && tsup",
     "skill": "node scripts/package-skill.mjs",
     "start": "node dist/server.js",
+    "doctor": "tsx scripts/doctor.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "oxlint",
