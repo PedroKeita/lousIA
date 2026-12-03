@@ -17,9 +17,9 @@ const TLDRAW_COMPONENTS = { StylePanel: null }
 const RESTACK_FALLBACK_MS = 800
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
-  conectando: 'conectando…',
-  conectado: 'ao vivo',
-  desconectado: 'servidor desligado: reconectando…',
+  connecting: 'conectando…',
+  connected: 'ao vivo',
+  disconnected: 'servidor desligado: reconectando…',
 }
 
 /** An error while drawing must not bring the page down: log it and wait for the next message. */
@@ -34,7 +34,7 @@ function safely(label: string, fn: () => void): void {
 export function App() {
   const containerRef = useRef<HTMLDivElement>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
-  const [status, setStatus] = useState<ConnectionStatus>('conectando')
+  const [status, setStatus] = useState<ConnectionStatus>('connecting')
 
   useEffect(() => {
     if (!editor || !containerRef.current) return
@@ -49,7 +49,7 @@ export function App() {
     let connection: ReturnType<typeof connectBoard> | null = null
     const sendMarkups = (items: Markup[]) => {
       markups = items
-      if (lessonId !== null) connection?.send({ type: 'markups', lessonId: lessonId, itens: items })
+      if (lessonId !== null) connection?.send({ type: 'markups', lessonId, items })
     }
 
     const draw = (board: BoardView, animate: boolean) => {
@@ -108,11 +108,11 @@ export function App() {
         if (!ok) console.warn(`[lousa] elemento '${target}' não está na lousa`)
       })
 
-    connection = connectBoard({ onSnapshot, onCommand: onCommand, onStatus: setStatus })
+    connection = connectBoard({ onSnapshot, onCommand, onStatus: setStatus })
     const stopWatching = watchMarkups(editor, sendMarkups, () => markups)
     // the user deleted a lesson element by hand: the server removes it from the state (otherwise the snapshot recreates it)
     const stopDeletions = watchDeletions(editor, (ids) => {
-      if (lessonId !== null) connection?.send({ type: 'delete', lessonId: lessonId, ids })
+      if (lessonId !== null) connection?.send({ type: 'delete', lessonId, ids })
     })
     return () => {
       stopDeletions()

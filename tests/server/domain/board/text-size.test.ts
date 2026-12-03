@@ -4,7 +4,7 @@ import { editElement } from '../../../../server/src/domain/board/editing.ts'
 
 const withNote = (size: 'small' | 'medium' | 'large' | 'title'): BoardState => ({
   ...EMPTY_BOARD,
-  notes: [{ id: 'n1', text: 'Fotossíntese', style: 'keyword', size: size }],
+  notes: [{ id: 'n1', text: 'Fotossíntese', style: 'keyword', size }],
 })
 
 const sizeOf = (state: BoardState) => state.notes[0].size

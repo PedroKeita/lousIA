@@ -18,7 +18,7 @@ async function sendAnswer(id: string, answer: Answer): Promise<void> {
   const res = await fetch(`/api/flashcards/${id}/answer`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resposta: answer }),
+    body: JSON.stringify({ answer: answer }),
   })
   if (!res.ok) throw new Error(`servidor respondeu ${res.status}`)
 }

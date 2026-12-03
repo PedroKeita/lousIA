@@ -25,11 +25,11 @@ export function deleteElements(state: BoardState, ids: readonly string[]): Delet
       vocabulary: state.vocabulary.filter((v) => !target.has(v.id)),
       tables: state.tables.filter((t) => !target.has(t.id)),
       hidden: state.hidden.filter((id) => !target.has(id)),
-      edges: edges,
+      edges,
       positions: Object.fromEntries(Object.entries(state.positions).filter(([id]) => !target.has(id))),
     },
-    deleted: deleted,
-    missing: missing,
+    deleted,
+    missing,
     removedEdges: state.edges.length - edges.length,
   }
 }
@@ -105,7 +105,7 @@ function editContent(state: BoardState, id: string, ed: EditRequest): Result<Edi
     const created: Note = {
       ...note,
       ...(ed.text !== undefined ? { text: ed.text } : {}),
-      ...(size ? { size: size } : {}),
+      ...(size ? { size } : {}),
       ...(ed.color ? { color: ed.color } : {}),
     }
     return {
@@ -138,7 +138,7 @@ function editNode(state: BoardState, node: Node, ed: EditRequest): Result<EditRe
     value: {
       state: { ...state, nodes: state.nodes.map((n) => (n.id === node.id ? updated : n)) },
       changed: image ? 'image' : 'node',
-      warnings: warnings,
+      warnings,
     },
   }
 }

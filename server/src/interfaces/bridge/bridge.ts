@@ -72,7 +72,7 @@ async function ensureBoard(): Promise<void> {
 async function send(msg: Msg): Promise<{ status: number; body: Msg[]; session?: string }> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }
   if (session) headers['mcp-session-id'] = session
-  const res = await fetch(URL_MCP, { method: 'POST', headers: headers, body: JSON.stringify(msg), signal: AbortSignal.timeout(60_000) })
+  const res = await fetch(URL_MCP, { method: 'POST', headers, body: JSON.stringify(msg), signal: AbortSignal.timeout(60_000) })
   const newSession = res.headers.get('mcp-session-id') ?? undefined
   const kind = res.headers.get('content-type') ?? ''
   const text = await res.text()
@@ -92,7 +92,7 @@ async function send(msg: Msg): Promise<{ status: number; body: Msg[]; session?: 
       body = Array.isArray(j) ? j : [j]
     }
   }
-  return { status: res.status, body: body, session: newSession }
+  return { status: res.status, body, session: newSession }
 }
 
 /** Redoes the session from scratch (the board restarted and no longer knows the old session). */

@@ -34,7 +34,7 @@ Isso monta uma "tabela" de duas colunas.
 ## Tamanho do texto
 
 - Anotação: `size` (small, medium, large, title) ou `adjust` (increase/decrease um degrau).
-- "titulo" só uma vez por aula.
+- "title" só uma vez por aula.
 - Nós e imagens têm tamanho automático.
 
 ## Câmera

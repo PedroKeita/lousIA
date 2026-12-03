@@ -119,7 +119,7 @@ export async function searchVault(root: string, query: string): Promise<VaultMat
         matches.push({
           note: basename(file, '.md'),
           path: relative(root, real).split(sep).join('/'),
-          points: points,
+          points,
           excerpts: excerpts(content, ts),
         })
     } catch {

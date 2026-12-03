@@ -1,6 +1,6 @@
 import { ServerMsgSchema, WS_PATH, type BoardView, type Command, type DeleteMsg, type MarkupsMsg } from '../../../shared/board.ts'
 
-export type ConnectionStatus = 'conectando' | 'conectado' | 'desconectado'
+export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected'
 
 export interface BoardHandlers {
   /** `first` = first snapshot of this connection (reload/reconnect): do not animate. */
@@ -29,12 +29,12 @@ export function connectBoard(handlers: BoardHandlers): BoardConnection {
   let retry: ReturnType<typeof setTimeout> | undefined
 
   const connect = () => {
-    handlers.onStatus('conectando')
+    handlers.onStatus('connecting')
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
     socket = new WebSocket(`${proto}://${location.host}${WS_PATH}`)
     socket.onopen = () => {
       lastVersion = -1
-      handlers.onStatus('conectado')
+      handlers.onStatus('connected')
     }
     socket.onmessage = (ev) => {
       let json: unknown
@@ -61,7 +61,7 @@ export function connectBoard(handlers: BoardHandlers): BoardConnection {
     }
     socket.onclose = () => {
       if (stopped) return
-      handlers.onStatus('desconectado')
+      handlers.onStatus('disconnected')
       retry = setTimeout(connect, RETRY_MS)
     }
   }

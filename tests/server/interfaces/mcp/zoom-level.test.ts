@@ -15,7 +15,7 @@ async function setup() {
   const [a, b] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 't', version: '0' })
   await Promise.all([mcp.connect(a), client.connect(b)])
-  return { client, commands: commands }
+  return { client, commands }
 }
 
 describe('board_zoom with an exact level', () => {

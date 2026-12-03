@@ -58,7 +58,7 @@ export function addImage(state: BoardState, id: string, caption: string, image: 
   if (allIds(state).includes(id)) {
     return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id para a imagem (ex.: '${id}_img').` }
   }
-  return addDiagram(state, [{ id, label: caption, kind: 'image', image: image }], [])
+  return addDiagram(state, [{ id, label: caption, kind: 'image', image }], [])
 }
 
 /** Friendly error before downloading the image (avoids a useless download). */

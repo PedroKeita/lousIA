@@ -129,7 +129,7 @@ describe('Deck (arquivo) + API HTTP', () => {
     const r = await fetch(`${base}/api/flashcards/${id}/answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: `http://localhost:${port}` },
-      body: JSON.stringify({ resposta: 'easy' }),
+      body: JSON.stringify({ answer: 'easy' }),
     })
     expect(r.status).toBe(200)
     expect(((await r.json()) as { schedule: { next: string } }).schedule.next).toBe('2026-12-02')
@@ -139,7 +139,7 @@ describe('Deck (arquivo) + API HTTP', () => {
   it('refuses a POST from another origin, without an origin or without JSON (protection against malicious sites)', async () => {
     await deck.add(lessonCards(languageLesson), 'English')
     const id = cardId('[EN] however')
-    const post = (headers: Record<string, string>, body = JSON.stringify({ resposta: 'easy' })) =>
+    const post = (headers: Record<string, string>, body = JSON.stringify({ answer: 'easy' })) =>
       fetch(`${base}/api/flashcards/${id}/answer`, { method: 'POST', headers, body })
     expect((await post({ 'Content-Type': 'application/json', Origin: 'https://site-malicioso.example' })).status).toBe(403)
     expect((await post({ 'Content-Type': 'application/json' })).status).toBe(403)

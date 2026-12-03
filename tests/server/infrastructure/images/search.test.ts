@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { searchImages, cleanUrl, formatCandidates } from '../../../../server/src/infrastructure/images/search.ts'
 
 const answer = (pages: unknown) =>
-  new Response(JSON.stringify({ query: { pages: pages } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  new Response(JSON.stringify({ query: { pages } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
 describe('image search (Wikimedia Commons)', () => {
   it('returns candidates with a clean url, a license and only accepted formats', async () => {

@@ -12,7 +12,7 @@ export function hideElements(state: BoardState, ids: readonly string[]): ExamRes
   const hidden = new Set(state.hidden)
   const changed = [...new Set(ids)].filter((id) => existing.has(id) && !hidden.has(id))
   const missing = [...new Set(ids)].filter((id) => !existing.has(id))
-  return { state: { ...state, hidden: [...state.hidden, ...changed] }, changed: changed, missing: missing }
+  return { state: { ...state, hidden: [...state.hidden, ...changed] }, changed, missing }
 }
 
 /** Reveals hidden elements (or all of them). */

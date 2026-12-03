@@ -230,13 +230,13 @@ const PublishMsgSchema = z.object({
 })
 export type PublishMsg = z.infer<typeof PublishMsgSchema>
 /** Relay → primary: forwards a command to the pages. */
-const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: CommandSchema })
+const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), command: CommandSchema })
 export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
 /** Page → server: the user's current markups (full list, replaces the previous one). */
 const MarkupsMsgSchema = z.object({
   type: z.literal('markups'),
   lessonId: z.string(),
-  itens: z.array(MarkupSchema).max(MAX_MARKUPS),
+  items: z.array(MarkupSchema).max(MAX_MARKUPS),
 })
 export type MarkupsMsg = z.infer<typeof MarkupsMsgSchema>
 /** Page → server: the user deleted board elements by hand (without this, the next snapshot would bring them back). */

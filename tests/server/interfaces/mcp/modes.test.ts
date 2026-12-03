@@ -9,7 +9,7 @@ import { instructions, parseModes, type Mode } from '../../../../server/src/inte
 async function connect(modes: Set<Mode>) {
   const mcp = new McpServer({ name: 't', version: '0' }, { instructions: instructions(modes) })
   const archive = { list: async () => [], delete: async () => false, deleteAll: async () => 0 }
-  registerTools(mcp, new BoardStore(), () => 'x', undefined, undefined, null, { exportsDir: null, modes: modes }, archive)
+  registerTools(mcp, new BoardStore(), () => 'x', undefined, undefined, null, { exportsDir: null, modes }, archive)
   const [a, b] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 't', version: '0' })
   await Promise.all([mcp.connect(a), client.connect(b)])

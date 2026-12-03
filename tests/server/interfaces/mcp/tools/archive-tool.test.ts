@@ -8,7 +8,7 @@ function fakeArchive(): { archive: ArchiveAccess; deleted: string[] } {
   const deleted: string[] = []
   const items = [{ name: '2026-12-01_10-00-00_fotossintese.json', title: 'Fotossíntese', savedAt: '2026-12-01T13:00:00Z' }]
   return {
-    deleted: deleted,
+    deleted,
     archive: {
       list: async () => items,
       delete: async (fileName) => {

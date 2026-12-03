@@ -195,7 +195,7 @@ describe('Obsidian', () => {
     let exportsDir: string
     beforeEach(async () => {
       exportsDir = join(tmp, 'exp')
-      server = createServer((req, res) => void handleApi(req, res, null, port, { exportsDir: exportsDir }))
+      server = createServer((req, res) => void handleApi(req, res, null, port, { exportsDir }))
       await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
       port = (server.address() as AddressInfo).port
     })

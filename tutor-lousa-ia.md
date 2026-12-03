@@ -66,12 +66,12 @@ O modelo **nunca escolhe coordenadas**. As ferramentas recebem só significado; 
  
 | Ferramenta | O que faz |
 |---|---|
-| `lousa_limpar` | Limpa a lousa e define o título da aula |
-| `lousa_diagrama` | Recebe nós (id, rótulo, tipo) e ligações (de, para, rótulo) e desenha com layout automático. Pode ser chamada várias vezes para **acrescentar** partes |
-| `lousa_escrever` | Escreve palavras-chave, listas ou fórmulas na área de anotações |
-| `lousa_destacar` | Destaca um nó ou texto existente pelo id |
-| `lousa_apagar` | Apaga elementos pelo id (usado no modo prova) |
-| `lousa_ler` | Devolve o estado atual da lousa **e o que eu marquei ou desenhei** (para o "o que é isso?") |
+| `board_clear` | Limpa a lousa e define o título da aula |
+| `board_diagram` | Recebe nós (id, rótulo, tipo) e ligações (de, para, rótulo) e desenha com layout automático. Pode ser chamada várias vezes para **acrescentar** partes |
+| `board_write` | Escreve palavras-chave, listas ou fórmulas na área de anotações |
+| `board_highlight` | Destaca um nó ou texto existente pelo id |
+| `board_delete` | Apaga elementos pelo id (usado no modo prova) |
+| `board_read` | Devolve o estado atual da lousa **e o que eu marquei ou desenhei** (para o "o que é isso?") |
  
 As **descrições das ferramentas** são o "manual do professor": dizem para o Claude ir desenhando aos poucos, em partes pequenas, acompanhando a explicação, em vez de mandar um diagrama gigante de uma vez.
  
@@ -92,7 +92,7 @@ As **descrições das ferramentas** são o "manual do professor": dizem para o C
 ## 7. Features diferenciadas
  
 - **Escrita na lousa:** palavras-chave, fórmulas e listas aparecendo aos poucos, com animação de escrita à mão.
-- **"O que é isso?":** eu circulo ou desenho algo na lousa, pergunto, e o Claude usa `lousa_ler` para ver o que marquei e explica em cima disso.
+- **"O que é isso?":** eu circulo ou desenho algo na lousa, pergunto, e o Claude usa `board_read` para ver o que marquei e explica em cima disso.
 - **Flashcards automáticos:** no fim da aula, gerados com repetição espaçada (tipo Anki).
 - **Modo prova:** o Claude apaga partes do diagrama e eu tenho que completar.
 - **Modo idiomas:** enquanto converso em inglês ou espanhol, as frases que errei aparecem corrigidas na lousa.
@@ -118,8 +118,8 @@ As **descrições das ferramentas** são o "manual do professor": dizem para o C
  
 ## 10. Roadmap
  
-- **v0:** servidor MCP + página tldraw + `lousa_limpar`, `lousa_diagrama` e `lousa_escrever` funcionando com o Claude Desktop e o Claude Code.
-- **v1:** `lousa_destacar`, `lousa_apagar`, `lousa_ler` (o que eu marquei), escrita animada, áreas fixas bem desenhadas.
+- **v0:** servidor MCP + página tldraw + `board_clear`, `board_diagram` e `board_write` funcionando com o Claude Desktop e o Claude Code.
+- **v1:** `board_highlight`, `board_delete`, `board_read` (o que eu marquei), escrita animada, áreas fixas bem desenhadas.
 - **v1.5:** Obsidian (ler notas e salvar aula), flashcards, modo prova, modo idiomas.
 - **v2:** PWA/Tauri, professor 3D (provavelmente com o Plano B).
  

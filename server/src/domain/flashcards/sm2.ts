@@ -37,13 +37,13 @@ export function initialSchedule(today: Date): Schedule {
 export function review(a: Schedule, answer: Answer, today: Date): Schedule {
   const q = GRADE[answer]
   const ease = Math.max(MIN_EF, a.ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
-  if (q < 3) return { interval: 1, ease: ease, repetitions: 0, next: dayKey(new Date(today.getTime() + DAY_MS)) }
+  if (q < 3) return { interval: 1, ease, repetitions: 0, next: dayKey(new Date(today.getTime() + DAY_MS)) }
   const repetitions = a.repetitions + 1
   const interval = repetitions === 1 ? 1 : repetitions === 2 ? 6 : Math.round(a.interval * ease)
   return {
-    interval: interval,
+    interval,
     ease: Number(ease.toFixed(3)),
-    repetitions: repetitions,
+    repetitions,
     next: dayKey(new Date(today.getTime() + interval * DAY_MS)),
   }
 }

@@ -49,16 +49,16 @@ export interface ApiOptions {
 
 /** POST /api/export/<request>: the page delivers the board PNG requested by obsidian_save_lesson. */
 async function receivePng(req: IncomingMessage, res: ServerResponse, request: string, port: number, dir: string | null): Promise<void> {
-  if (!dir) return json(res, 503, { erro: 'Exportação indisponível.' })
-  if (!isAllowedOrigin(req.headers.origin, port)) return json(res, 403, { erro: 'Origem não permitida.' })
-  if (req.headers['content-type'] !== 'image/png') return json(res, 415, { erro: 'Envie image/png.' })
+  if (!dir) return json(res, 503, { error: 'Exportação indisponível.' })
+  if (!isAllowedOrigin(req.headers.origin, port)) return json(res, 403, { error: 'Origem não permitida.' })
+  if (req.headers['content-type'] !== 'image/png') return json(res, 415, { error: 'Envie image/png.' })
   let png: Buffer
   try {
     png = await readBytes(req, MAX_PNG)
   } catch {
-    return json(res, 413, { erro: 'Imagem grande demais.' })
+    return json(res, 413, { error: 'Imagem grande demais.' })
   }
-  if (!PNG_MAGIC.every((b, i) => png[i] === b)) return json(res, 400, { erro: 'Não é um PNG.' })
+  if (!PNG_MAGIC.every((b, i) => png[i] === b)) return json(res, 400, { error: 'Não é um PNG.' })
   await mkdir(dir, { recursive: true })
   const destination = exportFilePath(dir, request)
   await writeFile(`${destination}.tmp`, png)
@@ -82,7 +82,7 @@ export async function handleApi(
     return true
   }
   if (!deck) {
-    json(res, 503, { erro: 'Flashcards indisponíveis nesta instância.' })
+    json(res, 503, { error: 'Flashcards indisponíveis nesta instância.' })
     return true
   }
 
@@ -103,32 +103,32 @@ export async function handleApi(
   const answer = /^\/api\/flashcards\/([a-f0-9]{16})\/answer$/.exec(url.pathname)
   if (req.method === 'POST' && answer) {
     if (!isAllowedOrigin(req.headers.origin, port)) {
-      json(res, 403, { erro: 'Origem não permitida.' })
+      json(res, 403, { error: 'Origem não permitida.' })
       return true
     }
     if (!String(req.headers['content-type']).startsWith('application/json')) {
-      json(res, 415, { erro: 'Envie JSON.' })
+      json(res, 415, { error: 'Envie JSON.' })
       return true
     }
     let body: unknown
     try {
       body = await readBody(req)
     } catch {
-      json(res, 400, { erro: 'Corpo inválido.' })
+      json(res, 400, { error: 'Corpo inválido.' })
       return true
     }
     const parsed = AnswerSchema.safeParse(body)
     if (!parsed.success) {
-      json(res, 400, { erro: 'resposta deve ser "missed", "hard" ou "easy".' })
+      json(res, 400, { error: 'answer deve ser "missed", "hard" ou "easy".' })
       return true
     }
-    const schedule = await deck.reply(answer[1], parsed.data.resposta)
-    if (!schedule) json(res, 404, { erro: 'Card não encontrado.' })
-    else json(res, 200, { schedule: schedule })
+    const schedule = await deck.reply(answer[1], parsed.data.answer)
+    if (!schedule) json(res, 404, { error: 'Card não encontrado.' })
+    else json(res, 200, { schedule })
     return true
   }
 
   log(`rota de API desconhecida: ${req.method} ${url.pathname}`)
-  json(res, 404, { erro: 'Rota desconhecida.' })
+  json(res, 404, { error: 'Rota desconhecida.' })
   return true
 }

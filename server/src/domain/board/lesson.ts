@@ -75,7 +75,7 @@ export const EMPTY_BOARD: BoardState = {
 }
 
 export function clearBoard(state: BoardState, title: string): BoardState {
-  return { ...EMPTY_BOARD, lessonId: String(Number(state.lessonId) + 1), title: title }
+  return { ...EMPTY_BOARD, lessonId: String(Number(state.lessonId) + 1), title }
 }
 
 /** Every id on the board (nodes, images and notes) in a single space: no id repeats across types. */

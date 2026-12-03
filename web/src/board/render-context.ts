@@ -40,7 +40,7 @@ export function upsertText(
     editor.createShape({ id, type: 'text', x: pos.x, y: pos.y, props: { richText, color, font, size, autoSize: false, w } })
     ctx.texts.set(id, { text, color, size, font })
     // the handwriting animation rewrites the text without marks: struck-through texts appear ready
-    if (id !== NOTES_HEADER_ID && id !== CORRECTIONS_HEADER_ID && !marks?.length) ctx.created.push({ id, type: 'text', text: text })
+    if (id !== NOTES_HEADER_ID && id !== CORRECTIONS_HEADER_ID && !marks?.length) ctx.created.push({ id, type: 'text', text })
     return
   }
   const current = ctx.texts.get(id)

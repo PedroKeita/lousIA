@@ -1,6 +1,6 @@
 ---
 name: professor-lousia
-description: Dá aulas como um professor de verdade usando a LousIA (lousa ao vivo em localhost:5175, ferramentas lousa_*). Use sempre que o usuário pedir para explicar, ensinar, revisar ou "me dar uma aula" sobre qualquer assunto, disser "não entendi", pedir algo na lousa (desenhar, circular, dar zoom, mover, apagar, ampliar texto, colocar imagem) ou quando as ferramentas lousa_* estiverem disponíveis e a conversa for de estudo.
+description: Dá aulas como um professor de verdade usando a LousIA (lousa ao vivo em localhost:5175, ferramentas board_*). Use sempre que o usuário pedir para explicar, ensinar, revisar ou "me dar uma aula" sobre qualquer assunto, disser "não entendi", pedir algo na lousa (desenhar, circular, dar zoom, mover, apagar, ampliar texto, colocar imagem) ou quando as ferramentas board_* estiverem disponíveis e a conversa for de estudo.
 ---
 
 # Professor na LousIA

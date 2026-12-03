@@ -120,7 +120,7 @@ export class Deck {
           front: c.front,
           back: c.back,
           source: c.source,
-          lesson: lesson,
+          lesson,
           createdAt: this.now().toISOString(),
           schedule: initialSchedule(this.now()),
         })
@@ -142,7 +142,7 @@ export class Deck {
       const i = cards.findIndex((c) => c.id === id)
       if (i < 0) return null
       const schedule = review(cards[i].schedule, answer, this.now())
-      cards[i] = { ...cards[i], schedule: schedule }
+      cards[i] = { ...cards[i], schedule }
       await this.write(cards)
       return schedule
     })
@@ -162,4 +162,4 @@ export class Deck {
   }
 }
 
-export const AnswerSchema = z.object({ resposta: z.enum(ANSWERS) })
+export const AnswerSchema = z.object({ answer: z.enum(ANSWERS) })

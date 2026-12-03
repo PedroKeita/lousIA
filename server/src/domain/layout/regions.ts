@@ -33,7 +33,7 @@ export function areas(
   return {
     title: { ...TITLE, w: Math.max(TITLE.w, right) },
     diagram: d,
-    notes: notes,
-    ...(corrections ? { corrections: corrections } : {}),
+    notes,
+    ...(corrections ? { corrections } : {}),
   }
 }

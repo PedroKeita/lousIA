@@ -113,8 +113,8 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
     ws.on('message', (data) => {
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
-      if (parsed.data.type === 'relay') return sendAll(parsed.data.comando)
-      if (parsed.data.type === 'markups') return void store.replaceMarkups(parsed.data.lessonId, parsed.data.itens)
+      if (parsed.data.type === 'relay') return sendAll(parsed.data.command)
+      if (parsed.data.type === 'markups') return void store.replaceMarkups(parsed.data.lessonId, parsed.data.items)
       if (parsed.data.type === 'delete') return void deleteByUser(store, parsed.data.lessonId, parsed.data.ids)
       // the primary ADOPTS the relay's state (single source of truth, saved to disk); without state, it only forwards the view
       const state = BoardStateSchema.safeParse(parsed.data.state)
@@ -213,7 +213,7 @@ export function startRelay(store: BoardStore, port: number, host = HOST, take: (
   }
 
   const relayCommand = (command: Command) => {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'relay', comando: command } satisfies RelayCmdMsg))
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'relay', command: command } satisfies RelayCmdMsg))
   }
 
   // tools only answer after the primary confirmed (echoed) the change — so nothing is lost

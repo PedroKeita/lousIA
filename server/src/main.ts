@@ -71,7 +71,7 @@ async function main(): Promise<void> {
       undefined,
       archiveEnabled ? (s) => storage.archiveLesson(s) : undefined,
       deck,
-      { exportsDir: exportsDir, modes },
+      { exportsDir, modes },
       archiveEnabled
         ? {
             list: () => storage.listArchive(),
@@ -107,7 +107,7 @@ async function main(): Promise<void> {
       store.subscribe(() => storage.save(store.getState()))
       storage.save(store.getState())
     }
-    const mode = await startBoardServer(store, port, findStaticDir(), deck, { exportsDir: exportsDir, createMcp: createMcp }, saveToDisk)
+    const mode = await startBoardServer(store, port, findStaticDir(), deck, { exportsDir, createMcp }, saveToDisk)
     boardUrl = mode.url
     if (mode.mode === 'principal') store.subscribe(() => storage.save(store.getState()))
   } catch (err) {

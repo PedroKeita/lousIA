@@ -20,5 +20,5 @@ export function setTable(state: BoardState, table: Table): Result<BoardState> {
   const lines = table.rows.map((l) => [...l, ...Array<string>(n - l.length).fill('')])
   const created: Table = { ...table, columns: [...table.columns], rows: lines }
   const tables = existing ? state.tables.map((t) => (t.id === table.id ? created : t)) : [...state.tables, created]
-  return { ok: true, value: { ...state, tables: tables } }
+  return { ok: true, value: { ...state, tables } }
 }

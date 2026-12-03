@@ -221,7 +221,7 @@ function registerEdit({ server, store }: ToolContext): void {
       }
       let info: EditResult | null = null
       const result = await store.apply((s) => {
-        const r = editElement(s, id, { text, size, adjust, color, ...(position !== undefined ? { position: position } : {}) })
+        const r = editElement(s, id, { text, size, adjust, color, ...(position !== undefined ? { position } : {}) })
         if (!r.ok) return r
         info = r.value
         return { ok: true, value: r.value.state }

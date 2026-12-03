@@ -265,8 +265,8 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       id: `shape:${id}`,
       kind: body ? ('text' as const) : ('drawing' as const),
       ...(body ? { text: body } : {}),
-      covers: covers,
-      touches: touches,
+      covers,
+      touches,
       near: extra.near ?? [],
       anchor: extra.anchor ?? [...covers, ...touches],
       createdAt: extra.createdAt ?? 0,
@@ -616,7 +616,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
     it('images count towards the 12-node limit', async () => {
       const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, label: `N${i}`, kind: 'concept' }))
-      await call('board_diagram', { nodes: nodes })
+      await call('board_diagram', { nodes })
       const r = await call('board_illustration', {
         id: 'extra',
         svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
@@ -629,7 +629,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
   it('the 12-node limit returns a clear error', async () => {
     const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, label: `N${i}`, kind: 'concept' }))
-    expect((await call('board_diagram', { nodes: nodes })).isError).toBeFalsy()
+    expect((await call('board_diagram', { nodes })).isError).toBeFalsy()
     const r = await call('board_diagram', { nodes: [{ id: 'extra', label: 'Extra', kind: 'concept' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toMatch(/limite 12/)

@@ -47,7 +47,7 @@ export function registerObsidianTools({ register, store, openVault, exportsDir, 
       const r = await saveToVault(
         vault.value,
         `${dataIso(data)} - ${s.title ?? 'Aula'}`,
-        (attachment) => buildNote(s, { data, summary, cards: lessonCards(s), attachment: attachment }),
+        (attachment) => buildNote(s, { data, summary, cards: lessonCards(s), attachment }),
         png,
       )
       if (!r.ok) return error(r.error)

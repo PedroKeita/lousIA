@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { Storage } from '../../../../server/src/infrastructure/storage/persistence.ts'
 import { EMPTY_BOARD, type BoardState } from '../../../../server/src/domain/board/lesson.ts'
 
-const lesson = (lessonId: string, title: string): BoardState => ({ ...EMPTY_BOARD, lessonId: lessonId, title: title })
+const lesson = (lessonId: string, title: string): BoardState => ({ ...EMPTY_BOARD, lessonId, title })
 
 describe('archive of lessons', () => {
   let dir: string

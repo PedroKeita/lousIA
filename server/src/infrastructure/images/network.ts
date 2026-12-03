@@ -93,8 +93,8 @@ export function wikimediaThumbnail(raw: string): { width: number; alternatives: 
   const width = Number(m[1])
   const alternatives = WIKIMEDIA_WIDTHS.filter((w) => w !== width).sort((a, b) => Math.abs(a - width) - Math.abs(b - width))
   return {
-    width: width,
-    alternatives: alternatives,
+    width,
+    alternatives,
     withWidth: (w) => {
       const created = new URL(url)
       created.pathname = url.pathname.replace(/\/\d+px-([^/]+)$/, `/${w}px-$1`)

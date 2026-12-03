@@ -14,7 +14,7 @@ describe('endpoint /mcp (puente → lousa)', () => {
       registerTools(s, store, () => 'http://localhost', undefined, undefined, null, { exportsDir: null })
       return s
     }
-    const mode = await startBoardServer(store, port, null, null, { exportsDir: null, createMcp: createMcp })
+    const mode = await startBoardServer(store, port, null, null, { exportsDir: null, createMcp })
     expect(mode.mode).toBe('principal')
     const url = `http://127.0.0.1:${port}/mcp`
     const post = (body: unknown, session?: string) =>

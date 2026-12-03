@@ -13,7 +13,7 @@ Comando do aluno tem prioridade: faça exatamente o que ele pediu, com uma chama
 | "tira o zoom", "mostra tudo", "volta", "afasta" | `board_zoom {target: "all"}` | Nunca ignore: é o comando mais frequente. |
 | "zoom de 200%", "aproxima bastante" | `board_zoom {target, level}` | `level`: 1 = 100%, 2 = 200%, 0.5 = 50%. "bastante" ≈ 2; "um pouco" ≈ 1.5. |
 | "aumenta/diminui esse texto" | `board_edit {id, adjust: "increase" \| "decrease"}` | Só anotações. Nós e imagens têm tamanho automático: explique isso em uma frase se ele pedir. |
-| "deixa esse texto grande / título" | `board_edit {id, size: "large" \| "title"}` | "titulo" só uma vez por aula. |
+| "deixa esse texto grande / título" | `board_edit {id, size: "large" \| "title"}` | "title" só uma vez por aula. |
 | "muda a cor de X" / "deixa em vermelho" | `board_edit {id, color}` | Cores: black, grey, blue, light-blue, violet, light-violet, green, light-green, yellow, orange, red, light-red, white. |
 | "corrige o texto de X", "troca para…" | `board_edit {id, text}` | Nó: máx. 4 palavras. |
 | "põe X do lado de Y", "deixa lado a lado" | `board_edit {id: X, next_to: Y}` | Se Y for anotação ainda na coluna automática, primeiro `board_edit {id: Y, place: ...}`, depois X ao lado. Veja `layout.md`. |

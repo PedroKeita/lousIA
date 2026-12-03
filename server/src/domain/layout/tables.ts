@@ -26,7 +26,7 @@ export function measureTable(t: Table): { widths: number[]; heights: number[]; w
   })
   const heights = grid.map((line) => Math.max(...line.map((text, c) => lineCount(text, widths[c]))) * LINE_H + PADDING_Y)
   const title = t.title ? TABLE_TITLE_H : 0
-  return { widths: widths, heights: heights, w: widths.reduce((a, b) => a + b, 0), h: title + heights.reduce((a, b) => a + b, 0) }
+  return { widths, heights, w: widths.reduce((a, b) => a + b, 0), h: title + heights.reduce((a, b) => a + b, 0) }
 }
 
 /**

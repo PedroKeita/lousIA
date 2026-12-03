@@ -94,7 +94,7 @@ export function classify(stroke: Stroke, elements: readonly { id: string; box: R
       .sort((a, b) => a.d - b.d)[0]
     if (nearest) near = [nearest.id]
   }
-  return { covers: [...covers], touches: [...touches], near: near }
+  return { covers: [...covers], touches: [...touches], near }
 }
 
 function kindOf(shape: TLShape): Markup['kind'] {
@@ -144,7 +144,7 @@ export function collectMarkups(editor: Editor, previous: readonly Markup[] = [],
     const { index: _index, ...record } = JSON.parse(JSON.stringify(s)) as Record<string, unknown>
     if (!box || JSON.stringify(record).length > MAX_MARKUP_BYTES) continue
     const text = editor.getShapeUtil(s).getText?.(s)?.trim()
-    const c = classify({ box: box, points: shapePoints(editor, s) }, elements)
+    const c = classify({ box, points: shapePoints(editor, s) }, elements)
     const previousMarkup = before.get(s.id)
     const linked = [...c.covers, ...c.touches, ...c.near]
     markups.push({

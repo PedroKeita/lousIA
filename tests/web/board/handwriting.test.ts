@@ -7,7 +7,7 @@ function fakeEditor() {
   const plan = (rich: { content?: { content?: { text?: string }[] }[] }) =>
     (rich.content ?? []).map((p) => (p.content ?? []).map((t) => t.text ?? '').join('')).join('\n')
   return {
-    texts: texts,
+    texts,
     getShape: (id: string) => (texts.has(id) ? { id, type: 'text' } : undefined),
     updateShape: (p: { id: string; props: { richText: never } }) => texts.set(p.id, plan(p.props.richText)),
   }

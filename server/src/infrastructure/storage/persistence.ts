@@ -103,7 +103,7 @@ export class Storage {
     const state = this.pending
     this.pending = null
     if (!state) return this.writing
-    const content = JSON.stringify({ version: FILE_VERSION, savedAt: this.now().toISOString(), state: state }, null, 2)
+    const content = JSON.stringify({ version: FILE_VERSION, savedAt: this.now().toISOString(), state }, null, 2)
     this.writing = this.writing.then(() => writeAtomically(this.file, content)).catch((err) => log('falha ao salvar lousa.json', err))
     return this.writing
   }
@@ -113,7 +113,7 @@ export class Storage {
     if (!hasContent(state)) return null
     const name = `${stamp(this.now())}_${slug(state.title ?? 'sem-titulo')}.json`
     const file = join(this.dir, 'historico', name)
-    await writeAtomically(file, JSON.stringify({ version: FILE_VERSION, savedAt: this.now().toISOString(), state: state }, null, 2))
+    await writeAtomically(file, JSON.stringify({ version: FILE_VERSION, savedAt: this.now().toISOString(), state }, null, 2))
     return file
   }
 

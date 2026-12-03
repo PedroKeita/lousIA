@@ -38,10 +38,10 @@ body,
   border-radius: 50%;
   background: var(--wait);
 }
-.status-conectado .dot {
+.status-connected .dot {
   background: var(--ok);
 }
-.status-desconectado .dot {
+.status-disconnected .dot {
   background: var(--off);
 }
 
