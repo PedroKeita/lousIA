@@ -1,6 +1,6 @@
 # Third-party notices
 
-LousIA's own code is licensed under the MIT License (see [LICENSE](LICENSE)).
+LousIA's own code is licensed under the MIT License (see [LICENSE](../LICENSE)).
 Third-party components keep their own licenses. The main ones:
 
 ## Excalidraw

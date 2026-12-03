@@ -1,12 +1,12 @@
 # LousIA
 
-[English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **Русский**
+[English](../../README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **Русский**
 
 **MCP**-сервер, который даёт Claude (Desktop или Code) доску. Вы разговариваете с Claude, Claude вызывает инструменты LousIA, а локальная страница (на основе [Excalidraw](https://github.com/excalidraw/excalidraw)) показывает, как схема рисуется в реальном времени.
 
-![LousIA рисует урок в реальном времени](docs/demo.gif)
+![LousIA рисует урок в реальном времени](../demo.gif)
 
-Работает по вашей подписке Claude: ключ API Anthropic не нужен. Исходные заметки о замысле проекта (на португальском) лежат в [tutor-lousa-ia.md](tutor-lousa-ia.md).
+Работает по вашей подписке Claude: ключ API Anthropic не нужен. Исходные заметки о замысле проекта (на португальском) лежат в [tutor-lousa-ia.md](../tutor-lousa-ia.md).
 
 > Описания инструментов и инструкции для преподавания, которые читает Claude, написаны на бразильском португальском, поэтому по умолчанию уроки идут на португальском. Попросите Claude вести урок на другом языке, и он так и сделает.
 
@@ -32,7 +32,7 @@ npm run service install   # Windows (WinSW, запускать в термина
 npm run mcp:config        # показывает, что вставить в Claude Desktop (через mcp-remote), и команду для Claude Code
 ```
 
-Проверить можно на http://127.0.0.1:5175/health. PM2, MCP Inspector, Uptime Kuma и Tailscale описаны в [deploy/README.md](deploy/README.md).
+Проверить можно на http://127.0.0.1:5175/health. PM2, MCP Inspector, Uptime Kuma и Tailscale описаны в [deploy/README.md](../../deploy/README.md).
 
 ### Другой вариант: сервер запускает Claude
 
@@ -60,7 +60,7 @@ claude mcp add lousia -- node "/path/to/lousia/dist/server.js"
 
 ## Настройка
 
-Все переменные необязательны и описаны в [.env.example](.env.example). Задайте их в блоке `env` конфигурации Desktop или скопируйте `.env.example` в `.env` в корне проекта. Сервер читает `.env` при запуске; значения из конфигурации Desktop важнее.
+Все переменные необязательны и описаны в [.env.example](../../.env.example). Задайте их в блоке `env` конфигурации Desktop или скопируйте `.env.example` в `.env` в корне проекта. Сервер читает `.env` при запуске; значения из конфигурации Desktop важнее.
 
 | Переменная | Назначение | По умолчанию |
 |---|---|---|
@@ -142,7 +142,7 @@ Claude **никогда не передаёт координаты**: раскл
 ### Экономия токенов
 
 Описания инструментов отправляются Claude с **каждым** сообщением, поэтому LousIA держит их компактными:
-- «Методичка преподавателя» отправляется один раз, в инструкциях сервера ([instructions.ts](server/src/interfaces/mcp/instructions.ts)).
+- «Методичка преподавателя» отправляется один раз, в инструкциях сервера ([instructions.ts](../../server/src/interfaces/mcp/instructions.ts)).
 - `LOUSA_MODOS` включает только нужные группы.
 - `board_step` применяет целую идею за один вызов.
 - Архив по умолчанию выключен, и `board_archive` тоже не попадает в список.
@@ -150,13 +150,13 @@ Claude **никогда не передаёт координаты**: раскл
 
 ## Навык преподавателя (Claude Desktop)
 
-[skills/professor-lousia/](skills/professor-lousia/) учит Claude преподавать на доске: ход урока, тон преподавателя, команды ученика, сценарии для разных тем и что делать при каждой ошибке.
+[skills/professor-lousia/](../../skills/professor-lousia) учит Claude преподавать на доске: ход урока, тон преподавателя, команды ученика, сценарии для разных тем и что делать при каждой ошибке.
 
 1. `npm run skill` собирает `dist/professor-lousia.zip`.
 2. В Claude Desktop: Настройки → Возможности → Навыки → загрузить zip.
 3. Изменили папку? Снова запустите `npm run skill` и загрузите заново.
 
-Тест [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) падает, если навык упоминает несуществующий инструмент.
+Тест [skill.test.ts](../../tests/server/interfaces/mcp/skill.test.ts) падает, если навык упоминает несуществующий инструмент.
 
 ## Разработка
 
@@ -203,4 +203,4 @@ tests/             повторяет структуру server/ и web/
 
 ## Лицензия
 
-[MIT](LICENSE) © PedroKeita. Сторонние компоненты сохраняют свои лицензии: см. [NOTICE.md](NOTICE.md).
+[MIT](../../LICENSE) © PedroKeita. Сторонние компоненты сохраняют свои лицензии: см. [NOTICE.md](../NOTICE.md).

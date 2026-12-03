@@ -1,13 +1,13 @@
 # 为 LousIA 做贡献
 
-[English](CONTRIBUTING.md) · [Português](CONTRIBUTING.pt-BR.md) · [Español](CONTRIBUTING.es.md) · [日本語](CONTRIBUTING.ja.md) · **简体中文** · [Русский](CONTRIBUTING.ru.md)
+[English](../../.github/CONTRIBUTING.md) · [Português](CONTRIBUTING.pt-BR.md) · [Español](CONTRIBUTING.es.md) · [日本語](CONTRIBUTING.ja.md) · **简体中文** · [Русский](CONTRIBUTING.ru.md)
 
 感谢你的帮助。欢迎提交问题报告、想法、翻译和代码。
 
 ## 开始之前
 
 - **Bug 和想法：** 请先开一个 issue，在写代码之前先商量好做法。
-- **安全问题：** 不要开公开 issue，请按照 [SECURITY.md](SECURITY.md) 处理。
+- **安全问题：** 不要开公开 issue，请按照 [SECURITY.md](../../.github/SECURITY.md) 处理。
 - **小修改**（错别字、文档、明显的 bug）：可以直接提交 pull request。
 
 ## 准备环境
@@ -38,7 +38,7 @@ npm run build   # 页面 + 服务器
 
 - **分层：** `server/src/domain` 是纯粹的（不访问磁盘、网络或时钟），`application` 只使用 `domain`，`infrastructure` 从不导入 `interfaces`。由 oxlint 检查。
 - **页面只负责绘制。** 由服务器决定每样东西的位置；`web/src/canvas` 用纯函数把白板转换成 Excalidraw 元素。
-- **共享协议：** 服务器和页面之间的每条消息都是 [shared/board.ts](shared/board.ts) 中的 zod schema。先修改 schema。
+- **共享协议：** 服务器和页面之间的每条消息都是 [shared/board.ts](../../shared/board.ts) 中的 zod schema。先修改 schema。
 - **测试：** 新行为要附带 `tests/` 中的测试，路径与源码对应。优先测试纯函数。
 - **token 预算：** 工具说明会随每条消息发给 Claude。超出预算时测试会失败，请保持简短。
 
@@ -56,4 +56,4 @@ npm run build   # 页面 + 服务器
 
 ## 许可证
 
-提交贡献即表示你同意你的贡献以 [MIT 许可证](LICENSE)发布。
+提交贡献即表示你同意你的贡献以 [MIT 许可证](../../LICENSE)发布。

@@ -1,6 +1,6 @@
 # Contributing to LousIA
 
-**English** · [Português](CONTRIBUTING.pt-BR.md) · [Español](CONTRIBUTING.es.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [Русский](CONTRIBUTING.ru.md)
+**English** · [Português](../docs/i18n/CONTRIBUTING.pt-BR.md) · [Español](../docs/i18n/CONTRIBUTING.es.md) · [日本語](../docs/i18n/CONTRIBUTING.ja.md) · [简体中文](../docs/i18n/CONTRIBUTING.zh-CN.md) · [Русский](../docs/i18n/CONTRIBUTING.ru.md)
 
 Thanks for helping. Bug reports, ideas, translations and code are all welcome.
 
@@ -34,11 +34,11 @@ npm run build   # page + server
 
 ## How the code is organised
 
-See the "Architecture" section of the [README](README.md). The rules that matter most when you change code:
+See the "Architecture" section of the [README](../README.md). The rules that matter most when you change code:
 
 - **Layers:** `server/src/domain` is pure (no disk, network or clock), `application` only uses `domain`, and `infrastructure` never imports `interfaces`. oxlint enforces this.
 - **The page only draws.** The server decides where everything goes; `web/src/canvas` turns the board into Excalidraw elements with pure functions.
-- **Shared contract:** every message between server and page is a zod schema in [shared/board.ts](shared/board.ts). Change the schema first.
+- **Shared contract:** every message between server and page is a zod schema in [shared/board.ts](../shared/board.ts). Change the schema first.
 - **Tests:** new behaviour comes with a test in `tests/`, mirroring the source path. Prefer testing pure functions.
 - **Token budget:** tool descriptions are sent to Claude on every message. A test fails if they grow past the budget; keep them short.
 
@@ -56,4 +56,4 @@ See the "Architecture" section of the [README](README.md). The rules that matter
 
 ## License
 
-By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
+By contributing you agree that your contribution is licensed under the [MIT License](../LICENSE).

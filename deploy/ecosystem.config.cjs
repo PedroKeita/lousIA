@@ -8,7 +8,7 @@ module.exports = {
     {
       name: 'lousia',
       script: 'dist/server.js',
-      cwd: __dirname,
+      cwd: require('node:path').join(__dirname, '..'),
       env: { LOUSA_KEEPALIVE: '1' },
       autorestart: true,
       restart_delay: 2000,

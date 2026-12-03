@@ -1,12 +1,12 @@
 # LousIA
 
-[English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [日本語](README.ja.md) · **简体中文** · [Русский](README.ru.md)
+[English](../../README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [日本語](README.ja.md) · **简体中文** · [Русский](README.ru.md)
 
 一个 **MCP** 服务器，为 Claude（Desktop 或 Code）提供一块白板。你和 Claude 对话，Claude 调用 LousIA 的工具，本地页面（基于 [Excalidraw](https://github.com/excalidraw/excalidraw)）实时显示正在绘制的图。
 
-![LousIA 实时绘制一节课](docs/demo.gif)
+![LousIA 实时绘制一节课](../demo.gif)
 
-它使用你的 Claude 订阅运行，不需要 Anthropic API 密钥。最初的设计笔记（葡萄牙语）在 [tutor-lousa-ia.md](tutor-lousa-ia.md)。
+它使用你的 Claude 订阅运行，不需要 Anthropic API 密钥。最初的设计笔记（葡萄牙语）在 [tutor-lousa-ia.md](../tutor-lousa-ia.md)。
 
 > Claude 读取的工具说明和教学指令是巴西葡萄牙语写的，所以课程默认用葡萄牙语。让 Claude 用其他语言讲课即可切换。
 
@@ -32,7 +32,7 @@ npm run service install   # Windows（WinSW，需在管理员终端中运行）�
 npm run mcp:config        # 显示要粘贴到 Claude Desktop 的配置（通过 mcp-remote）和 Claude Code 的命令
 ```
 
-在 http://127.0.0.1:5175/health 检查运行状态。PM2、MCP Inspector、Uptime Kuma 和 Tailscale 的用法见 [deploy/README.md](deploy/README.md)。
+在 http://127.0.0.1:5175/health 检查运行状态。PM2、MCP Inspector、Uptime Kuma 和 Tailscale 的用法见 [deploy/README.md](../../deploy/README.md)。
 
 ### 另一种方式：让 Claude 启动服务器
 
@@ -60,7 +60,7 @@ claude mcp add lousia -- node "/path/to/lousia/dist/server.js"
 
 ## 配置
 
-所有变量都是可选的，说明见 [.env.example](.env.example)。可以在 Desktop 配置的 `env` 块中设置，也可以把 `.env.example` 复制为项目根目录下的 `.env`。服务器启动时读取 `.env`；Desktop 配置中的值优先。
+所有变量都是可选的，说明见 [.env.example](../../.env.example)。可以在 Desktop 配置的 `env` 块中设置，也可以把 `.env.example` 复制为项目根目录下的 `.env`。服务器启动时读取 `.env`；Desktop 配置中的值优先。
 
 | 变量 | 用途 | 默认值 |
 |---|---|---|
@@ -142,7 +142,7 @@ Claude **从不传坐标**：布局是自动的（ELK）。错误会带 `isError
 ### 节省 token
 
 工具定义会随**每一条**消息发给 Claude，所以 LousIA 尽量让它们保持精简：
-- "教师手册"只在服务器指令中发送一次（[instructions.ts](server/src/interfaces/mcp/instructions.ts)）。
+- "教师手册"只在服务器指令中发送一次（[instructions.ts](../../server/src/interfaces/mcp/instructions.ts)）。
 - `LOUSA_MODOS` 只启用你用到的工具组。
 - `board_step` 一次调用应用一个完整的想法。
 - 归档默认关闭，这样也会把 `board_archive` 从列表中去掉。
@@ -150,13 +150,13 @@ Claude **从不传坐标**：布局是自动的（ELK）。错误会带 `isError
 
 ## 教师技能（Claude Desktop）
 
-[skills/professor-lousia/](skills/professor-lousia/) 教 Claude 如何在白板上讲课：课程流程、教师语气、学生的指令、按主题类型的讲解思路，以及如何处理每种错误。
+[skills/professor-lousia/](../../skills/professor-lousia) 教 Claude 如何在白板上讲课：课程流程、教师语气、学生的指令、按主题类型的讲解思路，以及如何处理每种错误。
 
 1. `npm run skill` 生成 `dist/professor-lousia.zip`。
 2. 在 Claude Desktop 中：设置 → 功能 → 技能 → 上传 zip。
 3. 修改了文件夹？再次运行 `npm run skill` 并重新上传。
 
-如果技能提到了不存在的工具，测试 [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) 会失败。
+如果技能提到了不存在的工具，测试 [skill.test.ts](../../tests/server/interfaces/mcp/skill.test.ts) 会失败。
 
 ## 开发
 
@@ -203,4 +203,4 @@ tests/             与 server/ 和 web/ 结构对应
 
 ## 许可证
 
-[MIT](LICENSE) © PedroKeita。第三方组件保留各自的许可证：见 [NOTICE.md](NOTICE.md)。
+[MIT](../../LICENSE) © PedroKeita。第三方组件保留各自的许可证：见 [NOTICE.md](../NOTICE.md)。

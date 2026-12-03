@@ -1,12 +1,12 @@
 # LousIA
 
-[English](README.md) · [Português](README.pt-BR.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
+[English](../../README.md) · [Português](README.pt-BR.md) · **Español** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
 
 Un servidor **MCP** que le da a Claude (Desktop o Code) una pizarra. Hablas con Claude, Claude llama a las herramientas de LousIA y una página local (hecha con [Excalidraw](https://github.com/excalidraw/excalidraw)) muestra el diagrama dibujándose en tiempo real.
 
-![LousIA dibujando una clase en vivo](docs/demo.gif)
+![LousIA dibujando una clase en vivo](../demo.gif)
 
-Funciona con tu suscripción de Claude: no necesitas una clave de la API de Anthropic. Las notas de diseño originales (en portugués) están en [tutor-lousa-ia.md](tutor-lousa-ia.md).
+Funciona con tu suscripción de Claude: no necesitas una clave de la API de Anthropic. Las notas de diseño originales (en portugués) están en [tutor-lousa-ia.md](../tutor-lousa-ia.md).
 
 > Las descripciones de las herramientas y las instrucciones de enseñanza que lee Claude están en portugués de Brasil, así que las clases salen en portugués por defecto. Pídele a Claude que enseñe en otro idioma y lo hará.
 
@@ -32,7 +32,7 @@ npm run service install   # Windows (WinSW, desde una terminal de administrador)
 npm run mcp:config        # muestra qué pegar en Claude Desktop (vía mcp-remote) y el comando de Claude Code
 ```
 
-Compruébalo en http://127.0.0.1:5175/health. PM2, MCP Inspector, Uptime Kuma y Tailscale se explican en [deploy/README.md](deploy/README.md).
+Compruébalo en http://127.0.0.1:5175/health. PM2, MCP Inspector, Uptime Kuma y Tailscale se explican en [deploy/README.md](../../deploy/README.md).
 
 ### Alternativa: que Claude inicie el servidor
 
@@ -60,7 +60,7 @@ Reinicia Claude Desktop después de guardar.
 
 ## Configuración
 
-Todas las variables son opcionales y están explicadas en [.env.example](.env.example). Defínelas en el bloque `env` de la configuración de Desktop, o copia `.env.example` a `.env` en la raíz del proyecto. El servidor lee `.env` al iniciar; los valores de Desktop tienen prioridad.
+Todas las variables son opcionales y están explicadas en [.env.example](../../.env.example). Defínelas en el bloque `env` de la configuración de Desktop, o copia `.env.example` a `.env` en la raíz del proyecto. El servidor lee `.env` al iniciar; los valores de Desktop tienen prioridad.
 
 | Variable | Para qué | Por defecto |
 |---|---|---|
@@ -142,7 +142,7 @@ Indica la ruta de la bóveda en **`LOUSA_OBSIDIAN`** y activa el modo `obsidian`
 ### Ahorro de tokens
 
 Las definiciones de las herramientas viajan con **cada** mensaje a Claude, así que LousIA las mantiene pequeñas:
-- El "manual del profesor" se envía una sola vez, en las instrucciones del servidor ([instructions.ts](server/src/interfaces/mcp/instructions.ts)).
+- El "manual del profesor" se envía una sola vez, en las instrucciones del servidor ([instructions.ts](../../server/src/interfaces/mcp/instructions.ts)).
 - `LOUSA_MODOS` activa solo los grupos que usas.
 - `board_step` aplica una idea entera en una llamada.
 - El archivo está desactivado por defecto, lo que también oculta `board_archive`.
@@ -150,13 +150,13 @@ Las definiciones de las herramientas viajan con **cada** mensaje a Claude, así 
 
 ## Skill de profesor (Claude Desktop)
 
-[skills/professor-lousia/](skills/professor-lousia/) enseña a Claude a dar clase en la pizarra: el ciclo de la clase, el tono de profesor, los comandos del alumno, guiones por tipo de tema y qué hacer con cada error.
+[skills/professor-lousia/](../../skills/professor-lousia) enseña a Claude a dar clase en la pizarra: el ciclo de la clase, el tono de profesor, los comandos del alumno, guiones por tipo de tema y qué hacer con cada error.
 
 1. `npm run skill` genera `dist/professor-lousia.zip`.
 2. En Claude Desktop: Configuración → Capacidades → Skills → subir el zip.
 3. ¿Cambiaste la carpeta? Ejecuta `npm run skill` de nuevo y vuelve a subirlo.
 
-El test [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) falla si la skill menciona una herramienta que no existe.
+El test [skill.test.ts](../../tests/server/interfaces/mcp/skill.test.ts) falla si la skill menciona una herramienta que no existe.
 
 ## Desarrollo
 
@@ -203,4 +203,4 @@ tests/             refleja server/ y web/
 
 ## Licencia
 
-[MIT](LICENSE) © PedroKeita. Los componentes de terceros conservan sus propias licencias: consulta [NOTICE.md](NOTICE.md).
+[MIT](../../LICENSE) © PedroKeita. Los componentes de terceros conservan sus propias licencias: consulta [NOTICE.md](../NOTICE.md).

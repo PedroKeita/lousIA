@@ -27,7 +27,7 @@
     "assets:convert": "python scripts/convert_excalidraw.py",
     "test:py": "python -m unittest discover -s tests/scripts",
     "service": "tsx scripts/service/main.ts",
-    "pm2:start": "npx --yes pm2 start ecosystem.config.cjs",
+    "pm2:start": "npx --yes pm2 start deploy/ecosystem.config.cjs",
     "pm2:stop": "npx --yes pm2 delete lousia",
     "pm2:logs": "npx --yes pm2 logs lousia",
     "mcp:config": "tsx scripts/client-config.ts",

@@ -1,12 +1,12 @@
 # LousIA
 
-[English](README.md) · **Português** · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
+[English](../../README.md) · **Português** · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
 
 Servidor **MCP** que dá ao Claude (Desktop ou Code) uma lousa. Você conversa com o Claude, ele chama as ferramentas da LousIA e uma página local (feita com o [Excalidraw](https://github.com/excalidraw/excalidraw)) mostra o diagrama sendo desenhado em tempo real.
 
-![A LousIA desenhando uma aula ao vivo](docs/demo.gif)
+![A LousIA desenhando uma aula ao vivo](../demo.gif)
 
-Roda na sua assinatura do Claude: não precisa de chave da API da Anthropic. A visão original do projeto está em [tutor-lousa-ia.md](tutor-lousa-ia.md).
+Roda na sua assinatura do Claude: não precisa de chave da API da Anthropic. A visão original do projeto está em [tutor-lousa-ia.md](../tutor-lousa-ia.md).
 
 ## Começo rápido
 
@@ -30,7 +30,7 @@ npm run service install   # Windows (WinSW, terminal de administrador), Linux (s
 npm run mcp:config        # mostra o que colar no Claude Desktop (via mcp-remote) e o comando do Claude Code
 ```
 
-Confira em http://127.0.0.1:5175/health. PM2, MCP Inspector, Uptime Kuma e Tailscale estão em [deploy/README.md](deploy/README.md).
+Confira em http://127.0.0.1:5175/health. PM2, MCP Inspector, Uptime Kuma e Tailscale estão em [deploy/README.md](../../deploy/README.md).
 
 ### Alternativa: o Claude inicia o servidor
 
@@ -58,7 +58,7 @@ Reinicie o Claude Desktop depois de salvar.
 
 ## Configuração
 
-Todas as variáveis são opcionais e estão explicadas em [.env.example](.env.example). Defina no bloco `env` da configuração do Desktop, ou copie `.env.example` para `.env` na raiz do projeto. O servidor lê o `.env` ao iniciar; o que vier do Desktop tem prioridade.
+Todas as variáveis são opcionais e estão explicadas em [.env.example](../../.env.example). Defina no bloco `env` da configuração do Desktop, ou copie `.env.example` para `.env` na raiz do projeto. O servidor lê o `.env` ao iniciar; o que vier do Desktop tem prioridade.
 
 | Variável | Para quê | Padrão |
 |---|---|---|
@@ -140,7 +140,7 @@ Configure o caminho do cofre em **`LOUSA_OBSIDIAN`** e ligue o modo `obsidian`.
 ### Economia de tokens
 
 As definições das ferramentas viajam em **toda** mensagem para o Claude, então a LousIA as mantém pequenas:
-- O "manual do professor" vai uma vez só, nas instruções do servidor ([instructions.ts](server/src/interfaces/mcp/instructions.ts)).
+- O "manual do professor" vai uma vez só, nas instruções do servidor ([instructions.ts](../../server/src/interfaces/mcp/instructions.ts)).
 - `LOUSA_MODOS` liga só os grupos que você usa.
 - `board_step` aplica uma ideia inteira numa chamada.
 - O histórico fica desligado por padrão, o que também tira `board_archive` da lista.
@@ -148,13 +148,13 @@ As definições das ferramentas viajam em **toda** mensagem para o Claude, entã
 
 ## Skill de professor (Claude Desktop)
 
-A pasta [skills/professor-lousia/](skills/professor-lousia/) ensina o Claude a dar aula na lousa: o ciclo da aula, o tom de professor, os comandos do aluno, roteiros por tipo de assunto e o que fazer com cada erro.
+A pasta [skills/professor-lousia/](../../skills/professor-lousia) ensina o Claude a dar aula na lousa: o ciclo da aula, o tom de professor, os comandos do aluno, roteiros por tipo de assunto e o que fazer com cada erro.
 
 1. `npm run skill` gera `dist/professor-lousia.zip`.
 2. No Claude Desktop: Configurações → Capacidades → Skills → enviar o zip.
 3. Mudou algo na pasta? Rode `npm run skill` de novo e reenvie.
 
-O teste [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) falha se a skill citar uma ferramenta que não existe.
+O teste [skill.test.ts](../../tests/server/interfaces/mcp/skill.test.ts) falha se a skill citar uma ferramenta que não existe.
 
 ## Desenvolvimento
 
@@ -201,4 +201,4 @@ tests/             espelha server/ e web/
 
 ## Licença
 
-[MIT](LICENSE) © PedroKeita. Componentes de terceiros mantêm as próprias licenças: veja [NOTICE.md](NOTICE.md).
+[MIT](../../LICENSE) © PedroKeita. Componentes de terceiros mantêm as próprias licenças: veja [NOTICE.md](../NOTICE.md).

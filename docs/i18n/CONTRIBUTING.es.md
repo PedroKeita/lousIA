@@ -1,13 +1,13 @@
 # Cómo contribuir a LousIA
 
-[English](CONTRIBUTING.md) · [Português](CONTRIBUTING.pt-BR.md) · **Español** · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [Русский](CONTRIBUTING.ru.md)
+[English](../../.github/CONTRIBUTING.md) · [Português](CONTRIBUTING.pt-BR.md) · **Español** · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [Русский](CONTRIBUTING.ru.md)
 
 Gracias por ayudar. Los informes de errores, las ideas, las traducciones y el código son bienvenidos.
 
 ## Antes de empezar
 
 - **Errores e ideas:** abre primero un issue, para acordar el enfoque antes de escribir código.
-- **Problemas de seguridad:** no abras un issue público. Sigue [SECURITY.md](SECURITY.md).
+- **Problemas de seguridad:** no abras un issue público. Sigue [SECURITY.md](../../.github/SECURITY.md).
 - **Arreglos pequeños** (erratas, documentación, un error obvio): puedes enviar el pull request directamente.
 
 ## Preparar el entorno
@@ -38,7 +38,7 @@ Consulta la sección "Arquitectura" del [README](README.es.md). Las reglas más 
 
 - **Capas:** `server/src/domain` es puro (sin disco, red ni reloj), `application` solo usa `domain`, e `infrastructure` nunca importa `interfaces`. oxlint lo comprueba.
 - **La página solo dibuja.** El servidor decide dónde va cada cosa; `web/src/canvas` convierte la pizarra en elementos de Excalidraw con funciones puras.
-- **Contrato compartido:** cada mensaje entre servidor y página es un schema zod en [shared/board.ts](shared/board.ts). Cambia primero el schema.
+- **Contrato compartido:** cada mensaje entre servidor y página es un schema zod en [shared/board.ts](../../shared/board.ts). Cambia primero el schema.
 - **Tests:** el comportamiento nuevo llega con un test en `tests/`, que refleja la ruta del código. Prefiere probar funciones puras.
 - **Presupuesto de tokens:** las descripciones de las herramientas se envían a Claude en cada mensaje. Un test falla si superan el presupuesto; mantenlas cortas.
 
@@ -56,4 +56,4 @@ Consulta la sección "Arquitectura" del [README](README.es.md). Las reglas más 
 
 ## Licencia
 
-Al contribuir aceptas que tu contribución se publique bajo la [licencia MIT](LICENSE).
+Al contribuir aceptas que tu contribución se publique bajo la [licencia MIT](../../LICENSE).

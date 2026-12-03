@@ -1,12 +1,12 @@
 # LousIA
 
-[English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **日本語** · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
+[English](../../README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **日本語** · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
 
 Claude（Desktop または Code）にホワイトボードを与える **MCP** サーバーです。Claude と会話すると、Claude が LousIA のツールを呼び出し、ローカルのページ（[Excalidraw](https://github.com/excalidraw/excalidraw) で作成）に図がリアルタイムで描かれていきます。
 
-![授業をリアルタイムで描く LousIA](docs/demo.gif)
+![授業をリアルタイムで描く LousIA](../demo.gif)
 
-Claude のサブスクリプションで動作し、Anthropic の API キーは不要です。元の設計メモ（ポルトガル語）は [tutor-lousa-ia.md](tutor-lousa-ia.md) にあります。
+Claude のサブスクリプションで動作し、Anthropic の API キーは不要です。元の設計メモ（ポルトガル語）は [tutor-lousa-ia.md](../tutor-lousa-ia.md) にあります。
 
 > Claude が読むツールの説明と授業の指示はブラジル・ポルトガル語で書かれているため、授業はデフォルトでポルトガル語になります。別の言語で教えるよう Claude に頼めば、その言語で教えてくれます。
 
@@ -32,7 +32,7 @@ npm run service install   # Windows（WinSW、管理者ターミナルで実行�
 npm run mcp:config        # Claude Desktop に貼り付ける設定（mcp-remote 経由）と Claude Code のコマンドを表示
 ```
 
-http://127.0.0.1:5175/health で確認できます。PM2、MCP Inspector、Uptime Kuma、Tailscale については [deploy/README.md](deploy/README.md) を参照してください。
+http://127.0.0.1:5175/health で確認できます。PM2、MCP Inspector、Uptime Kuma、Tailscale については [deploy/README.md](../../deploy/README.md) を参照してください。
 
 ### 別の方法：Claude にサーバーを起動させる
 
@@ -60,7 +60,7 @@ claude mcp add lousia -- node "/path/to/lousia/dist/server.js"
 
 ## 設定
 
-すべての変数は任意で、[.env.example](.env.example) に説明があります。Desktop 設定の `env` ブロックで指定するか、`.env.example` をプロジェクトのルートに `.env` としてコピーします。サーバーは起動時に `.env` を読み込み、Desktop 設定の値が優先されます。
+すべての変数は任意で、[.env.example](../../.env.example) に説明があります。Desktop 設定の `env` ブロックで指定するか、`.env.example` をプロジェクトのルートに `.env` としてコピーします。サーバーは起動時に `.env` を読み込み、Desktop 設定の値が優先されます。
 
 | 変数 | 用途 | 既定値 |
 |---|---|---|
@@ -142,7 +142,7 @@ Claude は**座標を渡しません**。レイアウトは自動（ELK）です
 ### トークンの節約
 
 ツールの定義は Claude への**すべての**メッセージに含まれるため、LousIA は小さく保っています：
-- 「教師用マニュアル」はサーバーの指示（[instructions.ts](server/src/interfaces/mcp/instructions.ts)）で 1 回だけ送られます。
+- 「教師用マニュアル」はサーバーの指示（[instructions.ts](../../server/src/interfaces/mcp/instructions.ts)）で 1 回だけ送られます。
 - `LOUSA_MODOS` で使うグループだけを有効にできます。
 - `board_step` で 1 つのアイデアを 1 回の呼び出しで適用します。
 - アーカイブは既定でオフで、`board_archive` も一覧から外れます。
@@ -150,13 +150,13 @@ Claude は**座標を渡しません**。レイアウトは自動（ELK）です
 
 ## 教師スキル（Claude Desktop）
 
-[skills/professor-lousia/](skills/professor-lousia/) は、ホワイトボードでの教え方を Claude に教えます：授業の流れ、教師の口調、生徒のコマンド、題材ごとの進め方、各エラーへの対処。
+[skills/professor-lousia/](../../skills/professor-lousia) は、ホワイトボードでの教え方を Claude に教えます：授業の流れ、教師の口調、生徒のコマンド、題材ごとの進め方、各エラーへの対処。
 
 1. `npm run skill` で `dist/professor-lousia.zip` を作成します。
 2. Claude Desktop：設定 → 機能 → スキル → zip をアップロード。
 3. フォルダーを変更したら、もう一度 `npm run skill` を実行して再アップロードします。
 
-スキルが存在しないツールに触れると、テスト [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) が失敗します。
+スキルが存在しないツールに触れると、テスト [skill.test.ts](../../tests/server/interfaces/mcp/skill.test.ts) が失敗します。
 
 ## 開発
 
@@ -203,4 +203,4 @@ tests/             server/ と web/ と同じ構成
 
 ## ライセンス
 
-[MIT](LICENSE) © PedroKeita。サードパーティのコンポーネントはそれぞれのライセンスに従います：[NOTICE.md](NOTICE.md) を参照してください。
+[MIT](../../LICENSE) © PedroKeita。サードパーティのコンポーネントはそれぞれのライセンスに従います：[NOTICE.md](../NOTICE.md) を参照してください。

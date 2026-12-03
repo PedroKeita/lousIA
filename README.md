@@ -1,12 +1,12 @@
 # LousIA
 
-**English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)
+**English** · [Português](docs/i18n/README.pt-BR.md) · [Español](docs/i18n/README.es.md) · [日本語](docs/i18n/README.ja.md) · [简体中文](docs/i18n/README.zh-CN.md) · [Русский](docs/i18n/README.ru.md)
 
 An **MCP** server that gives Claude (Desktop or Code) a whiteboard. You talk to Claude, Claude calls LousIA's tools, and a local page (built on [Excalidraw](https://github.com/excalidraw/excalidraw)) shows the diagram being drawn live.
 
 ![LousIA drawing a lesson live](docs/demo.gif)
 
-It runs on your Claude subscription: no Anthropic API key is needed. The original design notes (in Portuguese) are in [tutor-lousa-ia.md](tutor-lousa-ia.md).
+It runs on your Claude subscription: no Anthropic API key is needed. The original design notes (in Portuguese) are in [tutor-lousa-ia.md](docs/tutor-lousa-ia.md).
 
 > The tool descriptions and the teaching instructions that Claude reads are in Brazilian Portuguese, so lessons come out in Portuguese by default. Ask Claude to teach in another language and it will.
 
@@ -150,7 +150,7 @@ Tool definitions travel with **every** message to Claude, so LousIA keeps them s
 
 ## Teacher skill (Claude Desktop)
 
-[skills/professor-lousia/](skills/professor-lousia/) teaches Claude how to teach on the board: the lesson cycle, the teacher's tone, the student's commands, scripts per kind of subject and what to do with each error.
+[skills/professor-lousia/](skills/professor-lousia) teaches Claude how to teach on the board: the lesson cycle, the teacher's tone, the student's commands, scripts per kind of subject and what to do with each error.
 
 1. `npm run skill` builds `dist/professor-lousia.zip`.
 2. In Claude Desktop: Settings → Capabilities → Skills → upload the zip.
@@ -171,7 +171,7 @@ npm run knip         # unused code and dependencies
 
 If port 5175 is already taken by another LousIA (Desktop and Code open at once, or `dev` + `demo`), the second instance becomes a **relay**: it publishes its board to the first one. There is one page, showing the most recent lesson.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a pull request.
 
 ## Architecture
 
@@ -203,4 +203,4 @@ tests/             mirrors server/ and web/
 
 ## License
 
-[MIT](LICENSE) © PedroKeita. Third-party components keep their own licenses: see [NOTICE.md](NOTICE.md).
+[MIT](LICENSE) © PedroKeita. Third-party components keep their own licenses: see [NOTICE.md](docs/NOTICE.md).
