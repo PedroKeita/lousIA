@@ -9,7 +9,7 @@ import { startBoardServer } from './interfaces/http/server.ts'
 import { VERSION } from './interfaces/http/health.ts'
 import { registerTools } from './interfaces/mcp/tools.ts'
 import { MODES, instructions, parseModes } from './interfaces/mcp/instructions.ts'
-import { log, protectStdout } from './infrastructure/log.ts'
+import { log, protectStdout, startFileLog } from './infrastructure/log.ts'
 import { Storage } from './infrastructure/storage/persistence.ts'
 import { isArchiveEnabled } from './infrastructure/storage/archive-settings.ts'
 import { Deck } from './infrastructure/flashcards/deck.ts'
@@ -48,6 +48,8 @@ async function main(): Promise<void> {
   if (process.env.LOUSA_KEEPALIVE !== '1') return runBridge()
   const store = new BoardStore()
   const storage = new Storage()
+  const logFile = await startFileLog(storage.dir)
+  if (logFile) log(`log em arquivo: ${logFile}`)
   const saved = await storage.load()
   if (saved) {
     await store.replace(saved)
