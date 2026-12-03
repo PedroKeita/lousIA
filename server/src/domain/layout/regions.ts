@@ -1,6 +1,6 @@
 import type { Box } from '../../../../shared/board.ts'
 
-/** Fixed board areas (tldraw page coordinates). */
+/** Fixed board areas (page scene coordinates). */
 export const TITLE: Box = { x: 0, y: 0, w: 900, h: 70 }
 export const GAP = 64
 export const NOTES_W = 320

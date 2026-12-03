@@ -12,7 +12,7 @@ const CLEARANCE = 10
 
 const center = (n: PlacedNode): Pt => ({ x: n.x + n.w / 2, y: n.y + n.h / 2 })
 
-/** Midpoint of the arc, in the SAME convention as tldraw: med + per(u) * -bend, per(x,y) = (y,-x). */
+/** Midpoint of the arc, convention shared with the page (build-edges): med + per(u) * -bend, per(x,y) = (y,-x). */
 export function arcMiddle(a: Pt, b: Pt, bend: number): Pt {
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
   const u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }
@@ -36,7 +36,7 @@ const inside = (p: Pt, n: PlacedNode) =>
   p.x > n.x - CLEARANCE && p.x < n.x + n.w + CLEARANCE && p.y > n.y - CLEARANCE && p.y < n.y + n.h + CLEARANCE
 
 /**
- * tldraw arrows are lines/arcs between centres; they do not follow ELK's routing.
+ * The page draws arrows as lines/arcs between centres; they do not follow ELK's routing.
  * For each edge, picks the smallest curvature whose arc does not cross other nodes.
  */
 export function chooseBend(from: PlacedNode, to: PlacedNode, others: readonly PlacedNode[]): number {

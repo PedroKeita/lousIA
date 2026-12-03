@@ -1,6 +1,6 @@
 import type { Table, TableView } from '../../../../shared/board.ts'
 
-/** Approximate measures of tldraw's "draw" font at size "s" (the page draws each cell with these boxes). */
+/** Approximate measures of the handwriting font at the small size (the page draws each cell with these boxes). */
 const LETTER_W = 9
 const PADDING_X = 32
 const LINE_H = 26
