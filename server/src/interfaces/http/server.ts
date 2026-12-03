@@ -13,6 +13,7 @@ import {
   type ServerMsg,
 } from '../../../../shared/board.ts'
 import { deleteByUser, moveByUser, type BoardStore } from '../../application/board-store.ts'
+import { health } from './health.ts'
 import { log } from '../../infrastructure/log.ts'
 import { handleApi, type ApiOptions } from './api.ts'
 import { MCP_PATH, createMcpRoute } from './mcp-http.ts'
@@ -22,6 +23,7 @@ import { CACHE_FILE_NAME, cacheDir } from '../../infrastructure/images/cache.ts'
 import { FORMATS, type Ext } from '../../infrastructure/images/image-type.ts'
 
 const HOST = '127.0.0.1'
+const HEALTH_PATH = '/health'
 /** How long the relay waits for the echo of its own publication before following the primary again. */
 const MAX_ECHO_MS = 3000
 /** After failing to take over the port, how long to wait before reconnecting as a relay. */
@@ -80,10 +82,16 @@ export async function startBoardServer(
 }
 
 function listenAsPrimary(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null, options: ApiOptions): Promise<void> {
+  const startedAt = Date.now()
   const handleMcp = options.createMcp ? createMcpRoute(options.createMcp) : null
   const http = createServer((req, res) => {
     const handler = async () => {
       if (handleMcp && (req.url ?? '').split('?')[0] === MCP_PATH) return handleMcp(req, res)
+      if (req.method === 'GET' && (req.url ?? '').split('?')[0] === HEALTH_PATH) {
+        const body = health(store.getState(), startedAt, Date.now(), wss.clients.size)
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body))
+        return
+      }
       if (await handleApi(req, res, deck, port, options)) return
       return (req.url ?? '').startsWith(IMAGES_PREFIX) ? serveImage(req, res) : serveStatic(req, res, staticDir)
     }
