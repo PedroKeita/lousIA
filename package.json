@@ -23,7 +23,8 @@
     "service": "tsx scripts/service/main.ts",
     "pm2:start": "npx --yes pm2 start ecosystem.config.cjs",
     "pm2:stop": "npx --yes pm2 delete lousia",
-    "pm2:logs": "npx --yes pm2 logs lousia"
+    "pm2:logs": "npx --yes pm2 logs lousia",
+    "mcp:config": "tsx scripts/client-config.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
