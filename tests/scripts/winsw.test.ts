@@ -17,3 +17,9 @@ describe('winswXml', () => {
     expect(xml).toContain('<onfailure action="restart" delay="2 sec"/>')
   })
 })
+
+describe('winswXml encoding', () => {
+  it('declares UTF-8 so accents in the description are read correctly', () => {
+    expect(winswXml({ root: 'C:\a', node: 'n' }).startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
+  })
+})
