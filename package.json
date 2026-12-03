@@ -24,7 +24,9 @@
     "pm2:start": "npx --yes pm2 start ecosystem.config.cjs",
     "pm2:stop": "npx --yes pm2 delete lousia",
     "pm2:logs": "npx --yes pm2 logs lousia",
-    "mcp:config": "tsx scripts/client-config.ts"
+    "mcp:config": "tsx scripts/client-config.ts",
+    "mcp:inspect": "npx -y @modelcontextprotocol/inspector --transport http --server-url http://127.0.0.1:5175/mcp",
+    "mcp:tools": "npx -y @modelcontextprotocol/inspector --cli http://127.0.0.1:5175/mcp --transport http --method tools/list"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
