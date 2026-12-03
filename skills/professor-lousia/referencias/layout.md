@@ -56,4 +56,4 @@ Não use a cada passo: cada captura custa tokens. Se a página da lousa não est
 ## Quando a lousa enche
 
 - 12 nós no máximo (imagens contam) e 20 anotações.
-- Perto do limite: apague o que já não serve (`board_delete`) ou faça um resumo e comece a parte 2 com `board_clear` ("Parte 2 — …"). A parte 1 fica no histórico.
+- Perto do limite: apague o que já não serve (`board_delete`) ou faça um resumo e comece a parte 2 com `board_clear` ("Parte 2 — …"). Se o histórico estiver ligado (LOUSA_ARCHIVE=1), a parte 1 fica guardada.

@@ -10,6 +10,7 @@ import { registerTools } from './interfaces/mcp/tools.ts'
 import { MODES, instructions, parseModes } from './interfaces/mcp/instructions.ts'
 import { log, protectStdout } from './infrastructure/log.ts'
 import { Storage } from './infrastructure/storage/persistence.ts'
+import { isArchiveEnabled } from './infrastructure/storage/archive-settings.ts'
 import { Deck } from './infrastructure/flashcards/deck.ts'
 import { lookup } from 'node:dns'
 import { runBridge } from './interfaces/bridge/bridge.ts'
@@ -55,6 +56,8 @@ async function main(): Promise<void> {
   const { modes, invalid } = parseModes(process.env.LOUSA_MODOS)
   if (invalid.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalid.join(', ')}). Válidos: ${MODES.join(', ')}, all`)
   log(`modos ligados: ${[...modes].join(', ')}`)
+  const archiveEnabled = isArchiveEnabled()
+  log(archiveEnabled ? 'histórico de aulas ligado (LOUSA_ARCHIVE=1)' : 'histórico de aulas desligado (padrão)')
   let boardUrl = `http://localhost:${port}`
   const deck = new Deck(storage.dir)
   const exportsDir = join(storage.dir, 'exportes')
@@ -66,14 +69,16 @@ async function main(): Promise<void> {
       store,
       () => boardUrl,
       undefined,
-      (s) => storage.archiveLesson(s),
+      archiveEnabled ? (s) => storage.archiveLesson(s) : undefined,
       deck,
       { exportsDir: exportsDir, modes },
-      {
-        list: () => storage.listArchive(),
-        delete: (fileName) => storage.deleteArchived(fileName),
-        deleteAll: () => storage.deleteAllArchived(),
-      },
+      archiveEnabled
+        ? {
+            list: () => storage.listArchive(),
+            delete: (fileName) => storage.deleteArchived(fileName),
+            deleteAll: () => storage.deleteAllArchived(),
+          }
+        : null,
     )
     return server
   }

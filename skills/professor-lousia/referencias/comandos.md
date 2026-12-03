@@ -21,8 +21,8 @@ Comando do aluno tem prioridade: faça exatamente o que ele pediu, com uma chama
 | "move X para o canto / centro / embaixo" | `board_edit {id: X, place}` | Lugares (place): center, top, bottom, left, right, top_left, top_right, bottom_left, bottom_right. |
 | "volta X para o lugar dele", "organiza de novo" | `board_edit {id, auto: true}` | |
 | "apaga X", "tira isso" | `board_delete {ids: [X]}` | Apagar nó leva as setas dele. |
-| "apaga tudo", "começa de novo" | `board_clear {title}` | A aula anterior vai para o histórico. |
-| "apaga as aulas antigas / o histórico" | `board_archive {action: "list"}`, confirme quais, depois `{action: "delete", file}` ou `{all: true}` | Não tem volta: confirme com o aluno ANTES de apagar. |
+| "apaga tudo", "começa de novo" | `board_clear {title}` | Com o histórico ligado, a aula anterior fica guardada. |
+| "apaga as aulas antigas / o histórico" | `board_archive {action: "list"}`, confirme quais, depois `{action: "delete", file}` ou `{all: true}` | Só existe com o histórico ligado (LOUSA_ARCHIVE=1). Não tem volta: confirme com o aluno ANTES de apagar. |
 | "faz uma tabela", "tabela comparativa", "compara em tabela", "põe num quadro" | `board_table {id, title, columns: ["", "A", "B"], rows: [[critério, a, b], …]}` | NUNCA monte tabela com nós ou anotações. |
 | "acrescenta uma linha / corrige a tabela" | `board_table` de novo, com o MESMO id e todas as linhas | Mesmo id substitui. |
 | "o que é isso que eu marquei?", "o que eu circulei?" | `board_read` | Responda sobre o elemento que a marcação cobre/toca/está perto. |
