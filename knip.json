@@ -1,4 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["ecosystem.config.cjs"]
+  "ignore": ["ecosystem.config.cjs"],
+  "ignoreBinaries": ["curl.exe"]
 }
