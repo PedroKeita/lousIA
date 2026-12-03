@@ -38,7 +38,10 @@ describe('layoutDiagram', () => {
   })
 
   it('cadeia curta fica na horizontal (direção padrão)', async () => {
-    const r = await layoutDiagram(nos(3), [{ de: 'n0', para: 'n1' }, { de: 'n1', para: 'n2' }])
+    const r = await layoutDiagram(nos(3), [
+      { de: 'n0', para: 'n1' },
+      { de: 'n1', para: 'n2' },
+    ])
     expect(r.direction).toBe('RIGHT')
   })
 

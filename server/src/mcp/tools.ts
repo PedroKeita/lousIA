@@ -1,10 +1,39 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { IDIOMAS } from '../../../shared/board.ts'
-import { CORES, ESTILOS_DESTAQUE, ESTILOS_NOTA, MAX_CELULA, MAX_COLUNAS, MAX_LINHAS_TABELA, MAX_NOS, NIVEL_ZOOM_MAX, NIVEL_ZOOM_MIN, TAMANHOS_IMAGEM, TAMANHOS_TEXTO, TIPOS_NO } from '../../../shared/board.ts'
+import {
+  CORES,
+  ESTILOS_DESTAQUE,
+  ESTILOS_NOTA,
+  MAX_CELULA,
+  MAX_COLUNAS,
+  MAX_LINHAS_TABELA,
+  MAX_NOS,
+  NIVEL_ZOOM_MAX,
+  NIVEL_ZOOM_MIN,
+  TAMANHOS_IMAGEM,
+  TAMANHOS_TEXTO,
+  TIPOS_NO,
+} from '../../../shared/board.ts'
 import type { BoardStore } from '../board/store.ts'
 import { acrescentarVocabulario, corrigir, esconder, revelar, type ResultadoProva } from '../board/state.ts'
-import { acrescentarDiagrama, acrescentarImagem, apagar, definirTabela, editar, escrever, idsCriados, limpar, todosOsIds, verificarEspacoParaImagem, type BoardState, type Posicao, type ResultadoApagar, type ResultadoEditar, type Result } from '../board/state.ts'
+import {
+  acrescentarDiagrama,
+  acrescentarImagem,
+  apagar,
+  definirTabela,
+  editar,
+  escrever,
+  idsCriados,
+  limpar,
+  todosOsIds,
+  verificarEspacoParaImagem,
+  type BoardState,
+  type Posicao,
+  type ResultadoApagar,
+  type ResultadoEditar,
+  type Result,
+} from '../board/state.ts'
 import { carregarIlustracao, carregarImagem, dependenciasPadrao, type Dependencias, type ImagemPronta } from '../imagens/carregar.ts'
 import { MAX_SVG_BYTES } from '../imagens/svg.ts'
 import { buscarImagens, formatarCandidatos } from '../imagens/busca.ts'
@@ -13,13 +42,34 @@ import { resumirLousa } from '../board/resumo.ts'
 import { LUGARES, pontoDe, type Lugar } from '../board/lugares.ts'
 import { resolverPosicao, type Destino } from '../layout/posicao.ts'
 import { CIRCULAR_DESC, LEMBRETE, MODOS, PASSO_DESC, type Modo } from './manual.ts'
-import { CORRECAO_DESC, FLASHCARDS_DESC, OBSIDIAN_BUSCAR_DESC, OBSIDIAN_SALVAR_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from './manual.ts'
+import {
+  CORRECAO_DESC,
+  FLASHCARDS_DESC,
+  OBSIDIAN_BUSCAR_DESC,
+  OBSIDIAN_SALVAR_DESC,
+  PROVA_DESC,
+  REVELAR_DESC,
+  VOCABULARIO_DESC,
+} from './manual.ts'
 import { cardsDaAula, type Deck } from '../flashcards/deck.ts'
 import { abrirCofre, buscar, salvarNoCofre } from '../obsidian/cofre.ts'
 import { dataIso, montarNota } from '../obsidian/nota.ts'
 import { pedirPng } from '../obsidian/png.ts'
 import { registrarHistorico, type Historico } from './historico.ts'
-import { APAGAR_DESC, DESTACAR_DESC, DIAGRAMA_DESC, EDITAR_DESC, ESCREVER_DESC, ILUSTRACAO_DESC, IMAGEM_DESC, LER_DESC, LIMPAR_DESC, TABELA_DESC, VER_DESC, ZOOM_DESC } from './manual.ts'
+import {
+  APAGAR_DESC,
+  DESTACAR_DESC,
+  DIAGRAMA_DESC,
+  EDITAR_DESC,
+  ESCREVER_DESC,
+  ILUSTRACAO_DESC,
+  IMAGEM_DESC,
+  LER_DESC,
+  LIMPAR_DESC,
+  TABELA_DESC,
+  VER_DESC,
+  ZOOM_DESC,
+} from './manual.ts'
 
 /** Schemas e handlers das ferramentas. O "manual do professor" (descrições) fica em manual.ts. */
 
@@ -59,7 +109,13 @@ export function registerTools(
   /** Arquiva a aula antes de lousa_limpar (Persistencia.arquivar). */
   arquivar: (s: BoardState) => Promise<string | null> = async () => null,
   deck: Deck | null = null,
-  obsidian: { pastaExportes: string | null; cofre?: () => Promise<Result<string>>; esperaPngMs?: number; agora?: () => Date; modos?: ReadonlySet<Modo> } = {
+  obsidian: {
+    pastaExportes: string | null
+    cofre?: () => Promise<Result<string>>
+    esperaPngMs?: number
+    agora?: () => Date
+    modos?: ReadonlySet<Modo>
+  } = {
     pastaExportes: null,
   },
   /** Aulas arquivadas (listar e apagar); sem ele, lousa_historico não é registrada. */
@@ -105,11 +161,17 @@ export function registerTools(
       try {
         arquivo = await arquivar(store.getState())
       } catch (err) {
-        return erro(`Não consegui arquivar a aula anterior, então não limpei a lousa (${err instanceof Error ? err.message : String(err)}).`)
+        return erro(
+          `Não consegui arquivar a aula anterior, então não limpei a lousa (${err instanceof Error ? err.message : String(err)}).`,
+        )
       }
-      const nota = (arquivo ? ' A aula anterior foi arquivada no histórico.' : '') + ` Lousa: ${boardUrl()}` + (lembrado ? '' : ` ${LEMBRETE}`)
+      const nota =
+        (arquivo ? ' A aula anterior foi arquivada no histórico.' : '') + ` Lousa: ${boardUrl()}` + (lembrado ? '' : ` ${LEMBRETE}`)
       lembrado = true
-      return respond((s) => ({ ok: true, value: limpar(s, titulo) }), () => `Lousa limpa. Título: "${titulo}".${nota}`)
+      return respond(
+        (s) => ({ ok: true, value: limpar(s, titulo) }),
+        () => `Lousa limpa. Título: "${titulo}".${nota}`,
+      )
     },
   )
 
@@ -126,7 +188,8 @@ export function registerTools(
       },
     },
     async ({ nos, ligacoes, notas, destacar, zoom }) => {
-      if (nos.length + ligacoes.length + notas.length === 0 && !destacar && !zoom) return erro('Passo vazio: envie nós, ligações, anotações, destacar ou zoom.')
+      if (nos.length + ligacoes.length + notas.length === 0 && !destacar && !zoom)
+        return erro('Passo vazio: envie nós, ligações, anotações, destacar ou zoom.')
       let antes: BoardState = store.getState()
       // tudo numa operação: ou o passo inteiro entra, ou nada muda (e o erro diz qual parte falhou)
       const result = await store.apply((s) => {
@@ -152,7 +215,14 @@ export function registerTools(
       if (zoom) await store.comando({ type: 'camera', alvo: zoom })
       if (destacar) await store.comando({ type: 'destaque', id: destacar, estilo: 'circular' })
       const criados = idsCriados(antes, result.value)
-      return { content: [{ type: 'text' as const, text: `ok${criados.length ? ` · ids: ${criados.join(', ')}` : ''} · ${result.value.nos.length}/${MAX_NOS} nós` }] }
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: `ok${criados.length ? ` · ids: ${criados.join(', ')}` : ''} · ${result.value.nos.length}/${MAX_NOS} nós`,
+          },
+        ],
+      }
     },
   )
 
@@ -167,7 +237,10 @@ export function registerTools(
     },
     ({ nos, ligacoes }) =>
       respond(
-        (s) => (nos.length === 0 && ligacoes.length === 0 ? { ok: false, error: 'Envie ao menos um nó ou uma ligação.' } : acrescentarDiagrama(s, nos, ligacoes)),
+        (s) =>
+          nos.length === 0 && ligacoes.length === 0
+            ? { ok: false, error: 'Envie ao menos um nó ou uma ligação.' }
+            : acrescentarDiagrama(s, nos, ligacoes),
         (s) => `Diagrama: ${s.nos.length}/${MAX_NOS} nós, ${s.ligacoes.length} ligações.`,
       ),
   )
@@ -202,7 +275,10 @@ export function registerTools(
         id: ID,
         titulo: z.string().trim().min(1).max(80).optional(),
         colunas: z.array(z.string().trim().max(MAX_CELULA)).min(2).max(MAX_COLUNAS).describe('cabeçalho; 1ª vazia = coluna de rótulos'),
-        linhas: z.array(z.array(z.string().trim().max(MAX_CELULA)).max(MAX_COLUNAS)).min(1).max(MAX_LINHAS_TABELA),
+        linhas: z
+          .array(z.array(z.string().trim().max(MAX_CELULA)).max(MAX_COLUNAS))
+          .min(1)
+          .max(MAX_LINHAS_TABELA),
       },
     },
     ({ id, titulo, colunas, linhas }) =>
@@ -227,7 +303,7 @@ export function registerTools(
         return { ok: true, value: info.state }
       })
       if (!result.ok || !info) return erro('Não consegui apagar.')
-    await store.publicado()
+      await store.publicado()
       await store.publicado()
       const r: ResultadoApagar = info
       const partes = [r.apagados.length ? `Apagados: ${r.apagados.join(', ')}.` : 'Nada foi apagado.']
@@ -303,7 +379,11 @@ export function registerTools(
 
   server.registerTool(
     'lousa_ler',
-    { description: LER_DESC, inputSchema: { detalhe: z.enum(['resumo', 'completo']).default('resumo') }, annotations: { readOnlyHint: true } },
+    {
+      description: LER_DESC,
+      inputSchema: { detalhe: z.enum(['resumo', 'completo']).default('resumo') },
+      annotations: { readOnlyHint: true },
+    },
     async ({ detalhe }) => {
       await store.aguardar() // lê depois das operações já enfileiradas
       return { content: [{ type: 'text' as const, text: resumirLousa(store.getState(), detalhe) }] }
@@ -397,10 +477,8 @@ export function registerTools(
 
   const IDS = z.array(z.string().trim().min(1).max(32)).min(1).max(20)
 
-  registrar('prova')(
-    'lousa_prova',
-    { description: PROVA_DESC, inputSchema: { ids: IDS } },
-    ({ ids }) => prova((s) => esconder(s, ids), 'esconder'),
+  registrar('prova')('lousa_prova', { description: PROVA_DESC, inputSchema: { ids: IDS } }, ({ ids }) =>
+    prova((s) => esconder(s, ids), 'esconder'),
   )
 
   registrar('prova')(
@@ -423,11 +501,14 @@ export function registerTools(
       const cofre = await abrir()
       if (!cofre.ok) return erro(cofre.error)
       const achados = await buscar(cofre.value, consulta)
-      if (achados.length === 0) return ok(`Nenhuma nota do cofre fala de "${consulta}". Explique do zero (e talvez salve a aula depois com obsidian_salvar_aula).`)
+      if (achados.length === 0)
+        return ok(`Nenhuma nota do cofre fala de "${consulta}". Explique do zero (e talvez salve a aula depois com obsidian_salvar_aula).`)
       const texto = achados
         .map((a, i) => `${i + 1}. [[${a.nota}]] (${a.caminho})\n${a.trechos.map((t) => `   > ${t}`).join('\n')}`)
         .join('\n\n')
-      return { content: [{ type: 'text' as const, text: `Notas do usuário sobre "${consulta}" (cite como [[Nome da nota]]):\n\n${texto}` }] }
+      return {
+        content: [{ type: 'text' as const, text: `Notas do usuário sobre "${consulta}" (cite como [[Nome da nota]]):\n\n${texto}` }],
+      }
     },
   )
 
@@ -447,7 +528,12 @@ export function registerTools(
       }
       const png = obsidian.pastaExportes ? await pedirPng(store, obsidian.pastaExportes, obsidian.esperaPngMs) : null
       const data = agora()
-      const r = await salvarNoCofre(cofre.value, `${dataIso(data)} - ${s.titulo ?? 'Aula'}`, (anexo) => montarNota(s, { data, resumo, cards: cardsDaAula(s), anexo }), png)
+      const r = await salvarNoCofre(
+        cofre.value,
+        `${dataIso(data)} - ${s.titulo ?? 'Aula'}`,
+        (anexo) => montarNota(s, { data, resumo, cards: cardsDaAula(s), anexo }),
+        png,
+      )
       if (!r.ok) return erro(r.error)
       const imagem = r.value.anexo ? ` com a imagem da lousa (${r.value.anexo})` : ' (sem imagem: a página da lousa não estava aberta)'
       return ok(`Aula salva no Obsidian em ${r.value.nota}${imagem}.`)
@@ -462,7 +548,9 @@ export function registerTools(
         const candidatos = await buscarImagens(termo)
         return ok(formatarCandidatos(termo, candidatos))
       } catch (err) {
-        return erro(`Não consegui pesquisar imagens agora (${err instanceof Error ? err.message : String(err)}). Tente de novo ou peça ao usuário o endereço da imagem.`)
+        return erro(
+          `Não consegui pesquisar imagens agora (${err instanceof Error ? err.message : String(err)}). Tente de novo ou peça ao usuário o endereço da imagem.`,
+        )
       }
     },
   )
@@ -486,7 +574,9 @@ export function registerTools(
       const ponto = pontoDe(lugar, x, y)
       if (!ponto) return erro('Informe o lugar (ex.: "canto_superior_direito") ou x e y entre 0 e 1 dentro da imagem.')
       await store.comando({ type: 'circular', id, x: ponto.x, y: ponto.y, raio })
-      return ok(`Circulando um ponto dentro de '${id}' (${lugar ?? `x=${ponto.x}, y=${ponto.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`)
+      return ok(
+        `Circulando um ponto dentro de '${id}' (${lugar ?? `x=${ponto.x}, y=${ponto.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`,
+      )
     },
   )
 
@@ -504,11 +594,17 @@ export function registerTools(
     async ({ alvo, nivel }) => {
       const ids = todosOsIds(store.getState())
       if (alvo !== 'tudo' && !ids.includes(alvo)) {
-        return erro(`O id '${alvo}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}. Use "tudo" para ver a lousa inteira.`)
+        return erro(
+          `O id '${alvo}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}. Use "tudo" para ver a lousa inteira.`,
+        )
       }
       await store.comando({ type: 'camera', alvo, ...(nivel !== undefined ? { nivel } : {}) })
       const quanto = nivel !== undefined ? ` no zoom ${Math.round(nivel * 100)}%` : ''
-      return ok(alvo === 'tudo' ? `Mostrando a lousa inteira${quanto}.` : `Aproximando '${alvo}'${quanto} (o enquadramento automático volta em 15 s).`)
+      return ok(
+        alvo === 'tudo'
+          ? `Mostrando a lousa inteira${quanto}.`
+          : `Aproximando '${alvo}'${quanto} (o enquadramento automático volta em 15 s).`,
+      )
     },
   )
 
@@ -521,7 +617,8 @@ export function registerTools(
     async () => {
       if (!obsidian.pastaExportes) return erro('Não consigo capturar a lousa agora (pasta de exportação indisponível).')
       const png = await pedirPng(store, obsidian.pastaExportes, obsidian.esperaPngMs)
-      if (!png) return erro('Não consegui capturar a lousa: a página da lousa não estava aberta. Peça ao usuário para abrir http://localhost:5175.')
+      if (!png)
+        return erro('Não consegui capturar a lousa: a página da lousa não estava aberta. Peça ao usuário para abrir http://localhost:5175.')
       return { content: [{ type: 'image' as const, data: Buffer.from(png).toString('base64'), mimeType: 'image/png' }] }
     },
   )
@@ -534,7 +631,8 @@ export function registerTools(
     if (!img.ok) return { isError: true, content: [{ type: 'text' as const, text: img.error }] }
     return respond(
       (s) => acrescentarImagem(s, id, legenda, img.value),
-      (s) => `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nos.length}/${MAX_NOS} nós. Ligue-a com lousa_passo usando o id '${id}'.`,
+      (s) =>
+        `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nos.length}/${MAX_NOS} nós. Ligue-a com lousa_passo usando o id '${id}'.`,
     )
   }
 

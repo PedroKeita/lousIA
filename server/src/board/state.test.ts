@@ -27,13 +27,29 @@ describe('acrescentarDiagrama', () => {
   })
 
   it('ignora nós repetidos, ligações repetidas e laços', () => {
-    const s = ok(acrescentarDiagrama(EMPTY_BOARD, [no('a'), no('a'), no('b')], [{ de: 'a', para: 'b' }, { de: 'a', para: 'b' }, { de: 'a', para: 'a' }]))
+    const s = ok(
+      acrescentarDiagrama(
+        EMPTY_BOARD,
+        [no('a'), no('a'), no('b')],
+        [
+          { de: 'a', para: 'b' },
+          { de: 'a', para: 'b' },
+          { de: 'a', para: 'a' },
+        ],
+      ),
+    )
     expect(s.nos).toHaveLength(2)
     expect(s.ligacoes).toHaveLength(1)
   })
 
   it('recusa passar de 12 nós, sem alterar o estado, com mensagem que pede para resumir', () => {
-    const s = ok(acrescentarDiagrama(EMPTY_BOARD, Array.from({ length: 11 }, (_, i) => no(`n${i}`)), []))
+    const s = ok(
+      acrescentarDiagrama(
+        EMPTY_BOARD,
+        Array.from({ length: 11 }, (_, i) => no(`n${i}`)),
+        [],
+      ),
+    )
     const r = acrescentarDiagrama(s, [no('x'), no('y'), no('z')], [])
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toMatch(/11 nós.*14.*limite 12.*Resuma/s)
@@ -91,11 +107,24 @@ describe('idsCriados', () => {
 describe('apagar', () => {
   it('apaga nós e anotações; nó apagado leva as ligações dele; inexistentes viram aviso', () => {
     const base = ok(
-      escrever(ok(acrescentarDiagrama(EMPTY_BOARD, [no('a'), no('b'), no('c')], [{ de: 'a', para: 'b' }, { de: 'b', para: 'c' }, { de: 'a', para: 'c' }])), {
-        id: 'nota_x',
-        texto: 'x',
-        estilo: 'lista',
-      }),
+      escrever(
+        ok(
+          acrescentarDiagrama(
+            EMPTY_BOARD,
+            [no('a'), no('b'), no('c')],
+            [
+              { de: 'a', para: 'b' },
+              { de: 'b', para: 'c' },
+              { de: 'a', para: 'c' },
+            ],
+          ),
+        ),
+        {
+          id: 'nota_x',
+          texto: 'x',
+          estilo: 'lista',
+        },
+      ),
     )
     const r = apagar(base, ['b', 'nota_x', 'fantasma'])
     expect(r.apagados).toEqual(['b', 'nota_x'])

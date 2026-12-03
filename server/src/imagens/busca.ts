@@ -68,7 +68,15 @@ export async function buscarImagens(termo: string, fetcher: typeof fetch = fetch
 interface PaginaCommons {
   title?: string
   index?: number
-  imageinfo?: { url: string; descriptionurl: string; size: number; mime: string; width: number; height: number; extmetadata?: { LicenseShortName?: { value: string } } }[]
+  imageinfo?: {
+    url: string
+    descriptionurl: string
+    size: number
+    mime: string
+    width: number
+    height: number
+    extmetadata?: { LicenseShortName?: { value: string } }
+  }[]
 }
 
 /** Texto para o Claude escolher um candidato. */

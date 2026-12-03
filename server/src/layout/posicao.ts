@@ -56,7 +56,11 @@ function caixaDoAlvo(view: BoardView, id: string): Result<Caixa> {
     const { w, h } = { w: NOTAS_W, h: alturaNota(nota.texto) }
     return { ok: true, value: { x: nota.x, y: nota.y, w, h } }
   }
-  if (nota) return { ok: false, error: `A anotação '${id}' ainda está no empilhamento automático. Mova-a primeiro com lugar, e depois use ela como referência.` }
+  if (nota)
+    return {
+      ok: false,
+      error: `A anotação '${id}' ainda está no empilhamento automático. Mova-a primeiro com lugar, e depois use ela como referência.`,
+    }
   const tabela = caixaDaTabela(view, id)
   if (tabela) return { ok: true, value: tabela }
   return { ok: false, error: `O alvo '${id}' não está na lousa.` }

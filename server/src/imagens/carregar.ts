@@ -52,7 +52,11 @@ export async function carregarImagem(origem: string, tamanho: TamanhoImagem, dep
 }
 
 /** lousa_ilustracao: SVG escrito pelo Claude → sanitizado → cache. */
-export async function carregarIlustracao(svg: string, tamanho: TamanhoImagem, deps: Pick<Dependencias, 'salvar'>): Promise<Result<ImagemPronta>> {
+export async function carregarIlustracao(
+  svg: string,
+  tamanho: TamanhoImagem,
+  deps: Pick<Dependencias, 'salvar'>,
+): Promise<Result<ImagemPronta>> {
   const limpo = sanitizarSvg(svg)
   if (!limpo.ok) return limpo
   const bytes = new TextEncoder().encode(limpo.value)
@@ -61,7 +65,12 @@ export async function carregarIlustracao(svg: string, tamanho: TamanhoImagem, de
   return finalizar(bytes, { ...tipo.value, ext: 'svg', mime: FORMATOS.svg }, tamanho, deps)
 }
 
-async function finalizar(bytes: Uint8Array, tipo: ImagemDetectada, tamanho: TamanhoImagem, deps: Pick<Dependencias, 'salvar'>): Promise<Result<ImagemPronta>> {
+async function finalizar(
+  bytes: Uint8Array,
+  tipo: ImagemDetectada,
+  tamanho: TamanhoImagem,
+  deps: Pick<Dependencias, 'salvar'>,
+): Promise<Result<ImagemPronta>> {
   const nome = await deps.salvar(bytes, tipo.ext)
   return { ok: true, value: { src: `/imagens/${nome}`, mime: tipo.mime, ...tamanhoExibicao(tipo.w, tipo.h, tamanho) } }
 }

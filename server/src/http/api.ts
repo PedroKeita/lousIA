@@ -67,7 +67,13 @@ async function receberPng(req: IncomingMessage, res: ServerResponse, pedido: str
 }
 
 /** Rotas /api/flashcards/*. Devolve false se a rota não é desta API. */
-export async function tratarApi(req: IncomingMessage, res: ServerResponse, deck: Deck | null, porta: number, opcoes: OpcoesApi = { pastaExportes: null }): Promise<boolean> {
+export async function tratarApi(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deck: Deck | null,
+  porta: number,
+  opcoes: OpcoesApi = { pastaExportes: null },
+): Promise<boolean> {
   const url = new URL(req.url ?? '/', 'http://x')
   if (!url.pathname.startsWith('/api/')) return false
   const exportar = /^\/api\/exportar\/([a-f0-9]{16})$/.exec(url.pathname)

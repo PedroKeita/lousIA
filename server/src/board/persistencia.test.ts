@@ -17,13 +17,16 @@ const ok = (r: { ok: boolean; value?: BoardState; error?: string }): BoardState 
 
 const aula = (): BoardState =>
   ok(
-    escrever(ok(acrescentarDiagrama(limpar(EMPTY_BOARD, 'Sistema Solar'), [{ id: 'sol', rotulo: 'Sol', tipo: 'conceito', cor: 'yellow' }], [])), {
-      id: 'dica',
-      texto: 'O Sol é uma estrela',
-      estilo: 'lista',
-      tamanho: 'grande',
-      cor: 'orange',
-    }),
+    escrever(
+      ok(acrescentarDiagrama(limpar(EMPTY_BOARD, 'Sistema Solar'), [{ id: 'sol', rotulo: 'Sol', tipo: 'conceito', cor: 'yellow' }], [])),
+      {
+        id: 'dica',
+        texto: 'O Sol é uma estrela',
+        estilo: 'lista',
+        tamanho: 'grande',
+        cor: 'orange',
+      },
+    ),
   )
 
 describe('Persistencia', () => {
@@ -94,7 +97,13 @@ describe('Persistencia', () => {
       if (salvo) await store.replace(salvo)
       store.subscribe(() => persistencia.salvar(store.getState()))
       const server = new McpServer({ name: 't', version: '0' })
-      registerTools(server, store, () => 'http://localhost:5175', undefined, (s) => persistencia.arquivar(s))
+      registerTools(
+        server,
+        store,
+        () => 'http://localhost:5175',
+        undefined,
+        (s) => persistencia.arquivar(s),
+      )
       const [a, b] = InMemoryTransport.createLinkedPair()
       const client = new Client({ name: 't', version: '0' })
       await Promise.all([server.connect(a), client.connect(b)])
@@ -113,7 +122,9 @@ describe('Persistencia', () => {
     expect(reiniciado.store.getView().nos.map((n) => n.id)).toEqual(['sol'])
 
     // lousa_limpar arquiva a aula anterior antes de limpar
-    const r = (await reiniciado.client.callTool({ name: 'lousa_limpar', arguments: { titulo: 'Planetas' } })) as { content: { text: string }[] }
+    const r = (await reiniciado.client.callTool({ name: 'lousa_limpar', arguments: { titulo: 'Planetas' } })) as {
+      content: { text: string }[]
+    }
     expect(r.content[0].text).toMatch(/arquivada no histórico/)
     const historico = await readdir(join(pasta, 'historico'))
     expect(historico).toHaveLength(1)

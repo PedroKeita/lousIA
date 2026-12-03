@@ -75,7 +75,9 @@ describe('cards da aula', () => {
   })
 
   it('CSV do Anki: frente;verso entre aspas, aspas duplicadas, quebras como <br>', () => {
-    const csv = paraCsv([{ id: 'x', frente: 'Diga "oi"', verso: 'linha1\nlinha2', origem: 'extra', aula: 'A', criadoEm: '', agenda: agendaInicial(HOJE) }])
+    const csv = paraCsv([
+      { id: 'x', frente: 'Diga "oi"', verso: 'linha1\nlinha2', origem: 'extra', aula: 'A', criadoEm: '', agenda: agendaInicial(HOJE) },
+    ])
     expect(csv).toBe('"Diga ""oi""";"linha1<br>linha2"\n')
   })
 })
@@ -134,7 +136,9 @@ describe('Deck (arquivo) + API HTTP', () => {
     expect((await post({ 'Content-Type': 'application/json', Origin: 'https://site-malicioso.example' })).status).toBe(403)
     expect((await post({ 'Content-Type': 'application/json' })).status).toBe(403)
     expect((await post({ 'Content-Type': 'text/plain', Origin: `http://localhost:${porta}` })).status).toBe(415)
-    expect((await post({ 'Content-Type': 'application/json', Origin: `http://localhost:${porta}` }, '{"resposta":"talvez"}')).status).toBe(400)
+    expect((await post({ 'Content-Type': 'application/json', Origin: `http://localhost:${porta}` }, '{"resposta":"talvez"}')).status).toBe(
+      400,
+    )
     expect(origemPermitida('http://localhost:5173', porta)).toBe(true)
   })
 
@@ -153,7 +157,10 @@ describe('Deck (arquivo) + API HTTP', () => {
     const [a, b] = InMemoryTransport.createLinkedPair()
     const client = new Client({ name: 't', version: '0' })
     await Promise.all([mcp.connect(a), client.connect(b)])
-    const r = (await client.callTool({ name: 'lousa_flashcards', arguments: { extras: [{ frente: 'O que é API?', verso: 'Interface.' }] } })) as { isError?: boolean; content: { text: string }[] }
+    const r = (await client.callTool({
+      name: 'lousa_flashcards',
+      arguments: { extras: [{ frente: 'O que é API?', verso: 'Interface.' }] },
+    })) as { isError?: boolean; content: { text: string }[] }
     expect(r.isError).toBeFalsy()
     expect(r.content[0].text).toMatch(/5 novo\(s\) \(1 vocabulário, 1 correções, 2 conceitos, 1 extras; 0 já existiam\)/)
     expect(r.content[0].text).toMatch(/api\/flashcards\.csv/)

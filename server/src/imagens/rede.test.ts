@@ -7,7 +7,10 @@ import { pngHeader } from './fixtures.ts'
 const resolveTo =
   (...ips: string[]): Resolver =>
   (_host, cb) =>
-    cb(null, ips.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })))
+    cb(
+      null,
+      ips.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })),
+    )
 
 describe('validarUrl / enderecoPublico', () => {
   it('aceita https e http públicos', () => {
@@ -15,14 +18,19 @@ describe('validarUrl / enderecoPublico', () => {
     expect(validarUrl('http://example.com/a.jpg').ok).toBe(true)
   })
 
-  it.each(['http://localhost/a.png', 'https://127.0.0.1/a.png', 'http://10.0.0.5/a.png', 'http://192.168.1.10/x.png', 'http://[::1]/a.png', 'http://169.254.169.254/latest', 'http://foo.local/a.png'])(
-    'recusa endereço local/privado: %s',
-    (url) => {
-      const r = validarUrl(url)
-      expect(r.ok).toBe(false)
-      if (!r.ok) expect(r.error).toMatch(/privados/)
-    },
-  )
+  it.each([
+    'http://localhost/a.png',
+    'https://127.0.0.1/a.png',
+    'http://10.0.0.5/a.png',
+    'http://192.168.1.10/x.png',
+    'http://[::1]/a.png',
+    'http://169.254.169.254/latest',
+    'http://foo.local/a.png',
+  ])('recusa endereço local/privado: %s', (url) => {
+    const r = validarUrl(url)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error).toMatch(/privados/)
+  })
 
   it('recusa outros protocolos e credenciais', () => {
     expect(validarUrl('ftp://example.com/a.png').ok).toBe(false)
@@ -32,7 +40,19 @@ describe('validarUrl / enderecoPublico', () => {
 
   it('classifica IPs', () => {
     expect(enderecoPublico('93.184.216.34')).toBe(true)
-    for (const ip of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.0.1', '100.64.0.1', '169.254.1.1', '::1', 'fc00::1', 'fe80::1', '::ffff:127.0.0.1', '0.0.0.0']) {
+    for (const ip of [
+      '127.0.0.1',
+      '10.1.2.3',
+      '172.16.0.1',
+      '192.168.0.1',
+      '100.64.0.1',
+      '169.254.1.1',
+      '::1',
+      'fc00::1',
+      'fe80::1',
+      '::ffff:127.0.0.1',
+      '0.0.0.0',
+    ]) {
       expect(enderecoPublico(ip), ip).toBe(false)
     }
   })
@@ -133,7 +153,10 @@ describe('fallback de miniatura da Wikimedia', () => {
       pedidos.length = 0
       const r = await baixarImagem(`http://upload.wikimedia.org:${porta}/wikipedia/commons/thumb/a/ab/Sol.png/400px-Sol.png`, opts)
       expect(r.ok).toBe(true)
-      expect(pedidos).toEqual(['/wikipedia/commons/thumb/a/ab/Sol.png/400px-Sol.png', '/wikipedia/commons/thumb/a/ab/Sol.png/330px-Sol.png'])
+      expect(pedidos).toEqual([
+        '/wikipedia/commons/thumb/a/ab/Sol.png/400px-Sol.png',
+        '/wikipedia/commons/thumb/a/ab/Sol.png/330px-Sol.png',
+      ])
     })
 
     it('se nenhuma largura serve, erro explica o que foi tentado (máx. 3 tentativas)', async () => {

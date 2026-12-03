@@ -3,7 +3,13 @@ import { BoardStore, apagarPeloUsuario } from './store.ts'
 import { EMPTY_BOARD } from './state.ts'
 import { InboundMsgSchema } from '../../../shared/board.ts'
 
-const aula = { ...EMPTY_BOARD, aulaId: '3', titulo: 'T', nos: [{ id: 'luz', rotulo: 'Luz', tipo: 'externo' as const }], notas: [{ id: 'n1', texto: 'x', estilo: 'lista' as const, tamanho: 'medio' as const }] }
+const aula = {
+  ...EMPTY_BOARD,
+  aulaId: '3',
+  titulo: 'T',
+  nos: [{ id: 'luz', rotulo: 'Luz', tipo: 'externo' as const }],
+  notas: [{ id: 'n1', texto: 'x', estilo: 'lista' as const, tamanho: 'medio' as const }],
+}
 
 describe('o usuário apaga elementos na página', () => {
   it('o servidor tira o elemento do estado (o snapshot não o recria)', async () => {

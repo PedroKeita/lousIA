@@ -36,7 +36,8 @@ export function montarNota(s: BoardState, opts: { data: Date; resumo?: string; c
   }
   if (s.ligacoes.length) {
     linhas.push('## Relações', '')
-    for (const l of s.ligacoes) linhas.push(`- ${md(rotulo.get(l.de) ?? l.de)} → ${md(rotulo.get(l.para) ?? l.para)}${l.rotulo ? ` (${md(l.rotulo)})` : ''}`)
+    for (const l of s.ligacoes)
+      linhas.push(`- ${md(rotulo.get(l.de) ?? l.de)} → ${md(rotulo.get(l.para) ?? l.para)}${l.rotulo ? ` (${md(l.rotulo)})` : ''}`)
     linhas.push('')
   }
   if (s.notas.length) {
@@ -46,7 +47,8 @@ export function montarNota(s: BoardState, opts: { data: Date; resumo?: string; c
   }
   if (s.correcoes.length) {
     linhas.push('## Correções', '')
-    for (const c of s.correcoes) linhas.push(`- [${c.idioma}] ~~${md(c.errado)}~~ → **${md(c.certo)}**${c.explicacao ? ` — ${md(c.explicacao)}` : ''}`)
+    for (const c of s.correcoes)
+      linhas.push(`- [${c.idioma}] ~~${md(c.errado)}~~ → **${md(c.certo)}**${c.explicacao ? ` — ${md(c.explicacao)}` : ''}`)
     linhas.push('')
   }
   if (s.vocabulario.length) {

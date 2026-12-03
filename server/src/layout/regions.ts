@@ -15,7 +15,10 @@ export const DIAGRAMA_MIN = { w: 760, h: 420 }
 export const CORRECOES_W = 360
 
 /** Monta as áreas (título, diagrama, anotações e, no modo idiomas, correções) a partir do tamanho real do diagrama. */
-export function areas(diagrama: { w: number; h: number }, comCorrecoes = false): { titulo: Box; diagrama: Box; notas: Box; correcoes?: Box } {
+export function areas(
+  diagrama: { w: number; h: number },
+  comCorrecoes = false,
+): { titulo: Box; diagrama: Box; notas: Box; correcoes?: Box } {
   // aula sem diagrama (ex.: modo idiomas): as colunas começam na esquerda, sem espaço vazio reservado
   const semDiagrama = diagrama.w === 0
   const d: Box = {

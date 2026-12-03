@@ -5,45 +5,160 @@
   --wait: #d69e2e;
   --off: #c53030;
 }
-html, body, #root { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
-.app { position: fixed; inset: 0; }
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, sans-serif;
+}
+.app {
+  position: fixed;
+  inset: 0;
+}
 .status {
-  position: absolute; top: 12px; right: 12px; z-index: 1000;
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 12px; border-radius: 999px;
-  background: var(--status-bg); color: var(--status-text);
-  font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--status-bg);
+  color: var(--status-text);
+  font-size: 13px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
   pointer-events: none;
 }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
-.status-conectado .dot { background: var(--ok); }
-.status-desconectado .dot { background: var(--off); }
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wait);
+}
+.status-conectado .dot {
+  background: var(--ok);
+}
+.status-desconectado .dot {
+  background: var(--off);
+}
 
 /* revisão de flashcards */
 .revisar-botao {
-  position: absolute; top: 52px; right: 12px; z-index: 1000;
-  padding: 6px 14px; border-radius: 999px; border: 0; cursor: pointer;
-  background: var(--ok); color: #fff; font: 600 13px system-ui, sans-serif;
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 1000;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  background: var(--ok);
+  color: #fff;
+  font:
+    600 13px system-ui,
+    sans-serif;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
-.revisar-botao:hover { filter: brightness(1.08); }
-.revisao-fundo { position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, 0.35); display: grid; place-items: center; }
-.revisao {
-  position: relative; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto;
-  background: #fffdf7; color: #222; border-radius: 16px; padding: 28px 28px 20px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); font-family: system-ui, sans-serif;
+.revisar-botao:hover {
+  filter: brightness(1.08);
 }
-.revisao-fechar { position: absolute; top: 8px; right: 12px; border: 0; background: none; font-size: 24px; cursor: pointer; color: #666; }
-.revisao-meta { margin: 0 0 12px; font-size: 12px; color: #777; }
-.revisao-frente { font-size: 22px; font-weight: 600; margin: 0 0 18px; white-space: pre-line; }
-.revisao-verso { font-size: 18px; margin: 0 0 18px; padding-top: 14px; border-top: 1px dashed #ccc; white-space: pre-line; }
-.revisao-mostrar { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ccc; background: #fff; cursor: pointer; font-size: 15px; }
-.revisao-notas { display: flex; gap: 10px; }
-.nota { flex: 1; padding: 10px; border: 0; border-radius: 10px; color: #fff; font-size: 15px; cursor: pointer; }
-.nota:disabled { opacity: 0.6; cursor: wait; }
-.nota.errei { background: var(--off); }
-.nota.dificil { background: var(--wait); }
-.nota.facil { background: var(--ok); }
-.revisao-exportar { display: inline-block; margin-top: 16px; font-size: 13px; color: #2563eb; }
-.revisao-vazia { text-align: center; font-size: 17px; }
-.revisao-erro { color: var(--off); font-size: 13px; }
+.revisao-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(0, 0, 0, 0.35);
+  display: grid;
+  place-items: center;
+}
+.revisao {
+  position: relative;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  background: #fffdf7;
+  color: #222;
+  border-radius: 16px;
+  padding: 28px 28px 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  font-family: system-ui, sans-serif;
+}
+.revisao-fechar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  border: 0;
+  background: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+}
+.revisao-meta {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #777;
+}
+.revisao-frente {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 18px;
+  white-space: pre-line;
+}
+.revisao-verso {
+  font-size: 18px;
+  margin: 0 0 18px;
+  padding-top: 14px;
+  border-top: 1px dashed #ccc;
+  white-space: pre-line;
+}
+.revisao-mostrar {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+  font-size: 15px;
+}
+.revisao-notas {
+  display: flex;
+  gap: 10px;
+}
+.nota {
+  flex: 1;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+.nota:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.nota.errei {
+  background: var(--off);
+}
+.nota.dificil {
+  background: var(--wait);
+}
+.nota.facil {
+  background: var(--ok);
+}
+.revisao-exportar {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 13px;
+  color: #2563eb;
+}
+.revisao-vazia {
+  text-align: center;
+  font-size: 17px;
+}
+.revisao-erro {
+  color: var(--off);
+  font-size: 13px;
+}

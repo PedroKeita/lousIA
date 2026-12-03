@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { EMPTY_BOARD, apagar, definirTabela, todosOsIds, type BoardState } from './state.ts'
 
 const base: BoardState = { ...EMPTY_BOARD, aulaId: '1', notas: [{ id: 'n1', texto: 'x', estilo: 'lista', tamanho: 'medio' }] }
-const tabela = { id: 'tempos', titulo: 'Present perfect × Past simple', colunas: ['', 'Present perfect', 'Past simple'], linhas: [['Estrutura', 'have/has + particípio', 'verbo no passado']] }
+const tabela = {
+  id: 'tempos',
+  titulo: 'Present perfect × Past simple',
+  colunas: ['', 'Present perfect', 'Past simple'],
+  linhas: [['Estrutura', 'have/has + particípio', 'verbo no passado']],
+}
 
 describe('definirTabela', () => {
   it('cria a tabela e o id entra no espaço comum da lousa', () => {

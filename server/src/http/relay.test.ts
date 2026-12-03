@@ -31,10 +31,14 @@ describe('relay ↔ principal', () => {
     const porta = await portaLivre()
     const principal = new BoardStore()
     const aula = ok(
-      acrescentarDiagrama(limpar(EMPTY_BOARD, 'Reprodução'), [
-        { id: 'assexuada', rotulo: 'Assexuada', tipo: 'conceito' },
-        { id: 'sexuada', rotulo: 'Sexuada', tipo: 'conceito' },
-      ], []),
+      acrescentarDiagrama(
+        limpar(EMPTY_BOARD, 'Reprodução'),
+        [
+          { id: 'assexuada', rotulo: 'Assexuada', tipo: 'conceito' },
+          { id: 'sexuada', rotulo: 'Sexuada', tipo: 'conceito' },
+        ],
+        [],
+      ),
     )
     await principal.replace(aula)
     const modo = await startBoardServer(principal, porta, null)
@@ -48,7 +52,9 @@ describe('relay ↔ principal', () => {
       expect(principal.getState().nos.map((n) => n.id)).toEqual(['assexuada', 'sexuada'])
 
       // o Claude (no relay) acrescenta um nó: o principal recebe a soma, não a lousa velha
-      await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'clones', rotulo: 'Clones', tipo: 'dado' }], [{ de: 'assexuada', para: 'clones' }]))
+      await relay.apply((s) =>
+        acrescentarDiagrama(s, [{ id: 'clones', rotulo: 'Clones', tipo: 'dado' }], [{ de: 'assexuada', para: 'clones' }]),
+      )
       await esperar(() => principal.getState().nos.length === 3)
       expect(principal.getState().nos.map((n) => n.id)).toEqual(['assexuada', 'sexuada', 'clones'])
 
@@ -83,7 +89,20 @@ describe('relay ↔ principal', () => {
     const wss = new WebSocketServer({ server: http, path: '/ws' })
     const recebidos: unknown[] = []
     wss.on('connection', (ws) => {
-      ws.send(JSON.stringify({ type: 'snapshot', version: 1, board: { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], areas: { titulo: { x: 0, y: 0, w: 1, h: 1 }, diagrama: { x: 0, y: 0, w: 1, h: 1 }, notas: { x: 0, y: 0, w: 1, h: 1 } } } }))
+      ws.send(
+        JSON.stringify({
+          type: 'snapshot',
+          version: 1,
+          board: {
+            aulaId: '0',
+            titulo: null,
+            nos: [],
+            ligacoes: [],
+            notas: [],
+            areas: { titulo: { x: 0, y: 0, w: 1, h: 1 }, diagrama: { x: 0, y: 0, w: 1, h: 1 }, notas: { x: 0, y: 0, w: 1, h: 1 } },
+          },
+        }),
+      )
       ws.on('message', (d) => recebidos.push(JSON.parse(String(d))))
     })
     await new Promise<void>((r) => http.listen(porta, '127.0.0.1', r))
@@ -136,8 +155,19 @@ describe('relay ↔ principal', () => {
       await esperar(() => relay.getState().titulo === 'Fotossíntese')
       // sem esperar entre as operações (como o Claude chamando ferramentas em sequência)
       await relay.apply((s) => ({ ok: true, value: limpar(s, 'Fotossíntese 2') }))
-      await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'luz', rotulo: 'Luz', tipo: 'externo' }, { id: 'folha', rotulo: 'Folha', tipo: 'processo' }], []))
-      await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'glicose', rotulo: 'Glicose', tipo: 'dado' }], [{ de: 'folha', para: 'glicose' }]))
+      await relay.apply((s) =>
+        acrescentarDiagrama(
+          s,
+          [
+            { id: 'luz', rotulo: 'Luz', tipo: 'externo' },
+            { id: 'folha', rotulo: 'Folha', tipo: 'processo' },
+          ],
+          [],
+        ),
+      )
+      await relay.apply((s) =>
+        acrescentarDiagrama(s, [{ id: 'glicose', rotulo: 'Glicose', tipo: 'dado' }], [{ de: 'folha', para: 'glicose' }]),
+      )
       await relay.apply((s) => acrescentarDiagrama(s, [{ id: 'sol', rotulo: 'Sol', tipo: 'externo' }], [{ de: 'sol', para: 'luz' }]))
       await new Promise((r) => setTimeout(r, 600)) // deixa os ecos chegarem
       const ids = ['luz', 'folha', 'glicose', 'sol']

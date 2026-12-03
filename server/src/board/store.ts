@@ -143,7 +143,19 @@ function comTabelas(state: BoardState, diagrama: { w: number; h: number }): Pick
 }
 
 function emptyView(state: BoardState): BoardView {
-  return { aulaId: state.aulaId, titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], areas: areas({ w: 0, h: 0 }, false), marcacoes: [], tabelas: [] }
+  return {
+    aulaId: state.aulaId,
+    titulo: null,
+    nos: [],
+    ligacoes: [],
+    notas: [],
+    correcoes: [],
+    vocabulario: [],
+    ocultos: [],
+    areas: areas({ w: 0, h: 0 }, false),
+    marcacoes: [],
+    tabelas: [],
+  }
 }
 
 /**

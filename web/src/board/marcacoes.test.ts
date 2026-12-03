@@ -16,9 +16,18 @@ const caixa = (minX: number, minY: number, maxX: number, maxY: number): Caixa =>
 
 /** Elipse de pontos (um "círculo" desenhado à mão). */
 function elipse(cx: number, cy: number, rx: number, ry: number, n = 32): Ponto[] {
-  return Array.from({ length: n + 1 }, (_, i) => ({ x: cx + rx * Math.cos((2 * Math.PI * i) / n), y: cy + ry * Math.sin((2 * Math.PI * i) / n) }))
+  return Array.from({ length: n + 1 }, (_, i) => ({
+    x: cx + rx * Math.cos((2 * Math.PI * i) / n),
+    y: cy + ry * Math.sin((2 * Math.PI * i) / n),
+  }))
 }
-const caixaDe = (pts: Ponto[]) => caixa(Math.min(...pts.map((p) => p.x)), Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.y)))
+const caixaDe = (pts: Ponto[]) =>
+  caixa(
+    Math.min(...pts.map((p) => p.x)),
+    Math.min(...pts.map((p) => p.y)),
+    Math.max(...pts.map((p) => p.x)),
+    Math.max(...pts.map((p) => p.y)),
+  )
 
 describe('ids e prefixos', () => {
   it('mapeia formas da LousIA para ids de elementos', () => {

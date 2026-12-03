@@ -22,7 +22,8 @@ const VIEWBOX_PADRAO = '0 0 512 512'
  */
 export function sanitizarSvg(svg: string, limite = MAX_SVG_BYTES): Result<string> {
   const bytes = Buffer.byteLength(svg, 'utf8')
-  if (bytes > limite) return { ok: false, error: `O SVG tem ${Math.ceil(bytes / 1024)} KB (limite ${Math.round(limite / 1024)} KB). Simplifique o desenho.` }
+  if (bytes > limite)
+    return { ok: false, error: `O SVG tem ${Math.ceil(bytes / 1024)} KB (limite ${Math.round(limite / 1024)} KB). Simplifique o desenho.` }
   if (!/<svg[\s>]/i.test(svg)) return { ok: false, error: 'Envie um documento SVG começando com <svg ...>.' }
 
   const limpo = DOMPurify.sanitize(svg, {

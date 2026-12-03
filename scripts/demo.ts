@@ -21,20 +21,52 @@ const JSON_SVG = `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
 
 const AULA: Call[] = [
   ['lousa_limpar', { titulo: 'Como funciona uma API REST' }],
-  ['lousa_diagrama', { nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'Servidor da API', tipo: 'processo' }], ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'requisição HTTP' }] }],
+  [
+    'lousa_diagrama',
+    {
+      nos: [
+        { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+        { id: 'api', rotulo: 'Servidor da API', tipo: 'processo' },
+      ],
+      ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'requisição HTTP' }],
+    },
+  ],
   ['lousa_escrever', { texto: 'HTTP', estilo: 'palavra-chave' }],
   // imagem real (Wikimedia Commons). Sem internet, a ferramenta devolve erro e a demo segue.
-  ['lousa_imagem', { id: 'modelo', origem: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Client-server-model.svg', legenda: 'Modelo cliente-servidor', tamanho: 'pequena' }],
+  [
+    'lousa_imagem',
+    {
+      id: 'modelo',
+      origem: 'https://upload.wikimedia.org/wikipedia/commons/c/c9/Client-server-model.svg',
+      legenda: 'Modelo cliente-servidor',
+      tamanho: 'pequena',
+    },
+  ],
   ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'modelo', para: 'cliente', rotulo: 'exemplo' }] }],
   // lousa_passo: uma ideia inteira (nó + ligação + anotação + destaque) numa chamada só — menos tokens
-  ['lousa_passo', {
-    nos: [{ id: 'rotas', rotulo: 'Rotas / recursos', tipo: 'conceito' }],
-    ligacoes: [{ de: 'api', para: 'rotas', rotulo: 'roteia' }],
-    notas: [{ texto: 'GET lê · POST cria · PUT atualiza · DELETE apaga', estilo: 'lista' }],
-    destacar: 'rotas',
-  }],
-  ['lousa_diagrama', { nos: [{ id: 'banco', rotulo: 'Banco de dados', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'banco', rotulo: 'consulta' }] }],
-  ['lousa_diagrama', { nos: [{ id: 'json', rotulo: 'Resposta JSON', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'json', rotulo: 'gera' }, { de: 'json', para: 'cliente', rotulo: 'status + corpo' }] }],
+  [
+    'lousa_passo',
+    {
+      nos: [{ id: 'rotas', rotulo: 'Rotas / recursos', tipo: 'conceito' }],
+      ligacoes: [{ de: 'api', para: 'rotas', rotulo: 'roteia' }],
+      notas: [{ texto: 'GET lê · POST cria · PUT atualiza · DELETE apaga', estilo: 'lista' }],
+      destacar: 'rotas',
+    },
+  ],
+  [
+    'lousa_diagrama',
+    { nos: [{ id: 'banco', rotulo: 'Banco de dados', tipo: 'dado' }], ligacoes: [{ de: 'rotas', para: 'banco', rotulo: 'consulta' }] },
+  ],
+  [
+    'lousa_diagrama',
+    {
+      nos: [{ id: 'json', rotulo: 'Resposta JSON', tipo: 'dado' }],
+      ligacoes: [
+        { de: 'rotas', para: 'json', rotulo: 'gera' },
+        { de: 'json', para: 'cliente', rotulo: 'status + corpo' },
+      ],
+    },
+  ],
   // ilustração em SVG feita "pelo Claude" (não precisa de internet)
   ['lousa_ilustracao', { id: 'json_icone', legenda: 'Corpo em JSON', tamanho: 'pequena', svg: JSON_SVG }],
   ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'json', para: 'json_icone', rotulo: 'formato' }] }],
@@ -58,10 +90,22 @@ const AULA: Call[] = [
   ['lousa_revelar', { ids: 'tudo' }],
   // modo idiomas: o usuário pratica inglês; cada erro vira correção, cada palavra nova vira vocabulário
   ['lousa_limpar', { titulo: 'English practice: talking about yourself' }],
-  ['lousa_correcao', { errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês, não "to have".', idioma: 'en' }],
-  ['lousa_correcao', { errado: 'She don\'t like coffee', certo: 'She doesn\'t like coffee', explicacao: 'He/she/it no presente: does/doesn\'t.', idioma: 'en' }],
-  ['lousa_vocabulario', { palavra: 'however', traducao: 'porém, contudo', exemplo: 'It was late; however, we kept studying.', idioma: 'en' }],
-  ['lousa_vocabulario', { palavra: 'to look forward to', traducao: 'estar ansioso por', exemplo: 'I look forward to our next class.', idioma: 'en' }],
+  [
+    'lousa_correcao',
+    { errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês, não "to have".', idioma: 'en' },
+  ],
+  [
+    'lousa_correcao',
+    { errado: "She don't like coffee", certo: "She doesn't like coffee", explicacao: "He/she/it no presente: does/doesn't.", idioma: 'en' },
+  ],
+  [
+    'lousa_vocabulario',
+    { palavra: 'however', traducao: 'porém, contudo', exemplo: 'It was late; however, we kept studying.', idioma: 'en' },
+  ],
+  [
+    'lousa_vocabulario',
+    { palavra: 'to look forward to', traducao: 'estar ansioso por', exemplo: 'I look forward to our next class.', idioma: 'en' },
+  ],
   ['lousa_destacar', { id: 'correcao_1', estilo: 'circular' }],
   // fim da aula: vira flashcards (revisão com repetição espaçada no botão "Revisar" da página)
   ['lousa_flashcards', { extras: [{ frente: 'Como dizer a idade em inglês?', verso: 'I am 20 (years old) — com "to be".' }] }],

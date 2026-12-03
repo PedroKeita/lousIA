@@ -40,7 +40,7 @@ describe('histórico de aulas arquivadas', () => {
 
   it('recusa nome com caminho: nunca apaga fora da pasta do histórico', async () => {
     expect(await p.apagarHistorico('../lousa.json')).toBe(false)
-    expect(await p.apagarHistorico('..\lousa.json')).toBe(false)
+    expect(await p.apagarHistorico(String.raw`..\lousa.json`)).toBe(false)
     expect(await p.apagarHistorico('sub/../../x.json')).toBe(false)
   })
 })

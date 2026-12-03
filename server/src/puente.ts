@@ -127,7 +127,8 @@ async function tratar(msg: Msg): Promise<void> {
     }
   } catch (err) {
     log('falha ao falar com a lousa:', err instanceof Error ? err.message : err)
-    if (msg.id !== undefined) emitir({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'A lousa não respondeu. Ela está rodando?' } })
+    if (msg.id !== undefined)
+      emitir({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'A lousa não respondeu. Ela está rodando?' } })
   }
 }
 
@@ -164,5 +165,3 @@ export async function executarPuente(): Promise<void> {
     })
   })
 }
-
-

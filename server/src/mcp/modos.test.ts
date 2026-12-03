@@ -28,7 +28,22 @@ describe('LOUSA_MODOS', () => {
     const client = await conectar(lerModos(undefined).modos)
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_destacar', 'lousa_editar', 'lousa_buscar_imagem', 'lousa_circular', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_historico', 'lousa_tabela', 'lousa_ver', 'lousa_zoom'].sort(),
+      [
+        'lousa_apagar',
+        'lousa_destacar',
+        'lousa_editar',
+        'lousa_buscar_imagem',
+        'lousa_circular',
+        'lousa_ilustracao',
+        'lousa_imagem',
+        'lousa_ler',
+        'lousa_limpar',
+        'lousa_passo',
+        'lousa_historico',
+        'lousa_tabela',
+        'lousa_ver',
+        'lousa_zoom',
+      ].sort(),
     )
     expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2600 * 3.5) // ~2.600 tokens (com lousa_tabela; lousa_diagrama e lousa_escrever ficaram no modo "avulsas")
     expect(client.getInstructions()).not.toMatch(/MODO IDIOMAS|MODO PROVA|OBSIDIAN/)

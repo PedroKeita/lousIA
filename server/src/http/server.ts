@@ -2,7 +2,16 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { WebSocket, WebSocketServer } from 'ws'
-import { InboundMsgSchema, SnapshotMsgSchema, WS_PATH, type BoardView, type Comando, type PublishMsg, type RelayCmdMsg, type ServerMsg } from '../../../shared/board.ts'
+import {
+  InboundMsgSchema,
+  SnapshotMsgSchema,
+  WS_PATH,
+  type BoardView,
+  type Comando,
+  type PublishMsg,
+  type RelayCmdMsg,
+  type ServerMsg,
+} from '../../../shared/board.ts'
 import { apagarPeloUsuario, type BoardStore } from '../board/store.ts'
 import { log } from '../log.ts'
 import { tratarApi, type OpcoesApi } from './api.ts'
@@ -98,7 +107,6 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
     const raw = JSON.stringify(msg)
     for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(raw)
   }
-
 
   wss.on('connection', (ws) => {
     ws.send(JSON.stringify({ type: 'snapshot', version, board: latest, state: store.getState() } satisfies ServerMsg))
@@ -254,7 +262,9 @@ async function serveImagem(req: IncomingMessage, res: ServerResponse): Promise<v
 
 async function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: string | null): Promise<void> {
   if (!staticDir) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Página não compilada. Rode `npm run build` (ou use `npm run dev`).')
+    res
+      .writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+      .end('Página não compilada. Rode `npm run build` (ou use `npm run dev`).')
     return
   }
   const root = resolve(staticDir)

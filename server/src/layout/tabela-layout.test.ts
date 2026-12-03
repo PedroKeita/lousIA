@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { GAP_TABELAS, TITULO_TABELA_H, medirTabela, posicionarTabelas } from './tabela.ts'
 
-const t = { id: 't', colunas: ['', 'Present perfect', 'Past simple'], linhas: [['Estrutura', 'have/has + particípio', 'verbo no passado (saw)']] }
+const t = {
+  id: 't',
+  colunas: ['', 'Present perfect', 'Past simple'],
+  linhas: [['Estrutura', 'have/has + particípio', 'verbo no passado (saw)']],
+}
 
 describe('medirTabela', () => {
   it('uma largura por coluna e uma altura por linha (cabeçalho incluso)', () => {
@@ -13,7 +17,8 @@ describe('medirTabela', () => {
 
   it('texto longo quebra em mais linhas: a linha fica mais alta', () => {
     const curta = medirTabela(t).alturas[1]
-    const longa = medirTabela({ ...t, linhas: [['Sinais', 'already, yet, ever, never, for, since, just, so far, recently', 'yesterday']] }).alturas[1]
+    const longa = medirTabela({ ...t, linhas: [['Sinais', 'already, yet, ever, never, for, since, just, so far, recently', 'yesterday']] })
+      .alturas[1]
     expect(longa).toBeGreaterThan(curta)
   })
 })

@@ -218,7 +218,14 @@ export class BoardRenderer {
           id: assetId,
           typeName: 'asset',
           type: 'image',
-          props: { name: hash, src: `${location.origin}${img.src}`, w: img.w, h: img.h, mimeType: img.mime, isAnimated: img.mime === 'image/gif' },
+          props: {
+            name: hash,
+            src: `${location.origin}${img.src}`,
+            w: img.w,
+            h: img.h,
+            mimeType: img.mime,
+            isAnimated: img.mime === 'image/gif',
+          },
           meta: {},
         },
       ])
@@ -269,7 +276,16 @@ export class BoardRenderer {
           id: cartaoId,
           type: 'geo',
           ...cartao,
-          props: { ...cartao.props, geo: 'rectangle', color: 'violet', fill: 'pattern', dash: 'solid', size: 'xl', font: 'draw', richText: toRichText(PERGUNTA) },
+          props: {
+            ...cartao.props,
+            geo: 'rectangle',
+            color: 'violet',
+            fill: 'pattern',
+            dash: 'solid',
+            size: 'xl',
+            font: 'draw',
+            richText: toRichText(PERGUNTA),
+          },
         })
       } else {
         moves.push({ id: cartaoId, type: 'geo', x: cartao.x, y: cartao.y })
@@ -377,7 +393,15 @@ export class BoardRenderer {
           wanted.add(id)
           // na prova, só a parte "certa" (e a explicação) somem: o errado continua visível como pergunta
           const escondida = parte.sufixo !== 'e' && this.ocultos.has(c.id)
-          this.upsertText(id, area.x, y, escondida ? PERGUNTA : parte.texto, { color: parte.cor, font: 'draw', size: parte.size }, area.w, escondida ? undefined : parte.marcas)
+          this.upsertText(
+            id,
+            area.x,
+            y,
+            escondida ? PERGUNTA : parte.texto,
+            { color: parte.cor, font: 'draw', size: parte.size },
+            area.w,
+            escondida ? undefined : parte.marcas,
+          )
           // dentro do bloco: a estimativa é folgada; 85% dela mantém as 3 linhas juntas sem sobrepor
           const medida = this.editor.getShapePageBounds(id)?.h ?? 0
           y += Math.max(medida, alturaEstimadaTexto(parte.texto, parte.size, area.w) * 0.85)
@@ -390,7 +414,15 @@ export class BoardRenderer {
   }
 
   /** Cria, ou atualiza texto/estilo e anima a posição de um texto existente. */
-  private upsertText(id: TLShapeId, x: number, y: number, text: string, style: { color: Color; font: Font; size: Size }, w: number, marcas?: Marca[]): void {
+  private upsertText(
+    id: TLShapeId,
+    x: number,
+    y: number,
+    text: string,
+    style: { color: Color; font: Font; size: Size },
+    w: number,
+    marcas?: Marca[],
+  ): void {
     // props explícitas: o tldraw valida o schema e rejeita qualquer campo extra
     const { color, font, size } = style
     const richText = textoRico(text, marcas)

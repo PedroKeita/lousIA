@@ -14,7 +14,8 @@ export async function abrirCofre(env = process.env.LOUSA_OBSIDIAN): Promise<Resu
   if (!env?.trim()) {
     return {
       ok: false,
-      error: 'O cofre do Obsidian não está configurado. Defina LOUSA_OBSIDIAN com o caminho do cofre na configuração do servidor (ex.: "C:\\\\Users\\\\voce\\\\Documents\\\\MeuCofre").',
+      error:
+        'O cofre do Obsidian não está configurado. Defina LOUSA_OBSIDIAN com o caminho do cofre na configuração do servidor (ex.: "C:\\\\Users\\\\voce\\\\Documents\\\\MeuCofre").',
     }
   }
   try {
@@ -80,7 +81,10 @@ export interface Achado {
 /** Trechos ao redor das ocorrências (até 2 por nota). */
 function trechos(conteudo: string, ts: readonly string[]): string[] {
   const norm = normalizar(conteudo)
-  const posicoes = ts.map((t) => norm.indexOf(t)).filter((p) => p >= 0).sort((a, b) => a - b)
+  const posicoes = ts
+    .map((t) => norm.indexOf(t))
+    .filter((p) => p >= 0)
+    .sort((a, b) => a - b)
   const out: string[] = []
   let fimAnterior = -1
   for (const p of posicoes) {
@@ -111,7 +115,13 @@ export async function buscar(raiz: string, consulta: string): Promise<Achado[]> 
         if (titulo.includes(t)) pontos += 3
         pontos += Math.min(5, corpo.split(t).length - 1)
       }
-      if (pontos > 0) achados.push({ nota: basename(arquivo, '.md'), caminho: relative(raiz, real).split(sep).join('/'), pontos, trechos: trechos(conteudo, ts) })
+      if (pontos > 0)
+        achados.push({
+          nota: basename(arquivo, '.md'),
+          caminho: relative(raiz, real).split(sep).join('/'),
+          pontos,
+          trechos: trechos(conteudo, ts),
+        })
     } catch {
       /* arquivo sumiu ou sem permissão: ignora */
     }
@@ -122,6 +132,8 @@ export async function buscar(raiz: string, consulta: string): Promise<Achado[]> 
 /** Nome de arquivo seguro (Windows/macOS/Linux). */
 export function nomeSeguro(texto: string): string {
   const limpo = texto
+    // caracteres de controle são inválidos em nomes de arquivo: removê-los é o objetivo
+    // oxlint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -134,7 +146,12 @@ export function nomeSeguro(texto: string): string {
  * Grava a nota (e o PNG, se houver) em <cofre>/LousIA/, sem sobrescrever nada.
  * Recusa se a pasta LousIA (ou anexos) resolver para fora do cofre (ex.: symlink).
  */
-export async function salvarNoCofre(raiz: string, nomeBase: string, montar: (anexo: string | null) => string, png: Uint8Array | null): Promise<Result<{ nota: string; anexo: string | null }>> {
+export async function salvarNoCofre(
+  raiz: string,
+  nomeBase: string,
+  montar: (anexo: string | null) => string,
+  png: Uint8Array | null,
+): Promise<Result<{ nota: string; anexo: string | null }>> {
   const pasta = join(raiz, PASTA_LOUSIA)
   const anexos = join(pasta, 'anexos')
   await mkdir(png ? anexos : pasta, { recursive: true })

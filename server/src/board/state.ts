@@ -1,4 +1,18 @@
-import { MAX_NOS, MAX_TABELAS, TAMANHOS_TEXTO, type Cor, type Tabela, type Correcao, type Marcacao, type Vocabulario, type EstiloNota, type Imagem, type TamanhoTexto, type TipoNo, type TipoNoView } from '../../../shared/board.ts'
+import {
+  MAX_NOS,
+  MAX_TABELAS,
+  TAMANHOS_TEXTO,
+  type Cor,
+  type Tabela,
+  type Correcao,
+  type Marcacao,
+  type Vocabulario,
+  type EstiloNota,
+  type Imagem,
+  type TamanhoTexto,
+  type TipoNo,
+  type TipoNoView,
+} from '../../../shared/board.ts'
 
 /** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
 export interface No {
@@ -51,7 +65,19 @@ export const MAX_NOTAS = 20
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
-export const EMPTY_BOARD: BoardState = { aulaId: '0', titulo: null, nos: [], ligacoes: [], notas: [], correcoes: [], vocabulario: [], ocultos: [], marcacoes: [], posicoes: {}, tabelas: [] }
+export const EMPTY_BOARD: BoardState = {
+  aulaId: '0',
+  titulo: null,
+  nos: [],
+  ligacoes: [],
+  notas: [],
+  correcoes: [],
+  vocabulario: [],
+  ocultos: [],
+  marcacoes: [],
+  posicoes: {},
+  tabelas: [],
+}
 
 export function limpar(state: BoardState, titulo: string): BoardState {
   return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
@@ -61,7 +87,13 @@ const ligKey = (l: { de: string; para: string }) => `${l.de}->${l.para}`
 
 /** Todos os ids da lousa (nós, imagens e anotações) num único espaço: nenhum id se repete entre tipos. */
 export function todosOsIds(state: BoardState): string[] {
-  return [...state.nos.map((n) => n.id), ...state.notas.map((n) => n.id), ...state.correcoes.map((c) => c.id), ...state.vocabulario.map((v) => v.id), ...state.tabelas.map((t) => t.id)]
+  return [
+    ...state.nos.map((n) => n.id),
+    ...state.notas.map((n) => n.id),
+    ...state.correcoes.map((c) => c.id),
+    ...state.vocabulario.map((v) => v.id),
+    ...state.tabelas.map((t) => t.id),
+  ]
 }
 
 /** Ids presentes em `depois` que não estavam em `antes` (para as respostas listarem o que foi criado). */
@@ -156,7 +188,10 @@ function gerarIdNota(state: BoardState): string {
 
 export function escrever(state: BoardState, nova: NovaNota): Result<BoardState> {
   if (state.notas.length >= MAX_NOTAS) {
-    return { ok: false, error: `A coluna de anotações já tem ${MAX_NOTAS} itens. Apague as que não servem mais (lousa_apagar) ou chame lousa_limpar.` }
+    return {
+      ok: false,
+      error: `A coluna de anotações já tem ${MAX_NOTAS} itens. Apague as que não servem mais (lousa_apagar) ou chame lousa_limpar.`,
+    }
   }
   if (nova.id && todosOsIds(state).includes(nova.id)) {
     return { ok: false, error: `O id '${nova.id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
@@ -272,8 +307,16 @@ function editarConteudo(state: BoardState, id: string, ed: Edicao): Result<Resul
   const nota = state.notas.find((n) => n.id === id)
   if (nota) {
     const tamanho = ed.tamanho ?? (ed.ajuste ? degrauDeTamanho(nota.tamanho, ed.ajuste) : undefined)
-    const nova: Nota = { ...nota, ...(ed.texto !== undefined ? { texto: ed.texto } : {}), ...(tamanho ? { tamanho } : {}), ...(ed.cor ? { cor: ed.cor } : {}) }
-    return { ok: true, value: { state: { ...state, notas: state.notas.map((n) => (n.id === id ? nova : n)) }, alterado: 'nota', avisos: [] } }
+    const nova: Nota = {
+      ...nota,
+      ...(ed.texto !== undefined ? { texto: ed.texto } : {}),
+      ...(tamanho ? { tamanho } : {}),
+      ...(ed.cor ? { cor: ed.cor } : {}),
+    }
+    return {
+      ok: true,
+      value: { state: { ...state, notas: state.notas.map((n) => (n.id === id ? nova : n)) }, alterado: 'nota', avisos: [] },
+    }
   }
   return { ok: false, error: `O id '${id}' não está na lousa. Ids existentes: ${todosOsIds(state).join(', ') || '(nenhum)'}.` }
 }
@@ -281,15 +324,20 @@ function editarConteudo(state: BoardState, id: string, ed: Edicao): Result<Resul
 function editarNo(state: BoardState, no: No, ed: Edicao): Result<ResultadoEditar> {
   const imagem = !!no.imagem
   const avisos: string[] = []
-  if (ed.tamanho || ed.ajuste) avisos.push(imagem ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
+  if (ed.tamanho || ed.ajuste)
+    avisos.push(imagem ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
   if (imagem && ed.cor) avisos.push('Imagens não têm cor; cor ignorada.')
   if (ed.texto !== undefined) {
     const max = imagem ? LEGENDA_MAX : ROTULO_MAX
-    if (ed.texto.length > max) return { ok: false, error: `Texto longo demais para ${imagem ? 'a legenda' : 'o rótulo do nó'} (máx. ${max} caracteres).` }
+    if (ed.texto.length > max)
+      return { ok: false, error: `Texto longo demais para ${imagem ? 'a legenda' : 'o rótulo do nó'} (máx. ${max} caracteres).` }
     if (!imagem && palavras(ed.texto) > 4) return { ok: false, error: 'Rótulo de nó com no máximo 4 palavras.' }
   }
   const novo: No = { ...no, ...(ed.texto !== undefined ? { rotulo: ed.texto } : {}), ...(ed.cor && !imagem ? { cor: ed.cor } : {}) }
-  return { ok: true, value: { state: { ...state, nos: state.nos.map((n) => (n.id === no.id ? novo : n)) }, alterado: imagem ? 'imagem' : 'no', avisos } }
+  return {
+    ok: true,
+    value: { state: { ...state, nos: state.nos.map((n) => (n.id === no.id ? novo : n)) }, alterado: imagem ? 'imagem' : 'no', avisos },
+  }
 }
 
 /**
@@ -315,7 +363,8 @@ function gerarId(state: BoardState, prefixo: string, n: number): string {
 }
 
 function idLivre(state: BoardState, id: string | undefined): Result<null> {
-  if (id && todosOsIds(state).includes(id)) return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
+  if (id && todosOsIds(state).includes(id))
+    return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
   return { ok: true, value: null }
 }
 
@@ -383,7 +432,8 @@ export function definirTabela(state: BoardState, tabela: Tabela): Result<BoardSt
   }
   const n = tabela.colunas.length
   const longa = tabela.linhas.findIndex((l) => l.length > n)
-  if (longa >= 0) return { ok: false, error: `A linha ${longa + 1} tem ${tabela.linhas[longa].length} células, mas o cabeçalho tem ${n} colunas.` }
+  if (longa >= 0)
+    return { ok: false, error: `A linha ${longa + 1} tem ${tabela.linhas[longa].length} células, mas o cabeçalho tem ${n} colunas.` }
   const linhas = tabela.linhas.map((l) => [...l, ...Array<string>(n - l.length).fill('')])
   const nova: Tabela = { ...tabela, colunas: [...tabela.colunas], linhas }
   const tabelas = existente ? state.tabelas.map((t) => (t.id === tabela.id ? nova : t)) : [...state.tabelas, nova]

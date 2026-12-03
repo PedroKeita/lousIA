@@ -95,7 +95,12 @@ describe('Obsidian', () => {
   })
 
   it('montarNota: frontmatter, seções e flashcards no formato frente::verso', () => {
-    const nota = montarNota(aula, { data: DATA, resumo: 'Plantas fazem glicose com luz.', cards: [{ frente: 'O que é clorofila?', verso: 'Pigmento verde', origem: 'extra' }], anexo: '2026-12-01 - Fotossíntese.png' })
+    const nota = montarNota(aula, {
+      data: DATA,
+      resumo: 'Plantas fazem glicose com luz.',
+      cards: [{ frente: 'O que é clorofila?', verso: 'Pigmento verde', origem: 'extra' }],
+      anexo: '2026-12-01 - Fotossíntese.png',
+    })
     expect(nota).toMatch(/^---\ntitulo: "Fotossíntese"\ndata: 2026-12-01\n/)
     expect(nota).toMatch(/!\[\[2026-12-01 - Fotossíntese\.png\]\]/)
     expect(nota).toMatch(/## Resumo\n\nPlantas fazem glicose com luz\./)
@@ -146,7 +151,9 @@ describe('Obsidian', () => {
       await montar(true)
       const r = await call('obsidian_salvar_aula', { resumo: 'Resumo curto.' })
       expect(r.isError).toBeFalsy()
-      expect(r.content[0].text).toMatch(/LousIA\/2026-12-01 - Fotossíntese\.md com a imagem da lousa \(LousIA\/anexos\/2026-12-01 - Fotossíntese\.png\)/)
+      expect(r.content[0].text).toMatch(
+        /LousIA\/2026-12-01 - Fotossíntese\.md com a imagem da lousa \(LousIA\/anexos\/2026-12-01 - Fotossíntese\.png\)/,
+      )
       const nota = await readFile(join(cofre, 'LousIA', '2026-12-01 - Fotossíntese.md'), 'utf8')
       expect(nota).toMatch(/!\[\[2026-12-01 - Fotossíntese\.png\]\]/)
       expect(nota).toMatch(/## Flashcards/)
@@ -155,7 +162,10 @@ describe('Obsidian', () => {
 
     it('lousa_ver devolve a captura da lousa como imagem PNG', async () => {
       await montar(true)
-      const r = (await client.callTool({ name: 'lousa_ver', arguments: {} })) as { isError?: boolean; content: { type: string; data?: string; mimeType?: string }[] }
+      const r = (await client.callTool({ name: 'lousa_ver', arguments: {} })) as {
+        isError?: boolean
+        content: { type: string; data?: string; mimeType?: string }[]
+      }
       expect(r.isError).toBeFalsy()
       expect(r.content[0].type).toBe('image')
       expect(r.content[0].mimeType).toBe('image/png')

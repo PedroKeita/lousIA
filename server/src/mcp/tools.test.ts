@@ -21,7 +21,7 @@ const fakeImagens: Dependencias = {
   salvar: async (bytes, ext) => `${createHash('sha256').update(bytes).digest('hex')}.${ext}`,
 }
 
-type ToolResult ={ isError?: boolean; content: { type: string; text?: string }[] }
+type ToolResult = { isError?: boolean; content: { type: string; text?: string }[] }
 const text = (r: ToolResult) => r.content.map((c) => c.text ?? '').join(' ')
 
 describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
@@ -59,7 +59,30 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   it('lista as ferramentas, com descrições CURTAS (o custo de tokens fica sob controle)', async () => {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['lousa_apagar', 'lousa_circular', 'lousa_correcao', 'lousa_destacar', 'lousa_diagrama', 'lousa_editar', 'lousa_escrever', 'lousa_flashcards', 'lousa_buscar_imagem', 'lousa_ilustracao', 'lousa_imagem', 'lousa_ler', 'lousa_limpar', 'lousa_passo', 'lousa_prova', 'lousa_revelar', 'lousa_tabela', 'lousa_vocabulario', 'lousa_ver', 'lousa_zoom', 'obsidian_buscar', 'obsidian_salvar_aula'].sort(),
+      [
+        'lousa_apagar',
+        'lousa_circular',
+        'lousa_correcao',
+        'lousa_destacar',
+        'lousa_diagrama',
+        'lousa_editar',
+        'lousa_escrever',
+        'lousa_flashcards',
+        'lousa_buscar_imagem',
+        'lousa_ilustracao',
+        'lousa_imagem',
+        'lousa_ler',
+        'lousa_limpar',
+        'lousa_passo',
+        'lousa_prova',
+        'lousa_revelar',
+        'lousa_tabela',
+        'lousa_vocabulario',
+        'lousa_ver',
+        'lousa_zoom',
+        'obsidian_buscar',
+        'obsidian_salvar_aula',
+      ].sort(),
     )
     for (const t of tools) expect(t.description!.length, t.name).toBeLessThanOrEqual(220)
     // orçamento: a lista inteira (todos os modos) cabe em ~3.300 tokens (inclui busca e círculo) (≈ 3,5 caracteres/token)
@@ -74,8 +97,17 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
   it('aula em partes: cada chamada publica a lousa inteira posicionada', async () => {
     await call('lousa_limpar', { titulo: 'API REST' })
-    await call('lousa_diagrama', { nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }], ligacoes: [{ de: 'cliente', para: 'api' }] })
-    const r = await call('lousa_diagrama', { nos: [{ id: 'banco', rotulo: 'Banco', tipo: 'dado' }], ligacoes: [{ de: 'api', para: 'banco', rotulo: 'consulta' }] })
+    await call('lousa_diagrama', {
+      nos: [
+        { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+        { id: 'api', rotulo: 'API', tipo: 'processo' },
+      ],
+      ligacoes: [{ de: 'cliente', para: 'api' }],
+    })
+    const r = await call('lousa_diagrama', {
+      nos: [{ id: 'banco', rotulo: 'Banco', tipo: 'dado' }],
+      ligacoes: [{ de: 'api', para: 'banco', rotulo: 'consulta' }],
+    })
     await call('lousa_escrever', { texto: 'HTTP', estilo: 'palavra-chave' })
 
     expect(r.isError).toBeFalsy()
@@ -90,7 +122,12 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   })
 
   it('respostas listam os ids criados; lousa_escrever aceita id ou gera um', async () => {
-    const d = await call('lousa_diagrama', { nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }] })
+    const d = await call('lousa_diagrama', {
+      nos: [
+        { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+        { id: 'api', rotulo: 'API', tipo: 'processo' },
+      ],
+    })
     expect(text(d)).toContain('Ids criados: cliente, api.')
     const e1 = await call('lousa_escrever', { texto: 'HTTP', estilo: 'palavra-chave' })
     expect(text(e1)).toContain('Ids criados: nota_1.')
@@ -132,12 +169,17 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
           { id: 'api', rotulo: 'API', tipo: 'processo' },
           { id: 'banco', rotulo: 'Banco', tipo: 'dado' },
         ],
-        ligacoes: [{ de: 'cliente', para: 'api' }, { de: 'api', para: 'banco' }],
+        ligacoes: [
+          { de: 'cliente', para: 'api' },
+          { de: 'api', para: 'banco' },
+        ],
       })
       await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
       const r = await call('lousa_apagar', { ids: ['banco', 'http', 'nao_existe'] })
       expect(r.isError).toBeFalsy()
-      expect(text(r)).toMatch(/Apagados: banco, http\. 1 ligação\(ões\) removida\(s\) junto\. Aviso: estes ids não existem na lousa: nao_existe\./)
+      expect(text(r)).toMatch(
+        /Apagados: banco, http\. 1 ligação\(ões\) removida\(s\) junto\. Aviso: estes ids não existem na lousa: nao_existe\./,
+      )
       const v = views.at(-1)!
       expect(v.nos.map((n) => n.id)).toEqual(['cliente', 'api'])
       expect(v.ligacoes.map((l) => `${l.de}>${l.para}`)).toEqual(['cliente>api'])
@@ -213,7 +255,13 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   })
 
   describe('lousa_ler + marcações do usuário', () => {
-    const marca = (id: string, cobre: string[], toca: string[] = [], texto?: string, extra: { perto?: string[]; ancora?: string[]; criadaEm?: number } = {}) => ({
+    const marca = (
+      id: string,
+      cobre: string[],
+      toca: string[] = [],
+      texto?: string,
+      extra: { perto?: string[]; ancora?: string[]; criadaEm?: number } = {},
+    ) => ({
       id: `shape:${id}`,
       tipo: texto ? ('texto' as const) : ('desenho' as const),
       ...(texto ? { texto } : {}),
@@ -232,7 +280,10 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     it('resume título, elementos, ligações, anotações e o que cada marcação cobre/toca', async () => {
       await call('lousa_limpar', { titulo: 'API REST' })
       await call('lousa_diagrama', {
-        nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }],
+        nos: [
+          { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+          { id: 'api', rotulo: 'API', tipo: 'processo' },
+        ],
         ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'pede' }],
       })
       await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
@@ -252,7 +303,12 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
     it('lista a MAIS RECENTE primeiro, com perto e a âncora de quando foi desenhada', async () => {
       await call('lousa_limpar', { titulo: 'Retratos' })
-      await call('lousa_diagrama', { nos: [{ id: 'jesus', rotulo: 'Retrato', tipo: 'conceito' }, { id: 'outro', rotulo: 'Outro', tipo: 'conceito' }] })
+      await call('lousa_diagrama', {
+        nos: [
+          { id: 'jesus', rotulo: 'Retrato', tipo: 'conceito' },
+          { id: 'outro', rotulo: 'Outro', tipo: 'conceito' },
+        ],
+      })
       const aulaId = store.getState().aulaId
       await store.definirMarcacoes(aulaId, [
         marca('antiga', ['outro'], [], undefined, { criadaEm: 1000 }),
@@ -294,16 +350,34 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     it('lousa_correcao: guarda errado/certo/explicação, gera id e cria a coluna "Correções"', async () => {
       await call('lousa_limpar', { titulo: 'English practice' })
       expect(views.at(-1)!.areas.correcoes).toBeUndefined()
-      const r = await call('lousa_correcao', { errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês.', idioma: 'en' })
+      const r = await call('lousa_correcao', {
+        errado: 'I have 20 years',
+        certo: 'I am 20 years old',
+        explicacao: 'Idade usa "to be" em inglês.',
+        idioma: 'en',
+      })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toMatch(/Ids criados: correcao_1/)
       const v = views.at(-1)!
-      expect(v.correcoes).toEqual([{ id: 'correcao_1', errado: 'I have 20 years', certo: 'I am 20 years old', explicacao: 'Idade usa "to be" em inglês.', idioma: 'en' }])
+      expect(v.correcoes).toEqual([
+        {
+          id: 'correcao_1',
+          errado: 'I have 20 years',
+          certo: 'I am 20 years old',
+          explicacao: 'Idade usa "to be" em inglês.',
+          idioma: 'en',
+        },
+      ])
       expect(v.areas.correcoes!.x).toBeGreaterThan(v.areas.notas.x + v.areas.notas.w)
     })
 
     it('lousa_vocabulario: cartão na aula; palavra repetida no mesmo idioma é recusada', async () => {
-      const r = await call('lousa_vocabulario', { palavra: 'however', traducao: 'porém', exemplo: 'It is late; however, I will go.', idioma: 'en' })
+      const r = await call('lousa_vocabulario', {
+        palavra: 'however',
+        traducao: 'porém',
+        exemplo: 'It is late; however, I will go.',
+        idioma: 'en',
+      })
       expect(text(r)).toMatch(/Ids criados: vocab_1/)
       expect(views.at(-1)!.vocabulario[0]).toMatchObject({ palavra: 'however', traducao: 'porém', idioma: 'en' })
       const dup = await call('lousa_vocabulario', { palavra: 'However', traducao: 'contudo', exemplo: 'x', idioma: 'en' })
@@ -338,7 +412,10 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     beforeEach(async () => {
       await call('lousa_limpar', { titulo: 'Prova' })
       await call('lousa_diagrama', {
-        nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'Servidor da API', tipo: 'processo' }],
+        nos: [
+          { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+          { id: 'api', rotulo: 'Servidor da API', tipo: 'processo' },
+        ],
         ligacoes: [{ de: 'cliente', para: 'api' }],
       })
       await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
@@ -378,7 +455,10 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   it('lousa_ler padrão é curto (uma linha por grupo) e mantém as marcações completas', async () => {
     await call('lousa_limpar', { titulo: 'API REST' })
     await call('lousa_passo', {
-      nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }],
+      nos: [
+        { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+        { id: 'api', rotulo: 'API', tipo: 'processo' },
+      ],
       ligacoes: [{ de: 'cliente', para: 'api' }],
       notas: [{ id: 'http', texto: 'HTTP', estilo: 'palavra-chave' }],
     })
@@ -387,7 +467,11 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     ])
     const curto = text(await call('lousa_ler', {}))
     const completo = text(await call('lousa_ler', { detalhe: 'completo' }))
-    expect(curto.split(/\r?\n/).slice(0, 3)).toEqual(['Título: API REST · 2 nós, 1 ligações', 'Nós: cliente "Cliente"; api "API"', 'Anotações: http "HTTP"'])
+    expect(curto.split(/\r?\n/).slice(0, 3)).toEqual([
+      'Título: API REST · 2 nós, 1 ligações',
+      'Nós: cliente "Cliente"; api "API"',
+      'Anotações: http "HTTP"',
+    ])
     expect(curto).toMatch(/\(MAIS RECENTE\) desenho à mão; cobre: api/)
     expect(curto.length).toBeLessThan(completo.length)
   })
@@ -399,9 +483,15 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       await call('lousa_limpar', { titulo: 'API REST' })
       const n = views.length
       const r = await call('lousa_passo', {
-        nos: [{ id: 'cliente', rotulo: 'Cliente', tipo: 'ator' }, { id: 'api', rotulo: 'API', tipo: 'processo' }],
+        nos: [
+          { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
+          { id: 'api', rotulo: 'API', tipo: 'processo' },
+        ],
         ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'pede' }],
-        notas: [{ texto: 'HTTP', estilo: 'palavra-chave' }, { id: 'verbos', texto: 'GET, POST', estilo: 'lista' }],
+        notas: [
+          { texto: 'HTTP', estilo: 'palavra-chave' },
+          { id: 'verbos', texto: 'GET, POST', estilo: 'lista' },
+        ],
         destacar: 'api',
         zoom: 'tudo',
       })
@@ -418,10 +508,16 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     it('qualquer parte inválida: nada é aplicado e o erro diz qual parte', async () => {
       await call('lousa_limpar', { titulo: 'X' })
       const antes = store.getState()
-      const r1 = await call('lousa_passo', { nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }], ligacoes: [{ de: 'a', para: 'nao_existe' }] })
+      const r1 = await call('lousa_passo', {
+        nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }],
+        ligacoes: [{ de: 'a', para: 'nao_existe' }],
+      })
       expect(r1.isError).toBe(true)
       expect(text(r1)).toMatch(/^Nada foi aplicado\. nos\/ligacoes: .*'nao_existe' não existe/)
-      const r2 = await call('lousa_passo', { nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }], notas: [{ id: 'a', texto: 'x', estilo: 'lista' }] })
+      const r2 = await call('lousa_passo', {
+        nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }],
+        notas: [{ id: 'a', texto: 'x', estilo: 'lista' }],
+      })
       expect(text(r2)).toMatch(/notas\[0\]: O id 'a' já está em uso/)
       const r3 = await call('lousa_passo', { nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }], destacar: 'b' })
       expect(text(r3)).toMatch(/destacar: o id 'b' não está na lousa/)
@@ -468,10 +564,18 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   describe('imagens', () => {
     it('lousa_imagem vira um nó com imagem do próprio servidor, e pode ser ligado ao diagrama', async () => {
       await call('lousa_limpar', { titulo: 'Sistema Solar' })
-      const r = await call('lousa_imagem', { id: 'sol', origem: 'https://upload.wikimedia.org/sol.png', legenda: 'O Sol', tamanho: 'media' })
+      const r = await call('lousa_imagem', {
+        id: 'sol',
+        origem: 'https://upload.wikimedia.org/sol.png',
+        legenda: 'O Sol',
+        tamanho: 'media',
+      })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toMatch(/Imagem 'sol' na lousa \(260×130\)/)
-      const lig = await call('lousa_diagrama', { nos: [{ id: 'terra', rotulo: 'Terra', tipo: 'conceito' }], ligacoes: [{ de: 'terra', para: 'sol', rotulo: 'orbita' }] })
+      const lig = await call('lousa_diagrama', {
+        nos: [{ id: 'terra', rotulo: 'Terra', tipo: 'conceito' }],
+        ligacoes: [{ de: 'terra', para: 'sol', rotulo: 'orbita' }],
+      })
       expect(lig.isError).toBeFalsy()
       const sol = views.at(-1)!.nos.find((n) => n.id === 'sol')!
       expect(sol).toMatchObject({ tipo: 'imagem', rotulo: 'O Sol', imagem: { mime: 'image/png', w: 260, h: 130 } })
@@ -480,7 +584,11 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
 
     it('lousa_ilustracao sanitiza o SVG e entra no diagrama', async () => {
-      const r = await call('lousa_ilustracao', { id: 'orbita', svg: '<svg viewBox="0 0 200 100" onload="x()"><circle cx="100" cy="50" r="40"/></svg>', legenda: 'Órbita' })
+      const r = await call('lousa_ilustracao', {
+        id: 'orbita',
+        svg: '<svg viewBox="0 0 200 100" onload="x()"><circle cx="100" cy="50" r="40"/></svg>',
+        legenda: 'Órbita',
+      })
       expect(r.isError).toBeFalsy()
       expect(views.at(-1)!.nos[0]).toMatchObject({ id: 'orbita', imagem: { mime: 'image/svg+xml', w: 260, h: 130 } })
     })
@@ -509,7 +617,11 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     it('imagens contam no limite de 12 nós', async () => {
       const nos = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, rotulo: `N${i}`, tipo: 'conceito' }))
       await call('lousa_diagrama', { nos })
-      const r = await call('lousa_ilustracao', { id: 'extra', svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>', legenda: 'Extra' })
+      const r = await call('lousa_ilustracao', {
+        id: 'extra',
+        svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
+        legenda: 'Extra',
+      })
       expect(r.isError).toBe(true)
       expect(text(r)).toMatch(/imagens contam/)
     })

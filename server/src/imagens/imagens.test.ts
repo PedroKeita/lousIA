@@ -36,13 +36,17 @@ describe('sanitizarSvg', () => {
   })
 
   it('mantém <use> apontando para dentro do próprio SVG e as cores em style', () => {
-    const out = ok('<svg viewBox="0 0 10 10"><defs><circle id="c" r="2"/></defs><use href="#c"/><rect style="fill:red" width="5" height="5"/></svg>')
+    const out = ok(
+      '<svg viewBox="0 0 10 10"><defs><circle id="c" r="2"/></defs><use href="#c"/><rect style="fill:red" width="5" height="5"/></svg>',
+    )
     expect(out).toMatch(/<use/)
     expect(out).toMatch(/style="fill:red"/)
   })
 
   it('recusa url() externa dentro de style (não é só âncora interna)', () => {
-    expect(sanitizarSvg('<svg viewBox="0 0 1 1"><rect style="fill:url(https://evil.example/x.svg#a)" width="1" height="1"/></svg>').ok).toBe(false)
+    expect(
+      sanitizarSvg('<svg viewBox="0 0 1 1"><rect style="fill:url(https://evil.example/x.svg#a)" width="1" height="1"/></svg>').ok,
+    ).toBe(false)
   })
 
   it('SVG sem viewBox nem width/height ganha viewBox padrão (não é recusado)', () => {

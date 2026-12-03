@@ -81,7 +81,15 @@ export function destacar(editor: Editor, alvos: TLShapeId[], estilo: EstiloDesta
       type: 'geo',
       x: minX - MARGEM,
       y: minY - MARGEM,
-      props: { geo: 'ellipse', w: maxX - minX + MARGEM * 2, h: maxY - minY + MARGEM * 2, color: 'red', dash: 'draw', fill: 'none', size: 'm' },
+      props: {
+        geo: 'ellipse',
+        w: maxX - minX + MARGEM * 2,
+        h: maxY - minY + MARGEM * 2,
+        color: 'red',
+        dash: 'draw',
+        fill: 'none',
+        size: 'm',
+      },
     })
   } else {
     editor.createShape({

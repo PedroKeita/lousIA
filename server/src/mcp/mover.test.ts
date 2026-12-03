@@ -25,7 +25,8 @@ async function montar() {
   const [x, y] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 't', version: '0' })
   await Promise.all([mcp.connect(x), client.connect(y)])
-  const call = async (args: Record<string, unknown>) => (await client.callTool({ name: 'lousa_editar', arguments: args })) as { isError?: boolean; content: { text: string }[] }
+  const call = async (args: Record<string, unknown>) =>
+    (await client.callTool({ name: 'lousa_editar', arguments: args })) as { isError?: boolean; content: { text: string }[] }
   return { store, call }
 }
 

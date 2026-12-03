@@ -1,5 +1,17 @@
 import { z } from 'zod'
-import { MAX_TABELAS, TabelaSchema, CorrecaoSchema, VocabularioSchema, CORES, ESTILOS_NOTA, ImagemSchema, MAX_MARCACOES, MarcacaoSchema, TAMANHOS_TEXTO, TIPOS_NO_VIEW } from '../../../shared/board.ts'
+import {
+  MAX_TABELAS,
+  TabelaSchema,
+  CorrecaoSchema,
+  VocabularioSchema,
+  CORES,
+  ESTILOS_NOTA,
+  ImagemSchema,
+  MAX_MARCACOES,
+  MarcacaoSchema,
+  TAMANHOS_TEXTO,
+  TIPOS_NO_VIEW,
+} from '../../../shared/board.ts'
 import type { BoardState } from './state.ts'
 
 /**

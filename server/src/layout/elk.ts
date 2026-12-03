@@ -121,7 +121,11 @@ function place(raw: readonly PlacedNode[], ligacoes: readonly Ligacao[], directi
     const from = byId.get(l.de)
     const to = byId.get(l.para)
     if (!from || !to) continue
-    bends[ligKey(l)] = chooseBend(from, to, placed.filter((n) => n !== from && n !== to))
+    bends[ligKey(l)] = chooseBend(
+      from,
+      to,
+      placed.filter((n) => n !== from && n !== to),
+    )
   }
   return { nodes: placed, bends, size: extent(raw), direction }
 }

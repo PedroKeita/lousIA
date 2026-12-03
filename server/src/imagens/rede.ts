@@ -46,7 +46,8 @@ export function validarUrl(raw: string): Result<URL> {
   return { ok: true, value: url }
 }
 
-const privada = () => 'Endereços locais/privados (localhost, 10.x, 192.168.x, ::1…) não são permitidos. Use uma URL pública, ex.: da Wikimedia Commons.'
+const privada = () =>
+  'Endereços locais/privados (localhost, 10.x, 192.168.x, ::1…) não são permitidos. Use uma URL pública, ex.: da Wikimedia Commons.'
 
 /**
  * Baixa uma imagem pública. O lookup DNS é validado e FIXADO na conexão (impede DNS rebinding).
@@ -65,7 +66,10 @@ export async function baixarImagem(raw: string, opts: OpcoesFetch = {}): Promise
     const r = await baixarAte(thumb.comLargura(largura), opts, deadline)
     if (r.ok || r.status !== 400) return r
   }
-  return { ok: false, error: `${primeira.error} Tentei também as larguras padrão da Wikimedia (${thumb.alternativas.slice(0, MAX_TENTATIVAS_WIKIMEDIA).join(', ')} px), sem sucesso.` }
+  return {
+    ok: false,
+    error: `${primeira.error} Tentei também as larguras padrão da Wikimedia (${thumb.alternativas.slice(0, MAX_TENTATIVAS_WIKIMEDIA).join(', ')} px), sem sucesso.`,
+  }
 }
 
 /** Larguras de miniatura que a Wikimedia sempre gera. */

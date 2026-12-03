@@ -13,7 +13,21 @@ export const ESTILOS_NOTA = ['palavra-chave', 'lista', 'formula'] as const
 export const TAMANHOS_IMAGEM = ['pequena', 'media', 'grande'] as const
 export const TAMANHOS_TEXTO = ['pequeno', 'medio', 'grande', 'titulo'] as const
 /** Paleta fechada: os nomes de cor do tldraw (nada de hex). */
-export const CORES = ['black', 'grey', 'light-violet', 'violet', 'blue', 'light-blue', 'yellow', 'orange', 'green', 'light-green', 'light-red', 'red', 'white'] as const
+export const CORES = [
+  'black',
+  'grey',
+  'light-violet',
+  'violet',
+  'blue',
+  'light-blue',
+  'yellow',
+  'orange',
+  'green',
+  'light-green',
+  'light-red',
+  'red',
+  'white',
+] as const
 /** No snapshot, um nó pode ser também uma imagem (criado por lousa_imagem / lousa_ilustracao). */
 export const TIPOS_NO_VIEW = [...TIPOS_NO, 'imagem'] as const
 
@@ -109,7 +123,10 @@ export const TabelaSchema = z.object({
   /** Cabeçalho: uma entrada por coluna. */
   colunas: z.array(z.string().max(MAX_CELULA)).min(2).max(MAX_COLUNAS),
   /** Cada linha tem exatamente uma célula por coluna. */
-  linhas: z.array(z.array(z.string().max(MAX_CELULA)).max(MAX_COLUNAS)).min(1).max(MAX_LINHAS_TABELA),
+  linhas: z
+    .array(z.array(z.string().max(MAX_CELULA)).max(MAX_COLUNAS))
+    .min(1)
+    .max(MAX_LINHAS_TABELA),
 })
 export type Tabela = z.infer<typeof TabelaSchema>
 
@@ -217,7 +234,11 @@ export type PublishMsg = z.infer<typeof PublishMsgSchema>
 export const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: ComandoSchema })
 export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
 /** Página → servidor: as marcações atuais do usuário (lista completa, substitui a anterior). */
-export const MarcacoesMsgSchema = z.object({ type: z.literal('marcacoes'), aulaId: z.string(), itens: z.array(MarcacaoSchema).max(MAX_MARCACOES) })
+export const MarcacoesMsgSchema = z.object({
+  type: z.literal('marcacoes'),
+  aulaId: z.string(),
+  itens: z.array(MarcacaoSchema).max(MAX_MARCACOES),
+})
 export type MarcacoesMsg = z.infer<typeof MarcacoesMsgSchema>
 /** Página → servidor: o usuário apagou elementos da lousa à mão (sem isso, o próximo snapshot os traria de volta). */
 export const ApagarMsgSchema = z.object({ type: z.literal('apagar'), aulaId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })

@@ -9,13 +9,19 @@ import { registerTools } from './tools.ts'
 
 async function montar(comNos: boolean) {
   const store = new BoardStore()
-  await store.replace({ ...EMPTY_BOARD, aulaId: '1', titulo: 'Sala de inglês', nos: comNos ? [{ id: 'ps', rotulo: 'Past simple', tipo: 'conceito' }] : [] })
+  await store.replace({
+    ...EMPTY_BOARD,
+    aulaId: '1',
+    titulo: 'Sala de inglês',
+    nos: comNos ? [{ id: 'ps', rotulo: 'Past simple', tipo: 'conceito' }] : [],
+  })
   const mcp = new McpServer({ name: 't', version: '0' })
   registerTools(mcp, store, () => 'x', undefined, undefined, null, { pastaExportes: null })
   const [a, b] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 't', version: '0' })
   await Promise.all([mcp.connect(a), client.connect(b)])
-  const call = async (name: string, args: Record<string, unknown>) => (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
+  const call = async (name: string, args: Record<string, unknown>) =>
+    (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
   return { store, call }
 }
 

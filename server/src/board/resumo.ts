@@ -1,6 +1,12 @@
 import { todosOsIds, type BoardState } from './state.ts'
 
-const TIPO_MARCACAO: Record<string, string> = { desenho: 'desenho à mão', texto: 'texto escrito', forma: 'forma', seta: 'seta/linha', outro: 'marcação' }
+const TIPO_MARCACAO: Record<string, string> = {
+  desenho: 'desenho à mão',
+  texto: 'texto escrito',
+  forma: 'forma',
+  seta: 'seta/linha',
+  outro: 'marcação',
+}
 
 /** Resumo em texto do estado da lousa, para o Claude "ler" o que está desenhado e o que o usuário marcou. */
 const corta = (t: string, n = 40) => (t.length > n ? `${t.slice(0, n - 1)}…` : t)
@@ -12,13 +18,24 @@ function resumoCurto(s: BoardState): string[] {
   if (s.notas.length) linhas.push(`Anotações: ${s.notas.map((n) => `${n.id} "${corta(n.texto)}"`).join('; ')}`)
   if (s.correcoes.length) linhas.push(`Correções: ${s.correcoes.map((c) => `${c.id} "${corta(c.errado, 30)}"`).join('; ')}`)
   if (s.vocabulario.length) linhas.push(`Vocabulário: ${s.vocabulario.map((v) => `${v.id} ${v.palavra}`).join('; ')}`)
-  if (s.tabelas.length) linhas.push(`Tabelas: ${s.tabelas.map((t) => `${t.id} (${t.colunas.length}×${t.linhas.length}${t.titulo ? ` "${corta(t.titulo)}"` : ""})`).join("; ")}`)
+  if (s.tabelas.length)
+    linhas.push(
+      `Tabelas: ${s.tabelas.map((t) => `${t.id} (${t.colunas.length}×${t.linhas.length}${t.titulo ? ` "${corta(t.titulo)}"` : ''})`).join('; ')}`,
+    )
   if (s.ocultos.length) linhas.push(`Escondidos na prova: ${s.ocultos.join(', ')} (não diga a resposta antes de ele tentar)`)
   return linhas
 }
 
 export function resumirLousa(s: BoardState, detalhe: 'resumo' | 'completo' = 'completo'): string {
-  if (s.titulo === null && s.nos.length === 0 && s.notas.length === 0 && s.correcoes.length === 0 && s.vocabulario.length === 0 && s.tabelas.length === 0 && s.marcacoes.length === 0) {
+  if (
+    s.titulo === null &&
+    s.nos.length === 0 &&
+    s.notas.length === 0 &&
+    s.correcoes.length === 0 &&
+    s.vocabulario.length === 0 &&
+    s.tabelas.length === 0 &&
+    s.marcacoes.length === 0
+  ) {
     return 'A lousa está vazia. Use lousa_limpar para começar uma aula.'
   }
   const linhas: string[] = detalhe === 'resumo' ? resumoCurto(s) : [`Título: ${s.titulo ?? '(sem título)'}`]
@@ -43,19 +60,23 @@ export function resumirLousa(s: BoardState, detalhe: 'resumo' | 'completo' = 'co
 
   if (s.correcoes.length) {
     linhas.push('', `Correções (${s.correcoes.length}):`)
-    for (const c of s.correcoes) linhas.push(`- ${c.id} [${c.idioma}]: "${c.errado}" → "${c.certo}"${c.explicacao ? ` (${c.explicacao})` : ''}`)
+    for (const c of s.correcoes)
+      linhas.push(`- ${c.id} [${c.idioma}]: "${c.errado}" → "${c.certo}"${c.explicacao ? ` (${c.explicacao})` : ''}`)
   }
   if (s.vocabulario.length) {
     linhas.push('', `Vocabulário (${s.vocabulario.length}):`)
     for (const v of s.vocabulario) linhas.push(`- ${v.id} [${v.idioma}]: ${v.palavra} = ${v.traducao} — "${v.exemplo}"`)
   }
   for (const t of s.tabelas) {
-    linhas.push("", `Tabela ${t.id}${t.titulo ? ` "${t.titulo}"` : ""}:`, `| ${t.colunas.join(" | ")} |`)
-    for (const l of t.linhas) linhas.push(`| ${l.join(" | ")} |`)
+    linhas.push('', `Tabela ${t.id}${t.titulo ? ` "${t.titulo}"` : ''}:`, `| ${t.colunas.join(' | ')} |`)
+    for (const l of t.linhas) linhas.push(`| ${l.join(' | ')} |`)
   }
 
   if (s.ocultos.length) {
-    linhas.push('', `Escondidos na prova (${s.ocultos.length}): ${s.ocultos.join(', ')} — o usuário vê "?" no lugar; não diga a resposta antes de ele tentar.`)
+    linhas.push(
+      '',
+      `Escondidos na prova (${s.ocultos.length}): ${s.ocultos.join(', ')} — o usuário vê "?" no lugar; não diga a resposta antes de ele tentar.`,
+    )
   }
 
   linhas.push(...marcacoesEmTexto(s))

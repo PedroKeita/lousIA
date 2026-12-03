@@ -45,7 +45,10 @@ describe('lousa_historico', () => {
   it('apaga uma aula pelo nome da listagem', async () => {
     const f = falso()
     const client = await conectar(f.historico)
-    const r = await client.callTool({ name: 'lousa_historico', arguments: { acao: 'apagar', arquivo: '2026-12-01_10-00-00_fotossintese.json' } })
+    const r = await client.callTool({
+      name: 'lousa_historico',
+      arguments: { acao: 'apagar', arquivo: '2026-12-01_10-00-00_fotossintese.json' },
+    })
     expect(texto(r)).toMatch(/apagada de vez/)
     expect(f.apagados).toEqual(['2026-12-01_10-00-00_fotossintese.json'])
   })

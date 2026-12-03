@@ -20,11 +20,20 @@ describe('endpoint /mcp (puente → lousa)', () => {
     const post = (body: unknown, sessao?: string) =>
       fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...(sessao ? { 'mcp-session-id': sessao } : {}) },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          ...(sessao ? { 'mcp-session-id': sessao } : {}),
+        },
         body: JSON.stringify(body),
       })
 
-    const init = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '0' } } })
+    const init = await post({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '0' } },
+    })
     expect(init.status).toBe(200)
     const sessao = init.headers.get('mcp-session-id')!
     expect(sessao).toBeTruthy()
@@ -35,7 +44,15 @@ describe('endpoint /mcp (puente → lousa)', () => {
     expect(lista.result.tools.map((t: { name: string }) => t.name)).toContain('lousa_passo')
 
     const chamada = await (
-      await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'lousa_passo', arguments: { nos: [{ id: 'via_mcp', rotulo: 'Via MCP', tipo: 'conceito' }] } } }, sessao)
+      await post(
+        {
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'tools/call',
+          params: { name: 'lousa_passo', arguments: { nos: [{ id: 'via_mcp', rotulo: 'Via MCP', tipo: 'conceito' }] } },
+        },
+        sessao,
+      )
     ).json()
     expect(chamada.result.content[0].text).toMatch(/ids: via_mcp/)
     expect(store.getState().nos.map((n) => n.id)).toEqual(['via_mcp']) // a mesma lousa que a página vê

@@ -21,7 +21,8 @@ export async function lerArquivoLocal(caminho: string, pastas: string[] = pastas
   if (pastas.length === 0) {
     return {
       ok: false,
-      error: 'Arquivos locais estão desativados. Defina LOUSA_PASTAS_IMAGENS (pastas separadas por ;) na configuração do servidor, ou use uma URL https.',
+      error:
+        'Arquivos locais estão desativados. Defina LOUSA_PASTAS_IMAGENS (pastas separadas por ;) na configuração do servidor, ou use uma URL https.',
     }
   }
   let real: string

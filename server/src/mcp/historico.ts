@@ -13,7 +13,8 @@ export interface Historico {
 const erro = (text: string) => ({ isError: true, content: [{ type: 'text' as const, text }] })
 const ok = (text: string) => ({ content: [{ type: 'text' as const, text }] })
 
-const linhaDoItem = (item: ItemHistorico, i: number) => `${i + 1}. ${item.titulo ?? 'sem título'} (salva em ${item.salvoEm.slice(0, 10)}) — arquivo: ${item.nome}`
+const linhaDoItem = (item: ItemHistorico, i: number) =>
+  `${i + 1}. ${item.titulo ?? 'sem título'} (salva em ${item.salvoEm.slice(0, 10)}) — arquivo: ${item.nome}`
 
 /** Lista ou apaga de vez aulas arquivadas. Apagar exige um nome da listagem, ou tudo: true. */
 export function registrarHistorico(server: McpServer, historico: Historico): void {
@@ -37,7 +38,9 @@ export function registrarHistorico(server: McpServer, historico: Historico): voi
       try {
         if (!(await historico.apagar(arquivo))) return erro(`Não encontrei '${arquivo}' no histórico. Use acao "listar" para ver os nomes.`)
       } catch (err) {
-        return erro(`Não consegui apagar '${arquivo}' (${err instanceof Error ? err.message : String(err)}). O arquivo continua no histórico.`)
+        return erro(
+          `Não consegui apagar '${arquivo}' (${err instanceof Error ? err.message : String(err)}). O arquivo continua no histórico.`,
+        )
       }
       return ok(`Aula arquivada '${arquivo}' apagada de vez.`)
     },

@@ -39,7 +39,8 @@ export const ehDaLousa = (shapeId: string) => shapeId.startsWith(PREFIXO_LOUSA)
 
 const centro = (c: Caixa): Ponto => ({ x: (c.minX + c.maxX) / 2, y: (c.minY + c.maxY) / 2 })
 const cruza = (a: Caixa, b: Caixa) => a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
-const contem = (fora: Caixa, dentro: Caixa) => dentro.minX >= fora.minX && dentro.maxX <= fora.maxX && dentro.minY >= fora.minY && dentro.maxY <= fora.maxY
+const contem = (fora: Caixa, dentro: Caixa) =>
+  dentro.minX >= fora.minX && dentro.maxX <= fora.maxX && dentro.minY >= fora.minY && dentro.maxY <= fora.maxY
 
 /** Distância entre duas caixas (0 se encostam). */
 function distancia(a: Caixa, b: Caixa): number {
@@ -108,7 +109,10 @@ function tipoDa(shape: TLShape): Marcacao['tipo'] {
 function pontosDaForma(editor: Editor, shape: TLShape): Ponto[] | undefined {
   try {
     const vertices = editor.getShapeGeometry(shape).vertices
-    return editor.getShapePageTransform(shape.id).applyToPoints(vertices).map((p) => ({ x: p.x, y: p.y }))
+    return editor
+      .getShapePageTransform(shape.id)
+      .applyToPoints(vertices)
+      .map((p) => ({ x: p.x, y: p.y }))
   } catch {
     return undefined
   }

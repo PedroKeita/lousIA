@@ -9,7 +9,12 @@ import { RESPOSTAS, agendaInicial, revisar, venceAte, type Agenda, type Resposta
 export const ORIGENS = ['vocabulario', 'correcao', 'conceito', 'extra'] as const
 export type Origem = (typeof ORIGENS)[number]
 
-const AgendaSchema = z.object({ intervalo: z.number(), facilidade: z.number(), repeticoes: z.number(), proxima: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
+const AgendaSchema = z.object({
+  intervalo: z.number(),
+  facilidade: z.number(),
+  repeticoes: z.number(),
+  proxima: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+})
 const CardSchema = z.object({
   id: z.string(),
   frente: z.string().max(500),
@@ -54,7 +59,11 @@ export function cardsDaAula(s: BoardState, extras: readonly { frente: string; ve
       .filter((l) => l.de === n.id || l.para === n.id)
       .map((l) => `${rotulo.get(l.de)} → ${rotulo.get(l.para)}${l.rotulo ? ` (${l.rotulo})` : ''}`)
     if (relacoes.length === 0) continue // sem relações não há o que perguntar
-    cards.push({ frente: `${s.titulo ? `${s.titulo}: ` : ''}o que é "${n.rotulo}" e como se liga ao resto?`, verso: relacoes.join('\n'), origem: 'conceito' })
+    cards.push({
+      frente: `${s.titulo ? `${s.titulo}: ` : ''}o que é "${n.rotulo}" e como se liga ao resto?`,
+      verso: relacoes.join('\n'),
+      origem: 'conceito',
+    })
   }
   for (const e of extras) cards.push({ frente: e.frente, verso: e.verso, origem: 'extra' })
   return cards
@@ -103,7 +112,15 @@ export class Deck {
         const id = idDoCard(c.frente)
         if (ids.has(id) || cards.length >= MAX_CARDS) continue
         ids.add(id)
-        cards.push({ id, frente: c.frente, verso: c.verso, origem: c.origem, aula, criadoEm: this.agora().toISOString(), agenda: agendaInicial(this.agora()) })
+        cards.push({
+          id,
+          frente: c.frente,
+          verso: c.verso,
+          origem: c.origem,
+          aula,
+          criadoEm: this.agora().toISOString(),
+          agenda: agendaInicial(this.agora()),
+        })
         n++
       }
       if (n) await this.gravar(cards)

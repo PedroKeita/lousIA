@@ -7,7 +7,8 @@ const TITULO_H = 44
 const PERGUNTA = '?'
 
 /** Uma forma por célula: `lousa_tab_<id>~<linha>x<coluna>` (linha 0 = cabeçalho); título: `~t`. */
-export const celulaId = (tabela: string, linha: number, coluna: number): TLShapeId => createShapeId(`${PREFIXO}${tabela}~${linha}x${coluna}`)
+export const celulaId = (tabela: string, linha: number, coluna: number): TLShapeId =>
+  createShapeId(`${PREFIXO}${tabela}~${linha}x${coluna}`)
 const tituloId = (tabela: string): TLShapeId => createShapeId(`${PREFIXO}${tabela}~t`)
 
 interface Estilo {
@@ -36,7 +37,14 @@ export function renderTabelas(editor: Editor, tabelas: readonly TabelaView[], oc
     if (t.titulo) {
       const id = tituloId(t.id)
       wanted.add(id)
-      upsertTitulo(editor, id, t.x, t.y - TITULO_H, t.titulo, t.larguras.reduce((a, b) => a + b, 0))
+      upsertTitulo(
+        editor,
+        id,
+        t.x,
+        t.y - TITULO_H,
+        t.titulo,
+        t.larguras.reduce((a, b) => a + b, 0),
+      )
     }
     const grade = [t.colunas, ...t.linhas]
     const rotulos = temColunaDeRotulos(t)
@@ -57,7 +65,13 @@ export function renderTabelas(editor: Editor, tabelas: readonly TabelaView[], oc
   if (sobrando.length) editor.deleteShapes(sobrando)
 }
 
-function upsertCelula(editor: Editor, id: TLShapeId, caixa: { x: number; y: number; w: number; h: number }, texto: string, estilo: Estilo): void {
+function upsertCelula(
+  editor: Editor,
+  id: TLShapeId,
+  caixa: { x: number; y: number; w: number; h: number },
+  texto: string,
+  estilo: Estilo,
+): void {
   const props = {
     geo: 'rectangle' as const,
     w: caixa.w,

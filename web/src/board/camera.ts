@@ -90,7 +90,12 @@ export class BoardCamera {
   }
 }
 
-const areasDe = (board: BoardView): Box[] => [board.areas.titulo, board.areas.diagrama, board.areas.notas, ...(board.areas.correcoes ? [board.areas.correcoes] : [])]
+const areasDe = (board: BoardView): Box[] => [
+  board.areas.titulo,
+  board.areas.diagrama,
+  board.areas.notas,
+  ...(board.areas.correcoes ? [board.areas.correcoes] : []),
+]
 
 /**
  * Liga os gestos do usuário que movem a câmera à pausa do auto-enquadramento.
