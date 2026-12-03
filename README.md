@@ -164,6 +164,8 @@ The test [skill.test.ts](tests/server/interfaces/mcp/skill.test.ts) fails if the
 npm run dev          # server (5175, auto-reload) + page with hot reload at http://localhost:5173
 npm run demo         # in another terminal: plays Claude's part and teaches a REST API lesson
 npm run record:demo  # records the demo into docs/demo.gif (needs Chrome and ffmpeg)
+npm run export:anki  # export your flashcards to Anki (.apkg; Python + pip install -r scripts/requirements.txt)
+npm run stats        # what you studied: lessons per month, repeated mistakes, flashcards (Python)
 npm test             # Vitest (tests/)
 npm run check        # typecheck + lint + format + tests
 npm run knip         # unused code and dependencies

@@ -164,6 +164,8 @@ Claude **никогда не передаёт координаты**: раскл
 npm run dev          # сервер (5175, автоперезапуск) + страница с горячей перезагрузкой на http://localhost:5173
 npm run demo         # в другом терминале: играет роль Claude и ведёт урок о REST API
 npm run record:demo  # записывает демо в docs/demo.gif (нужны Chrome и ffmpeg)
+npm run export:anki  # экспорт карточек в Anki (.apkg; нужны Python и pip install -r scripts/requirements.txt)
+npm run stats        # что вы изучили: уроки по месяцам, повторяющиеся ошибки, карточки (Python)
 npm test             # Vitest (tests/)
 npm run check        # проверка типов + lint + форматирование + тесты
 npm run knip         # неиспользуемый код и зависимости

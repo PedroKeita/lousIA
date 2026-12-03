@@ -164,6 +164,8 @@ Claude **从不传坐标**：布局是自动的（ELK）。错误会带 `isError
 npm run dev          # 服务器（5175，自动重载）+ 带热重载的页面 http://localhost:5173
 npm run demo         # 在另一个终端：扮演 Claude，讲一节 REST API 课
 npm run record:demo  # 把演示录制为 docs/demo.gif（需要 Chrome 和 ffmpeg）
+npm run export:anki  # 把抽认卡导出为 Anki（.apkg；需要 Python 和 pip install -r scripts/requirements.txt）
+npm run stats        # 学习记录：每月课程、反复出现的错误、抽认卡（Python）
 npm test             # Vitest（tests/）
 npm run check        # 类型检查 + lint + 格式 + 测试
 npm run knip         # 未使用的代码和依赖

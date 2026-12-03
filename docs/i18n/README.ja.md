@@ -164,6 +164,8 @@ Claude は**座標を渡しません**。レイアウトは自動（ELK）です
 npm run dev          # サーバー（5175、自動リロード）＋ http://localhost:5173 のホットリロード付きページ
 npm run demo         # 別のターミナルで：Claude の役をして REST API の授業をする
 npm run record:demo  # デモを docs/demo.gif に録画（Chrome と ffmpeg が必要）
+npm run export:anki  # フラッシュカードを Anki（.apkg）に書き出す（Python と pip install -r scripts/requirements.txt が必要）
+npm run stats        # 学習の記録：月ごとの授業、繰り返す間違い、フラッシュカード（Python）
 npm test             # Vitest（tests/）
 npm run check        # 型チェック＋lint＋フォーマット＋テスト
 npm run knip         # 使われていないコードと依存関係

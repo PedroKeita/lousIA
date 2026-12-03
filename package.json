@@ -26,6 +26,8 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "assets:convert": "python scripts/convert_excalidraw.py",
     "test:py": "python -m unittest discover -s tests/scripts",
+    "export:anki": "python scripts/export_anki.py",
+    "stats": "python scripts/lesson_stats.py",
     "service": "tsx scripts/service/main.ts",
     "pm2:start": "npx --yes pm2 start deploy/ecosystem.config.cjs",
     "pm2:stop": "npx --yes pm2 delete lousia",

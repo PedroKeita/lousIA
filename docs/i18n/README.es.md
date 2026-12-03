@@ -164,6 +164,8 @@ El test [skill.test.ts](../../tests/server/interfaces/mcp/skill.test.ts) falla s
 npm run dev          # servidor (5175, recarga automática) + página con hot reload en http://localhost:5173
 npm run demo         # en otra terminal: hace el papel de Claude y da una clase de API REST
 npm run record:demo  # graba la demo en docs/demo.gif (necesita Chrome y ffmpeg)
+npm run export:anki  # exporta las flashcards a Anki (.apkg; Python + pip install -r scripts/requirements.txt)
+npm run stats        # lo que estudiaste: clases por mes, errores repetidos, flashcards (Python)
 npm test             # Vitest (tests/)
 npm run check        # typecheck + lint + formato + tests
 npm run knip         # código y dependencias sin uso
