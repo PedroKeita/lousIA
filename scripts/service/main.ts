@@ -1,9 +1,10 @@
 /**
  * `npm run service <command>`: installs and controls LousIA as a background service.
  *   install | uninstall | start | stop | restart | status
- * Windows → WinSW. The server then stays up on its own; Claude only connects to it.
+ * Windows → WinSW. Linux → systemd (user service). The server then stays up on its own; Claude only connects to it.
  */
 import { fileURLToPath } from 'node:url'
+import { systemd } from './systemd.ts'
 import { winsw, type ServiceConfig } from './winsw.ts'
 
 const COMMANDS = ['install', 'uninstall', 'start', 'stop', 'restart', 'status'] as const
@@ -14,8 +15,9 @@ async function main(): Promise<void> {
     console.error(`uso: npm run service <${COMMANDS.join('|')}>`)
     process.exit(2)
   }
-  const config: ServiceConfig = { root: fileURLToPath(new URL('../..', import.meta.url)).replace(/[\/]$/, ''), node: process.execPath }
+  const config: ServiceConfig = { root: fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, ''), node: process.execPath }
   if (process.platform === 'win32') return winsw(command, config)
+  if (process.platform === 'linux') return systemd(command, config)
   throw new Error(`sistema ainda não suportado: ${process.platform}`)
 }
 
