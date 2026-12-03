@@ -17,7 +17,7 @@ describe('chooseBend', () => {
     const insideBlocker = mid.x > 390 && mid.x < 560 && mid.y > 0 && mid.y < 100
     expect(insideBlocker).toBe(false)
   })
-  it('arcMiddle follows the tldraw convention (med + per(u) * -bend)', () => {
+  it('arcMiddle follows the page convention (med + per(u) * -bend)', () => {
     // u = (1,0) → per(u) = (0,-1) → middle = med + (0, bend)
     expect(arcMiddle({ x: 0, y: 0 }, { x: 100, y: 0 }, 30)).toEqual({ x: 50, y: 30 })
   })

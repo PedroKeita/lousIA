@@ -1,16 +1,14 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   classify,
   collectMarkups,
-  isBoardShape,
   isClosedLoop,
-  elementOfShape,
-  bringMarkupsToFront,
   pointInPolygon,
-  reclassify,
+  sameMarkups,
   type Rect,
   type Point,
 } from '../../../web/src/interaction/markups.ts'
+import type { SceneElement } from '../../../web/src/canvas/scene-diff.ts'
 
 const box = (minX: number, minY: number, maxX: number, maxY: number): Rect => ({ minX, minY, maxX, maxY })
 
@@ -28,18 +26,6 @@ const boxOf = (pts: Point[]) =>
     Math.max(...pts.map((p) => p.x)),
     Math.max(...pts.map((p) => p.y)),
   )
-
-describe('ids e prefixos', () => {
-  it('maps LousIA shapes to element ids', () => {
-    expect(elementOfShape('shape:board_node_api')).toBe('api')
-    expect(elementOfShape('shape:board_note_note_1')).toBe('note_1')
-    expect(elementOfShape('shape:board_caption_sol')).toBe('sol')
-    expect(elementOfShape('shape:board_edge_a__b')).toBeNull()
-    expect(elementOfShape('shape:board_tmp_123')).toBeNull()
-    expect(isBoardShape('shape:board_tmp_1')).toBe(true)
-    expect(isBoardShape('shape:xyz')).toBe(false)
-  })
-})
 
 describe('classificar', () => {
   it('covers = whole element inside; touches = only crosses', () => {
@@ -99,48 +85,55 @@ describe('classificar', () => {
   })
 })
 
-/** Fake editor with board shapes (boxes) and one user stroke (points). */
-function fakeEditor(portrait: Rect, loop: Point[]) {
-  const shapes = [
-    { id: 'shape:board_node_jesus', type: 'image' },
-    { id: 'shape:user1', type: 'draw', index: 'a5', props: {} },
+/** A scene with the portrait (a board image) and one user stroke (a closed freedraw loop). */
+function scene(portrait: Rect, loop: Point[]): SceneElement[] {
+  const [first] = loop
+  return [
+    {
+      id: 'board_node_jesus',
+      type: 'image',
+      x: portrait.minX,
+      y: portrait.minY,
+      width: portrait.maxX - portrait.minX,
+      height: portrait.maxY - portrait.minY,
+    },
+    {
+      id: 'user1',
+      type: 'freedraw',
+      x: first.x,
+      y: first.y,
+      width: 0,
+      height: 0,
+      points: loop.map((p) => [p.x - first.x, p.y - first.y] as const),
+    },
   ]
-  const bounds: Record<string, Rect> = { 'shape:board_node_jesus': portrait, 'shape:user1': boxOf(loop) }
-  return {
-    bounds,
-    shapes,
-    bringToFront: vi.fn(),
-    store: { mergeRemoteChanges: vi.fn((fn: () => void) => fn()) },
-    getCurrentPageShapes: () => shapes,
-    getShapePageBounds: (id: string) => bounds[id],
-    getShapeUtil: () => ({ getText: () => undefined }),
-    getShapeGeometry: () => ({ vertices: loop }),
-    getShapePageTransform: () => ({ applyToPoints: (p: Point[]) => p }),
-  }
 }
 
-describe('bug scenarios', () => {
-  it('an image rendered after the stroke: the stroke comes back to the front without triggering the observer', () => {
-    const ed = fakeEditor(box(0, 0, 10, 10), ellipse(5, 5, 20, 20))
-    bringMarkupsToFront(ed as never)
-    expect(ed.store.mergeRemoteChanges).toHaveBeenCalled()
-    expect(ed.bringToFront).toHaveBeenCalledWith(['shape:user1'])
+describe('collectMarkups', () => {
+  it('ignores board elements and temporary highlights; text markups carry their text', () => {
+    const items = collectMarkups(
+      [
+        { id: 'board_note_a', type: 'rectangle', x: 0, y: 0, width: 10, height: 10 },
+        { id: 'board_tmp_1_0', type: 'ellipse', x: 0, y: 0, width: 10, height: 10 },
+        { id: 'board_note_a~label', type: 'text', x: 0, y: 0, width: 10, height: 10, containerId: 'board_note_a' },
+        { id: 't1', type: 'text', x: 500, y: 500, width: 10, height: 10, text: ' oi ' },
+        { id: 'gone', type: 'freedraw', x: 0, y: 0, width: 1, height: 1, isDeleted: true },
+      ],
+      [],
+      () => 1,
+    )
+    expect(items.map((i) => [i.id, i.kind, i.text])).toEqual([['t1', 'text', 'oi']])
   })
 
   it('relayout after the stroke: the anchor keeps the target and the reclassification follows', () => {
     const loop = ellipse(75, 262, 130, 230)
-    const ed = fakeEditor(box(0, 110, 150, 414), loop)
-    const first = collectMarkups(ed as never, [], () => 1000)
-    expect(first[0]).toMatchObject({ covers: ['jesus'], anchor: ['jesus'], createdAt: 1000 })
-    expect(first[0].shape).not.toHaveProperty('index') // the layer is not stored: always restored on top
+    const first = collectMarkups(scene(box(0, 110, 150, 414), loop), [], () => 1000)
+    expect(first[0]).toMatchObject({ kind: 'drawing', covers: ['jesus'], anchor: ['jesus'], createdAt: 1000 })
 
     // the layout moves the portrait away from the stroke
-    ed.bounds['shape:board_node_jesus'] = box(900, 900, 1050, 1200)
-    const after = reclassify(ed as never, first)
-    expect(after).not.toBeNull()
-    expect(after![0]).toMatchObject({ covers: [], anchor: ['jesus'], createdAt: 1000 })
-
-    // nothing changed → does not resend
-    expect(reclassify(ed as never, after!)).toBeNull()
+    const after = collectMarkups(scene(box(900, 900, 1050, 1200), loop), first, () => 2000)
+    expect(after[0]).toMatchObject({ covers: [], anchor: ['jesus'], createdAt: 1000 })
+    expect(sameMarkups(after, first)).toBe(false)
+    expect(sameMarkups(after, collectMarkups(scene(box(900, 900, 1050, 1200), loop), after))).toBe(true)
   })
 })

@@ -16,7 +16,7 @@ export type Direction = 'RIGHT' | 'DOWN'
 
 export interface DiagramLayout {
   nodes: PlacedNode[]
-  /** Curvature (tldraw `bend`) per edge, key `de->para`, so it does not cross other nodes. */
+  /** Curvature (`bend`, the page draws it as a curved arrow) per edge, key `de->para`, so it does not cross other nodes. */
   bends: Record<string, number>
   /** Size taken by the diagram (starts at DIAGRAM_ORIGIN). */
   size: { w: number; h: number }
@@ -36,7 +36,7 @@ const RIGHT_BIAS = 1.3
 /** Only switches direction if the other one makes the board at least 15% bigger on screen (avoids "jumping" during the lesson). */
 const SWITCH_GAIN = 1.15
 
-/** Width estimated from the label (tldraw font "m"). */
+/** Width estimated from the label (handwriting font, medium size). */
 function nodeWidth(label: string): number {
   return Math.min(MAX_W, Math.max(MIN_W, label.length * CHAR_W + LABEL_PAD))
 }
