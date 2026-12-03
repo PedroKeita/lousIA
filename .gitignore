@@ -24,3 +24,6 @@ dist/
 # python
 __pycache__/
 *.pyc
+
+# service binaries (downloaded by npm run service install)
+deploy/*/bin/
