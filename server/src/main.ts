@@ -6,6 +6,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { DEFAULT_PORT } from '../../shared/board.ts'
 import { BoardStore } from './application/board-store.ts'
 import { startBoardServer } from './interfaces/http/server.ts'
+import { VERSION } from './interfaces/http/health.ts'
 import { registerTools } from './interfaces/mcp/tools.ts'
 import { MODES, instructions, parseModes } from './interfaces/mcp/instructions.ts'
 import { log, protectStdout } from './infrastructure/log.ts'
@@ -63,7 +64,7 @@ async function main(): Promise<void> {
   const exportsDir = join(storage.dir, 'exportes')
   // a factory: stdio (Desktop, direct) and the /mcp endpoint (bridge) use the same tools and the same state
   const createMcp = () => {
-    const server = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instructions(modes) })
+    const server = new McpServer({ name: 'lousia', version: VERSION }, { instructions: instructions(modes) })
     registerTools(
       server,
       store,
