@@ -26,7 +26,7 @@ const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').
 /** Pure: the WinSW configuration for LousIA. */
 export function winswXml({ root, node }: ServiceConfig): string {
   const r = escapeXml(root)
-  return `<service>
+  return String.raw`<service>
   <id>lousia</id>
   <name>LousIA</name>
   <description>Lousa da LousIA (página, WebSocket e MCP em http://127.0.0.1:5175).</description>
