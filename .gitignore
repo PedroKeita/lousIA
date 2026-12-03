@@ -27,3 +27,6 @@ __pycache__/
 
 # service binaries (downloaded by npm run service install)
 deploy/*/bin/
+
+# third-party icon libraries: licensing review pending, kept local only
+assets/
