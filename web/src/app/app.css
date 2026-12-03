@@ -16,10 +16,11 @@ body,
   position: fixed;
   inset: 0;
 }
+/* bottom right, beside Excalidraw's help button (the top right holds its library button) */
 .status {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  bottom: 18px;
+  right: 64px;
   z-index: 1000;
   display: flex;
   align-items: center;

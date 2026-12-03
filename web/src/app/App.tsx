@@ -120,6 +120,16 @@ export function App() {
         else scene.addTemporary(highlightSkeletons(box, c.style), HIGHLIGHT_MS)
       })
 
+    // Texts are wrapped with the font available when drawn: when the handwriting font arrives later,
+    // they become wider than their boxes and get clipped. Redraw (same board) to wrap them again.
+    const rewrap = () =>
+      safely('redesenhar após carregar as fontes', () => {
+        if (!last) return
+        scene.render(last)
+        reporter.schedule()
+      })
+    document.fonts?.addEventListener('loadingdone', rewrap)
+
     connection = connectBoard({ onSnapshot, onCommand, onStatus: setStatus })
 
     const stopWatching = watchUserChanges(
@@ -147,6 +157,7 @@ export function App() {
 
     return () => {
       stopWatching()
+      document.fonts?.removeEventListener('loadingdone', rewrap)
       reporter.cancel()
       connection?.close()
       detachGestures()
