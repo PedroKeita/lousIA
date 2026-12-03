@@ -24,7 +24,7 @@ Adicione o servidor ao Claude (abaixo), peça **"me explica como funciona uma AP
 Um servidor só, sempre de pé, e todos os chats conectam nele (sem briga pela porta, sem reiniciar o Desktop):
 
 ```bash
-npm run service install   # Windows (WinSW, terminal de administrador) ou Linux (serviço systemd do usuário)
+npm run service install   # Windows (WinSW, terminal de administrador), Linux (serviço systemd do usuário) ou macOS (launchd)
 npm run mcp:config        # mostra o que colar no Claude Desktop (via mcp-remote) e o comando do Claude Code
 ```
 

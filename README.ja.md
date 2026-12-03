@@ -26,7 +26,7 @@ npm run build        # web/dist（ページ）と dist/server.js（MCP サーバ
 サーバーは 1 つだけ常時起動し、すべてのチャットがそこに接続します（ポートの取り合いも、Claude Desktop の再起動も不要）：
 
 ```bash
-npm run service install   # Windows（WinSW、管理者ターミナルで実行）または Linux（systemd のユーザーサービス）
+npm run service install   # Windows（WinSW、管理者ターミナルで実行）、Linux（systemd のユーザーサービス）、macOS（launchd）
 npm run mcp:config        # Claude Desktop に貼り付ける設定（mcp-remote 経由）と Claude Code のコマンドを表示
 ```
 

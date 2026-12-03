@@ -26,7 +26,7 @@ Añade el servidor a Claude (abajo), pide **"explícame cómo funciona una API R
 Un solo servidor, siempre activo, y todos los chats se conectan a él (sin pelear por el puerto, sin reiniciar Claude Desktop):
 
 ```bash
-npm run service install   # Windows (WinSW, desde una terminal de administrador) o Linux (servicio systemd de usuario)
+npm run service install   # Windows (WinSW, desde una terminal de administrador), Linux (servicio systemd de usuario) o macOS (launchd)
 npm run mcp:config        # muestra qué pegar en Claude Desktop (vía mcp-remote) y el comando de Claude Code
 ```
 

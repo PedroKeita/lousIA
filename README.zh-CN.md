@@ -26,7 +26,7 @@ npm run build        # 构建 web/dist（页面）和 dist/server.js（MCP 服�
 只运行一个常驻服务器，所有对话都连接它（不会抢端口，也不用重启 Claude Desktop）：
 
 ```bash
-npm run service install   # Windows（WinSW，需在管理员终端中运行）或 Linux（systemd 用户服务）
+npm run service install   # Windows（WinSW，需在管理员终端中运行）、Linux（systemd 用户服务）或 macOS（launchd）
 npm run mcp:config        # 显示要粘贴到 Claude Desktop 的配置（通过 mcp-remote）和 Claude Code 的命令
 ```
 
