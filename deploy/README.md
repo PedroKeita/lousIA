@@ -28,3 +28,21 @@ npx pm2 start server/server.js --name uptime-kuma   # fica em http://localhost:3
 | Versão | HTTP(s) - Json Query | expressão `version`, valor esperado = versão do `package.json` | Detecta servidor antigo rodando depois de um build |
 
 Nas notificações do Kuma dá para ligar avisos no Telegram, Discord, e-mail e outros.
+
+## Lousa no tablet ou no celular com Tailscale
+
+[Tailscale](https://tailscale.com) cria uma rede privada entre os seus aparelhos. O servidor continua ouvindo só em `127.0.0.1`; o Tailscale repassa a página com HTTPS, só para os aparelhos da sua conta.
+
+1. Instale o Tailscale no PC e no tablet/celular e entre com a mesma conta.
+2. No PC, publique a lousa na sua rede:
+   ```bash
+   tailscale serve --bg 5175
+   tailscale serve status   # mostra o endereço, ex.: https://meu-pc.tail1234.ts.net
+   ```
+3. Abra esse endereço no tablet.
+4. Para responder flashcards pelo tablet, libere a origem no `.env`:
+   ```
+   LOUSA_ORIGENS=https://meu-pc.tail1234.ts.net
+   ```
+
+Segurança: pelo Tailscale só passa a **página**. O endpoint `/mcp` recusa qualquer pedido que venha por proxy (403), então as ferramentas continuam só para os clientes deste computador. Para parar: `tailscale serve reset`. Não use `tailscale funnel`, que abre para a internet inteira.
