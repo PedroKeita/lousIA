@@ -13,6 +13,10 @@ import { Storage } from './infrastructure/storage/persistence.ts'
 import { Deck } from './infrastructure/flashcards/deck.ts'
 import { lookup } from 'node:dns'
 import { runBridge } from './interfaces/bridge/bridge.ts'
+import { loadEnvFile } from './infrastructure/env-file.ts'
+
+// before anything reads process.env (the port below is read at load time)
+loadEnvFile()
 
 const RECOMMENDED_IMAGE_HOSTS = ['upload.wikimedia.org', 'commons.wikimedia.org'] // Wikimedia images and search
 
