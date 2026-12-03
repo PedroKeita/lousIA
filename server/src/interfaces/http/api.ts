@@ -4,6 +4,7 @@ import { log } from '../../infrastructure/log.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { exportFilePath } from '../../infrastructure/obsidian/png-export.ts'
+import { extraOrigins } from './remote-access.ts'
 
 const MAX_BODY = 4 * 1024
 const MAX_PNG = 15 * 1024 * 1024
@@ -18,7 +19,7 @@ const PORT_DEV = 5173
 export function isAllowedOrigin(source: string | undefined, port: number): boolean {
   if (!source) return false
   const allowed = [port, PORT_DEV].flatMap((p) => [`http://localhost:${p}`, `http://127.0.0.1:${p}`])
-  return allowed.includes(source)
+  return allowed.includes(source) || extraOrigins().includes(source)
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {

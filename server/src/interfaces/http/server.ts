@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/board.ts'
 import { deleteByUser, moveByUser, type BoardStore } from '../../application/board-store.ts'
 import { health } from './health.ts'
+import { isProxied } from './remote-access.ts'
 import { log } from '../../infrastructure/log.ts'
 import { handleApi, type ApiOptions } from './api.ts'
 import { MCP_PATH, createMcpRoute } from './mcp-http.ts'
@@ -86,7 +87,10 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
   const handleMcp = options.createMcp ? createMcpRoute(options.createMcp) : null
   const http = createServer((req, res) => {
     const handler = async () => {
-      if (handleMcp && (req.url ?? '').split('?')[0] === MCP_PATH) return handleMcp(req, res)
+      if (handleMcp && (req.url ?? '').split('?')[0] === MCP_PATH) {
+        if (isProxied(req.headers)) return void res.writeHead(403).end('MCP só para clientes desta máquina.')
+        return handleMcp(req, res)
+      }
       if (req.method === 'GET' && (req.url ?? '').split('?')[0] === HEALTH_PATH) {
         const body = health(store.getState(), startedAt, Date.now(), wss.clients.size)
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body))
