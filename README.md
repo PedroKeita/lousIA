@@ -1,6 +1,6 @@
 # LousIA
 
-Servidor **MCP** que dá ao Claude (Desktop ou Code) uma lousa. Você conversa com o Claude e ele chama as ferramentas da LousIA; uma página local (tldraw) mostra o diagrama sendo desenhado em tempo real.
+Servidor **MCP** que dá ao Claude (Desktop ou Code) uma lousa. Você conversa com o Claude e ele chama as ferramentas da LousIA; uma página local (Excalidraw) mostra o diagrama sendo desenhado em tempo real.
 A visão completa está em [tutor-lousa-ia.md](tutor-lousa-ia.md). Esta versão não usa a API da Anthropic, porque roda na sua assinatura do Claude.
 
 ## Rodar
@@ -103,7 +103,7 @@ Valores aceitos:
 - `style` da anotação: `keyword`, `list`, `formula`.
 - `size` do texto: `small`, `medium`, `large`, `title`.
 - `place`: `center`, `top`, `bottom`, `left`, `right`, `top_left`, `top_right`, `bottom_left`, `bottom_right`.
-- Cores: a paleta do tldraw (`black`, `grey`, `blue`, `red`, `green`…), sem hex.
+- Cores: uma paleta fechada de nomes (`black`, `grey`, `blue`, `red`, `green`…), sem hex.
 
 As descrições que o Claude lê continuam em português: são elas que ensinam o Claude a dar aula. O Claude **nunca passa coordenadas**; o layout é automático. Os erros voltam com `isError` e dizem o que corrigir.
 
