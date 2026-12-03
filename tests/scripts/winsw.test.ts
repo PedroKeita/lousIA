@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { winswXml } from '../../scripts/service/winsw.ts'
 
 describe('winswXml', () => {
-  const xml = winswXml({ root: 'C:\proj\lousAI & co', node: 'C:\Program Files\nodejs\node.exe' })
+  const xml = winswXml({ root: String.raw`C:\proj\lousAI & co`, node: String.raw`C:\Program Files\nodejs\node.exe` })
 
   it('runs the built server in keepalive mode from the project folder', () => {
-    expect(xml).toContain('<executable>C:\Program Files\nodejs\node.exe</executable>')
-    expect(xml).toContain('<arguments>dist\server.js</arguments>')
-    expect(xml).toContain('<workingdirectory>C:\proj\lousAI &amp; co</workingdirectory>')
+    expect(xml).toContain(String.raw`<executable>C:\Program Files\nodejs\node.exe</executable>`)
+    expect(xml).toContain(String.raw`<arguments>dist\server.js</arguments>`)
+    expect(xml).toContain(String.raw`<workingdirectory>C:\proj\lousAI &amp; co</workingdirectory>`)
+    expect(xml).toContain(String.raw`<logpath>C:\proj\lousAI &amp; co\.lousa-cache\logs\service</logpath>`)
     expect(xml).toContain('<env name="LOUSA_KEEPALIVE" value="1"/>')
   })
 
