@@ -242,6 +242,24 @@ export type MarkupsMsg = z.infer<typeof MarkupsMsgSchema>
 /** Page → server: the user deleted board elements by hand (without this, the next snapshot would bring them back). */
 const DeleteMsgSchema = z.object({ type: z.literal('delete'), lessonId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })
 export type DeleteMsg = z.infer<typeof DeleteMsgSchema>
+/** Page → server: the user moved (or resized an image) by hand; the server keeps it (otherwise the next snapshot undoes it). */
+const MoveMsgSchema = z.object({
+  type: z.literal('move'),
+  lessonId: z.string(),
+  moves: z
+    .array(
+      z.object({
+        id: z.string().max(32),
+        x: z.number().finite(),
+        y: z.number().finite(),
+        w: z.number().finite().optional(),
+        h: z.number().finite().optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+})
+export type MoveMsg = z.infer<typeof MoveMsgSchema>
 const MAX_LAYOUT_BOXES = 200
 /** Page → server: the real box of each board element after rendering (so Claude learns about overlaps). */
 const LayoutMsgSchema = z.object({
@@ -254,7 +272,14 @@ const LayoutMsgSchema = z.object({
     .max(MAX_LAYOUT_BOXES),
 })
 export type LayoutMsg = z.infer<typeof LayoutMsgSchema>
-export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarkupsMsgSchema, DeleteMsgSchema, LayoutMsgSchema])
+export const InboundMsgSchema = z.union([
+  PublishMsgSchema,
+  RelayCmdMsgSchema,
+  MarkupsMsgSchema,
+  DeleteMsgSchema,
+  LayoutMsgSchema,
+  MoveMsgSchema,
+])
 
 export const WS_PATH = '/ws'
 export const DEFAULT_PORT = 5175

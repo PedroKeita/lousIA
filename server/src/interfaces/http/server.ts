@@ -12,7 +12,7 @@ import {
   type RelayCmdMsg,
   type ServerMsg,
 } from '../../../../shared/board.ts'
-import { deleteByUser, type BoardStore } from '../../application/board-store.ts'
+import { deleteByUser, moveByUser, type BoardStore } from '../../application/board-store.ts'
 import { log } from '../../infrastructure/log.ts'
 import { handleApi, type ApiOptions } from './api.ts'
 import { MCP_PATH, createMcpRoute } from './mcp-http.ts'
@@ -121,6 +121,7 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
       if (parsed.data.type === 'relay') return sendAll(parsed.data.command)
       if (parsed.data.type === 'markups') return void store.replaceMarkups(parsed.data.lessonId, parsed.data.items)
       if (parsed.data.type === 'delete') return void deleteByUser(store, parsed.data.lessonId, parsed.data.ids)
+      if (parsed.data.type === 'move') return void moveByUser(store, parsed.data.lessonId, parsed.data.moves)
       if (parsed.data.type === 'layout') {
         if (!reportsLayout) store.setPageReporting(true)
         reportsLayout = true

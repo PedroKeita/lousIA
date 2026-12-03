@@ -3,7 +3,7 @@ import { layoutDiagram, edgeKey, type Direction } from '../domain/layout/elk.ts'
 import { DIAGRAM_ORIGIN, areas } from '../domain/layout/regions.ts'
 import { TABLE_GAP, positionTables } from '../domain/layout/tables.ts'
 import { EMPTY_BOARD, type BoardState, type Result } from '../domain/board/lesson.ts'
-import { deleteElements } from '../domain/board/editing.ts'
+import { deleteElements, moveElements, type UserMove } from '../domain/board/editing.ts'
 import { setMarkups } from '../domain/board/markups.ts'
 import type { ElementBox } from '../domain/layout/overlaps.ts'
 
@@ -218,6 +218,11 @@ function emptyView(state: BoardState): BoardView {
  * The user deleted elements by hand on the page: remove them from the state (otherwise the next snapshot recreates them).
  * A message from another lesson (a stale page) is ignored; ids that do not exist are ignored.
  */
+/** The user moved elements (or resized an image) by hand on the page: the state keeps it. */
+export async function moveByUser(store: BoardStore, lessonId: string, moves: readonly UserMove[]): Promise<void> {
+  await store.apply((s) => (s.lessonId === lessonId ? { ok: true, value: moveElements(s, moves) } : { ok: false, error: 'aula diferente' }))
+}
+
 export async function deleteByUser(store: BoardStore, lessonId: string, ids: readonly string[]): Promise<void> {
   await store.apply((s) =>
     s.lessonId === lessonId ? { ok: true, value: deleteElements(s, ids).state } : { ok: false, error: 'aula diferente' },

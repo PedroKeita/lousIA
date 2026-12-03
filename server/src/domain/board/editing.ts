@@ -142,3 +142,33 @@ function editNode(state: BoardState, node: Node, ed: EditRequest): Result<EditRe
     },
   }
 }
+
+/** A position (and, for images, a size) the user set by hand on the page. */
+export interface UserMove {
+  readonly id: string
+  readonly x: number
+  readonly y: number
+  readonly w?: number
+  readonly h?: number
+}
+
+const MIN_IMAGE_SIDE = 40
+const MAX_IMAGE_SIDE = 1600
+const clampSide = (v: number) => Math.round(Math.min(MAX_IMAGE_SIDE, Math.max(MIN_IMAGE_SIDE, v)))
+
+/**
+ * Keeps what the user moved or resized by hand. Unknown ids are ignored (already deleted);
+ * a size only applies to images (nodes and texts keep their automatic size). Pure function.
+ */
+export function moveElements(state: BoardState, moves: readonly UserMove[]): BoardState {
+  const existing = new Set(allIds(state))
+  const valid = moves.filter((m) => existing.has(m.id))
+  if (valid.length === 0) return state
+  const sizes = new Map(valid.filter((m) => m.w !== undefined && m.h !== undefined).map((m) => [m.id, m]))
+  const positions = { ...state.positions, ...Object.fromEntries(valid.map((m) => [m.id, { x: m.x, y: m.y }])) }
+  const nodes = state.nodes.map((n) => {
+    const size = sizes.get(n.id)
+    return n.image && size ? { ...n, image: { ...n.image, w: clampSide(size.w!), h: clampSide(size.h!) } } : n
+  })
+  return { ...state, nodes, positions }
+}
