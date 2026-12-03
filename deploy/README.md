@@ -2,6 +2,52 @@
 
 Um único servidor, sempre de pé, e os clientes (Claude Desktop, Claude Code, outras IAs) só se conectam a ele.
 
+```
+serviço (Windows: WinSW · Linux: systemd)
+  └─ node dist/server.js  →  http://127.0.0.1:5175  (página + WebSocket + /mcp + /health)
+        ▲
+Claude Desktop (mcp-remote) · Claude Code (HTTP) · MCP Inspector
+```
+
+## Serviço
+
+```bash
+npm run build
+npm run service install     # instala, liga e faz subir no boot
+npm run service status      # também: start | stop | restart | uninstall
+```
+
+- **Windows:** usa o [WinSW](https://github.com/winsw/winsw), baixado na primeira instalação para `deploy/windows/bin/`. Rode `install` e `uninstall` num terminal **de administrador**. Logs do serviço em `.lousa-cache/logs/service/`.
+- **Linux:** cria um serviço **do usuário** do systemd (`~/.config/systemd/user/lousia.service`), sem root, então ele enxerga suas pastas de imagens e o Obsidian. Para subir no boot mesmo sem login: `loginctl enable-linger "$USER"`. Logs: `journalctl --user -u lousia -f`.
+- Depois de um `npm run build`, rode `npm run service restart` para carregar a versão nova.
+
+Logs da própria LousIA (JSON, um arquivo por dia, últimos 7): `.lousa-cache/logs/lousia.<data>.<n>.log`.
+
+## Conectar os clientes
+
+`npm run mcp:config` imprime a configuração certa para a sua máquina.
+
+- **Claude Desktop** fala stdio, então passa pelo [mcp-remote](https://www.npmjs.com/package/mcp-remote), um repassador sem estado: abrir vários chats não cria várias lousas.
+- **Claude Code** conecta direto: `claude mcp add --scope user --transport http lousia http://127.0.0.1:5175/mcp`.
+- Configurações antigas (`node dist/server.js` sem o serviço) continuam funcionando: com o serviço de pé, elas só repassam para ele.
+
+## Desenvolvimento com PM2
+
+Para deixar o servidor rodando em segundo plano enquanto desenvolve, sem instalar serviço:
+
+```bash
+npm run pm2:start    # reinicia sozinho se cair e a cada npm run build
+npm run pm2:logs
+npm run pm2:stop
+```
+
+## Testar as ferramentas sem o Claude
+
+```bash
+npm run mcp:tools     # lista as ferramentas (MCP Inspector, linha de comando)
+npm run mcp:inspect   # abre o MCP Inspector no navegador para chamar cada ferramenta à mão
+```
+
 ## Monitoramento com Uptime Kuma
 
 [Uptime Kuma](https://github.com/louislam/uptime-kuma) é um painel que vigia o servidor e avisa se ele cair. Ele lê o `GET /health` da LousIA:
