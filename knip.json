@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": ["ecosystem.config.cjs"],
-  "ignoreBinaries": ["curl.exe"]
+  "ignoreBinaries": ["curl.exe", "ffmpeg"]
 }

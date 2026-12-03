@@ -4,6 +4,8 @@
 
 一个 **MCP** 服务器，为 Claude（Desktop 或 Code）提供一块白板。你和 Claude 对话，Claude 调用 LousIA 的工具，本地页面（基于 [Excalidraw](https://github.com/excalidraw/excalidraw)）实时显示正在绘制的图。
 
+![LousIA 实时绘制一节课](docs/demo.gif)
+
 它使用你的 Claude 订阅运行，不需要 Anthropic API 密钥。最初的设计笔记（葡萄牙语）在 [tutor-lousa-ia.md](tutor-lousa-ia.md)。
 
 > Claude 读取的工具说明和教学指令是巴西葡萄牙语写的，所以课程默认用葡萄牙语。让 Claude 用其他语言讲课即可切换。
@@ -161,6 +163,7 @@ Claude **从不传坐标**：布局是自动的（ELK）。错误会带 `isError
 ```bash
 npm run dev          # 服务器（5175，自动重载）+ 带热重载的页面 http://localhost:5173
 npm run demo         # 在另一个终端：扮演 Claude，讲一节 REST API 课
+npm run record:demo  # 把演示录制为 docs/demo.gif（需要 Chrome 和 ffmpeg）
 npm test             # Vitest（tests/）
 npm run check        # 类型检查 + lint + 格式 + 测试
 npm run knip         # 未使用的代码和依赖
