@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { BoardCamera, PAUSE_MS } from '../../../web/src/interaction/camera.ts'
+import { BoardCamera, PAUSE_MS, centreOn, fit } from '../../../web/src/interaction/camera.ts'
 import type { BoardView } from '../../../shared/board.ts'
 
 const box = { x: 0, y: 0, w: 100, h: 100 }
@@ -19,46 +19,58 @@ const board: BoardView = {
 
 function setup() {
   let now = 1_000
-  const editor = {
-    zoomToBounds: vi.fn(),
-    getCurrentPageBounds: () => undefined,
-    getShapePageBounds: (id: string) => (id === 'shape:a' ? { x: 0, y: 0, w: 10, h: 10, minX: 0, minY: 0, maxX: 10, maxY: 10 } : undefined),
+  const port = {
+    viewport: () => ({ w: 1000, h: 800 }),
+    set: vi.fn(),
+    contentBox: () => null,
+    boxesOf: (ids: readonly string[]) => (ids.includes('a') ? [{ x: 0, y: 0, w: 10, h: 10 }] : []),
   }
-  const camera = new BoardCamera(editor as never, () => now)
-  return { editor, camera, advance: (ms: number) => (now += ms) }
+  const camera = new BoardCamera(port, () => now)
+  return { port, camera, advance: (ms: number) => (now += ms) }
 }
+
+describe('centreOn / fit', () => {
+  it('centres the box: scroll = viewport / (2 zoom) - centre', () => {
+    expect(centreOn({ x: 0, y: 0, w: 100, h: 100 }, 2, { w: 1000, h: 800 })).toEqual({ zoom: 2, scrollX: 200, scrollY: 150 })
+  })
+
+  it('fits with a margin and never zooms past the cap', () => {
+    expect(fit({ x: 0, y: 0, w: 10, h: 10 }, { w: 1000, h: 800 }, 1).zoom).toBe(1)
+    expect(fit({ x: 0, y: 0, w: 4000, h: 100 }, { w: 1000, h: 800 }, 1, 100).zoom).toBeCloseTo(0.2)
+  })
+})
 
 describe('BoardCamera', () => {
   it('frames on every snapshot', () => {
-    const { editor, camera } = setup()
-    camera.afterSnapshot(board, true)
-    camera.afterSnapshot(board, true)
-    expect(editor.zoomToBounds).toHaveBeenCalledTimes(2)
+    const { port, camera } = setup()
+    camera.afterSnapshot(board)
+    camera.afterSnapshot(board)
+    expect(port.set).toHaveBeenCalledTimes(2)
   })
 
   it('pauses 15 s when the user moves it, and comes back later', () => {
-    const { editor, camera, advance } = setup()
+    const { port, camera, advance } = setup()
     camera.pause()
-    camera.afterSnapshot(board, true)
-    expect(editor.zoomToBounds).not.toHaveBeenCalled()
+    camera.afterSnapshot(board)
+    expect(port.set).not.toHaveBeenCalled()
     advance(PAUSE_MS + 1)
-    camera.afterSnapshot(board, true)
-    expect(editor.zoomToBounds).toHaveBeenCalledTimes(1)
+    camera.afterSnapshot(board)
+    expect(port.set).toHaveBeenCalledTimes(1)
   })
 
   it('"all" cancels the pause and frames right away', () => {
-    const { editor, camera } = setup()
-    camera.afterSnapshot(board, true)
+    const { port, camera } = setup()
+    camera.afterSnapshot(board)
     camera.pause()
     expect(camera.goTo('all', [])).toBe(true)
     expect(camera.paused).toBe(false)
-    expect(editor.zoomToBounds).toHaveBeenCalledTimes(2)
+    expect(port.set).toHaveBeenCalledTimes(2)
   })
 
-  it('zoom num elemento aproxima e pausa o auto-enquadramento', () => {
-    const { editor, camera } = setup()
-    expect(camera.goTo('a', ['shape:a' as never])).toBe(true)
-    expect(editor.zoomToBounds).toHaveBeenCalledTimes(1)
+  it('zooming into an element pauses the auto-framing', () => {
+    const { port, camera } = setup()
+    expect(camera.goTo('a', ['a'])).toBe(true)
+    expect(port.set).toHaveBeenCalledTimes(1)
     expect(camera.paused).toBe(true)
   })
 

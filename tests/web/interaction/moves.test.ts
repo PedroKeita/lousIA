@@ -15,7 +15,8 @@ const board = {
   tables: [{ id: 'tb', columns: ['', 'A'], rows: [['r', '1']], x: 0, y: 400, widths: [80, 90], heights: [30, 40] }],
 } as unknown as BoardView
 
-const shape = (id: string, x: number, y: number, props: object = {}) => ({ id: `shape:${id}`, type: 'geo', x, y, props }) as never
+const shape = (id: string, x: number, y: number, size: { w?: number; h?: number } = {}) =>
+  ({ id, type: 'rectangle', x, y, width: size.w ?? 0, height: size.h ?? 0, isDeleted: false }) as never
 
 describe('elementMoves', () => {
   it('maps a moved node and ignores one that did not move', () => {

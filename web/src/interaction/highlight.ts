@@ -1,129 +1,93 @@
-import { b64Vecs, createShapeId, type Editor, type TLShapeId } from 'tldraw'
 import type { HighlightStyle } from '../../../shared/board.ts'
+import { TMP_PREFIX } from '../canvas/ids.ts'
+import { COLOR_HEX, TRANSPARENT } from '../canvas/palette.ts'
+import type { Box } from '../canvas/scene-diff.ts'
+import { BASE, line, type Skeleton } from '../canvas/skeleton.ts'
 
-const DURATION_MS = 3000
-const BLINK_MS = 250
+export const HIGHLIGHT_MS = 3000
+export const BLINK_MS = 250
 const MARGIN = 14
-/** Hand-drawn stroke: almost one and a half turns, with a slight radius variation (does not look like a perfect circle). */
+/** Hand-drawn stroke: almost one and a half turns, with a slight radius variation (not a perfect circle). */
 const STROKE_TURNS = 1.15
 const STROKE_STEPS = 48
 const JITTER = 0.04
 
-/**
- * Points of a hand-drawn circle, in the stroke's local coordinates (centre at (r, r)).
- * A tldraw `draw` stroke: the same brush the user uses.
- */
-function handDrawnCirclePoints(r: number): { x: number; y: number }[] {
+let counter = 0
+const tmpId = () => `${TMP_PREFIX}${Date.now()}_${counter++}`
+
+/** Union of boxes, or null. */
+export function unionBox(boxes: readonly Box[]): Box | null {
+  if (boxes.length === 0) return null
+  const minX = Math.min(...boxes.map((b) => b.x))
+  const minY = Math.min(...boxes.map((b) => b.y))
+  const maxX = Math.max(...boxes.map((b) => b.x + b.w))
+  const maxY = Math.max(...boxes.map((b) => b.y + b.h))
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY }
+}
+
+/** Points of a hand-drawn circle, relative to its centre. */
+function handDrawnCirclePoints(r: number): [number, number][] {
   return Array.from({ length: STROKE_STEPS + 1 }, (_, i) => {
     const t = (i / STROKE_STEPS) * STROKE_TURNS * 2 * Math.PI
     const localRadius = r * (1 + JITTER * Math.sin(3 * t))
-    return { x: r + localRadius * Math.cos(t), y: r + localRadius * Math.sin(t) }
+    return [localRadius * Math.cos(t), localRadius * Math.sin(t)] as [number, number]
   })
 }
 
-/**
- * Temporary hand-drawn circle (tldraw `draw`) at a point INSIDE the element `targets[0]`
- * (e.g. a state on a map). (x, y) and radius are relative to the element's box (0..1).
- */
-export function circleAt(editor: Editor, targets: TLShapeId[], x: number, y: number, radius: number, duration = DURATION_MS): boolean {
-  const box = targets.map((id) => editor.getShapePageBounds(id)).find((b) => !!b)
-  if (!box) return false
-  const cx = box.minX + x * box.w
-  const cy = box.minY + y * box.h
-  const r = radius * Math.max(box.w, box.h)
-  const id = tmpId()
-  editor.createShape({
-    id,
-    type: 'draw',
-    x: cx - r,
-    y: cy - r,
-    props: {
-      color: 'red',
-      size: 'm',
-      dash: 'draw',
-      fill: 'none',
-      isComplete: true,
-      isClosed: false,
-      isPen: false,
-      segments: [{ type: 'free', path: b64Vecs.encodePoints2D(handDrawnCirclePoints(r)) }],
-    },
-  })
-  setTimeout(() => {
-    if (editor.getShape(id)) editor.deleteShapes([id])
-  }, duration)
-  return true
+/** Temporary circle or underline around the target (blink is done by changing opacity, see App). */
+export function highlightSkeletons(target: Box, style: Exclude<HighlightStyle, 'blink'>): Skeleton[] {
+  const x = target.x - MARGIN
+  const y = target.y - MARGIN
+  const w = target.w + MARGIN * 2
+  const h = target.h + MARGIN * 2
+  if (style === 'underline')
+    return [
+      line(
+        tmpId(),
+        x,
+        y + h,
+        [
+          [0, 0],
+          [w, 0],
+        ],
+        'red',
+        4,
+      ),
+    ]
+  return [
+    {
+      ...BASE,
+      type: 'ellipse',
+      id: tmpId(),
+      x: x - MARGIN,
+      y: y - MARGIN,
+      width: w + MARGIN * 2,
+      height: h + MARGIN * 2,
+      strokeColor: COLOR_HEX.red,
+      backgroundColor: TRANSPARENT,
+    } as Skeleton,
+  ]
 }
 
-let counter = 0
-const tmpId = () => createShapeId(`board_tmp_${Date.now()}_${counter++}`)
-
 /**
- * Temporary highlight (~3 s) drawn only on the page: it does not change the board state.
- * Temporary shapes use the `board_tmp_` prefix (they never become user markups).
+ * Hand-drawn circle at a point INSIDE an element (e.g. a state on a map).
+ * (x, y) and radius are relative to the element's box (0..1).
  */
-export function highlight(editor: Editor, targets: TLShapeId[], style: HighlightStyle, duration = DURATION_MS): boolean {
-  const bounds = targets.map((id) => editor.getShapePageBounds(id)).filter((b) => !!b)
-  if (bounds.length === 0) return false
-  const minX = Math.min(...bounds.map((b) => b.minX)) - MARGIN
-  const minY = Math.min(...bounds.map((b) => b.minY)) - MARGIN
-  const maxX = Math.max(...bounds.map((b) => b.maxX)) + MARGIN
-  const maxY = Math.max(...bounds.map((b) => b.maxY)) + MARGIN
-
-  if (style === 'blink') {
-    blink(editor, targets, duration)
-    return true
-  }
-
-  const id = tmpId()
-  if (style === 'circle') {
-    editor.createShape({
-      id,
-      type: 'geo',
-      x: minX - MARGIN,
-      y: minY - MARGIN,
-      props: {
-        geo: 'ellipse',
-        w: maxX - minX + MARGIN * 2,
-        h: maxY - minY + MARGIN * 2,
-        color: 'red',
-        dash: 'draw',
-        fill: 'none',
-        size: 'm',
-      },
-    })
-  } else {
-    editor.createShape({
-      id,
-      type: 'line',
-      x: minX,
-      y: maxY,
-      props: {
-        color: 'red',
-        dash: 'draw',
-        size: 'l',
-        points: {
-          a1: { id: 'a1', index: 'a1' as never, x: 0, y: 0 },
-          a2: { id: 'a2', index: 'a2' as never, x: maxX - minX, y: 0 },
-        },
-      },
-    })
-  }
-  setTimeout(() => {
-    if (editor.getShape(id)) editor.deleteShapes([id])
-  }, duration)
-  return true
-}
-
-function blink(editor: Editor, targets: TLShapeId[], duration: number): void {
-  let visible = true
-  const timer = setInterval(() => {
-    visible = !visible
-    const existing = targets.filter((id) => editor.getShape(id))
-    editor.updateShapes(existing.map((id) => ({ id, type: editor.getShape(id)!.type, opacity: visible ? 1 : 0.15 })))
-  }, BLINK_MS)
-  setTimeout(() => {
-    clearInterval(timer)
-    const existing = targets.filter((id) => editor.getShape(id))
-    editor.updateShapes(existing.map((id) => ({ id, type: editor.getShape(id)!.type, opacity: 1 })))
-  }, duration)
+export function circleInside(target: Box, x: number, y: number, radius: number): Skeleton[] {
+  const cx = target.x + x * target.w
+  const cy = target.y + y * target.h
+  const r = radius * Math.max(target.w, target.h)
+  // Excalidraw lines start at their own origin: shift the points so the first one is (0, 0)
+  const points = handDrawnCirclePoints(r)
+  const [fx, fy] = points[0]
+  return [
+    line(
+      tmpId(),
+      cx + fx,
+      cy + fy,
+      points.map(([px, py]) => [px - fx, py - fy] as [number, number]),
+      'red',
+      3,
+    ),
+  ]
 }
