@@ -2,86 +2,86 @@ import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
 
 const CardSchema = z.object({ id: z.string(), frente: z.string(), verso: z.string(), origem: z.string(), aula: z.string() })
-const HojeSchema = z.object({ cards: z.array(CardSchema) })
+const TodaySchema = z.object({ cards: z.array(CardSchema) })
 type Card = z.infer<typeof CardSchema>
-type Resposta = 'errei' | 'dificil' | 'facil'
+type Answer = 'errei' | 'dificil' | 'facil'
 
-const ATUALIZAR_MS = 60_000
+const REFRESH_MS = 60_000
 
-async function buscarHoje(): Promise<Card[]> {
+async function fetchToday(): Promise<Card[]> {
   const res = await fetch('/api/flashcards/hoje')
   if (!res.ok) throw new Error(`servidor respondeu ${res.status}`)
-  return HojeSchema.parse(await res.json()).cards
+  return TodaySchema.parse(await res.json()).cards
 }
 
-async function enviarResposta(id: string, resposta: Resposta): Promise<void> {
+async function sendAnswer(id: string, answer: Answer): Promise<void> {
   const res = await fetch(`/api/flashcards/${id}/resposta`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resposta }),
+    body: JSON.stringify({ resposta: answer }),
   })
   if (!res.ok) throw new Error(`servidor respondeu ${res.status}`)
 }
 
-/** Botão "Revisar (N)" + painel com os flashcards que vencem hoje (SM-2 no servidor). */
-export function Revisao() {
+/** "Revisar (N)" button + panel with the flashcards due today (SM-2 on the server). */
+export function Review() {
   const [cards, setCards] = useState<Card[]>([])
-  const [aberta, setAberta] = useState(false)
-  const [virado, setVirado] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-  const [enviando, setEnviando] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [flipped, setFlipped] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
 
-  const atualizar = useCallback(() => {
-    buscarHoje()
+  const refresh = useCallback(() => {
+    fetchToday()
       .then((c) => {
         setCards(c)
-        setErro(null)
+        setError(null)
       })
-      .catch((e: unknown) => setErro(e instanceof Error ? e.message : 'erro ao buscar os cards'))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'erro ao buscar os cards'))
   }, [])
 
   useEffect(() => {
-    atualizar()
-    const timer = setInterval(atualizar, ATUALIZAR_MS)
+    refresh()
+    const timer = setInterval(refresh, REFRESH_MS)
     return () => clearInterval(timer)
-  }, [atualizar])
+  }, [refresh])
 
-  const atual = cards[0]
+  const current = cards[0]
 
-  const responder = async (resposta: Resposta) => {
-    if (!atual || enviando) return
-    setEnviando(true)
+  const reply = async (answer: Answer) => {
+    if (!current || sending) return
+    setSending(true)
     try {
-      await enviarResposta(atual.id, resposta)
+      await sendAnswer(current.id, answer)
       setCards((c) => c.slice(1))
-      setVirado(false)
-      setErro(null)
+      setFlipped(false)
+      setError(null)
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'não consegui salvar a resposta')
+      setError(e instanceof Error ? e.message : 'não consegui salvar a resposta')
     } finally {
-      setEnviando(false)
+      setSending(false)
     }
   }
 
-  const abrir = () => {
-    atualizar()
-    setVirado(false)
-    setAberta(true)
+  const openReview = () => {
+    refresh()
+    setFlipped(false)
+    setOpen(true)
   }
 
   return (
     <>
-      <button type="button" className="revisar-botao" onClick={abrir} aria-haspopup="dialog">
+      <button type="button" className="revisar-botao" onClick={openReview} aria-haspopup="dialog">
         Revisar{cards.length ? ` (${cards.length})` : ''}
       </button>
-      {aberta && (
-        <div className="revisao-fundo" onClick={() => setAberta(false)}>
+      {open && (
+        <div className="revisao-fundo" onClick={() => setOpen(false)}>
           <div className="revisao" role="dialog" aria-modal="true" aria-label="Revisão de flashcards" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="revisao-fechar" onClick={() => setAberta(false)} aria-label="Fechar">
+            <button type="button" className="revisao-fechar" onClick={() => setOpen(false)} aria-label="Fechar">
               ×
             </button>
-            {erro && <p className="revisao-erro">Erro: {erro}</p>}
-            {!atual ? (
+            {error && <p className="revisao-erro">Erro: {error}</p>}
+            {!current ? (
               <div className="revisao-vazia">
                 <p>Nada para revisar hoje. 🎉</p>
                 <a href="/api/flashcards.csv" download>
@@ -91,26 +91,26 @@ export function Revisao() {
             ) : (
               <>
                 <p className="revisao-meta">
-                  {cards.length} para hoje · {atual.aula}
+                  {cards.length} para hoje · {current.aula}
                 </p>
-                <p className="revisao-frente">{atual.frente}</p>
-                {virado ? (
+                <p className="revisao-frente">{current.frente}</p>
+                {flipped ? (
                   <>
-                    <p className="revisao-verso">{atual.verso}</p>
+                    <p className="revisao-verso">{current.verso}</p>
                     <div className="revisao-notas">
-                      <button type="button" className="nota errei" disabled={enviando} onClick={() => void responder('errei')}>
+                      <button type="button" className="nota errei" disabled={sending} onClick={() => void reply('errei')}>
                         Errei
                       </button>
-                      <button type="button" className="nota dificil" disabled={enviando} onClick={() => void responder('dificil')}>
+                      <button type="button" className="nota dificil" disabled={sending} onClick={() => void reply('dificil')}>
                         Difícil
                       </button>
-                      <button type="button" className="nota facil" disabled={enviando} onClick={() => void responder('facil')}>
+                      <button type="button" className="nota facil" disabled={sending} onClick={() => void reply('facil')}>
                         Fácil
                       </button>
                     </div>
                   </>
                 ) : (
-                  <button type="button" className="revisao-mostrar" onClick={() => setVirado(true)}>
+                  <button type="button" className="revisao-mostrar" onClick={() => setFlipped(true)}>
                     Mostrar resposta
                   </button>
                 )}

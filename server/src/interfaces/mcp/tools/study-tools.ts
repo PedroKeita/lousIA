@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { IDIOMAS } from '../../../../../shared/board.ts'
-import { acrescentarVocabulario, corrigir } from '../../../domain/board/language.ts'
-import { esconder, revelar, type ResultadoProva } from '../../../domain/board/exam.ts'
+import { LANGUAGES } from '../../../../../shared/board.ts'
+import { addVocabulary, addCorrection } from '../../../domain/board/language.ts'
+import { hideElements, revealElements, type ExamResult } from '../../../domain/board/exam.ts'
 import { type BoardState } from '../../../domain/board/lesson.ts'
-import { cardsDaAula } from '../../../infrastructure/flashcards/deck.ts'
-import { CORRECAO_DESC, FLASHCARDS_DESC, PROVA_DESC, REVELAR_DESC, VOCABULARIO_DESC } from '../instructions.ts'
-import { erro, ok, respond, type ToolContext, type ToolResponse } from './context.ts'
+import { lessonCards } from '../../../infrastructure/flashcards/deck.ts'
+import { CORRECTION_DESC, FLASHCARDS_DESC, EXAM_DESC, REVEAL_DESC, VOCABULARY_DESC } from '../instructions.ts'
+import { error, ok, respond, type ToolContext, type ToolResponse } from './context.ts'
 import { ID, IDS } from './schemas.ts'
 
 /** Optional study modes: languages (corrections, vocabulary), flashcards and exam (hide/reveal). */
@@ -16,24 +16,24 @@ export function registerStudyTools(ctx: ToolContext): void {
 }
 
 function registerLanguage({ register, store }: ToolContext): void {
-  const IDIOMA = z.enum(IDIOMAS)
+  const LANGUAGE = z.enum(LANGUAGES)
 
   register('idiomas')(
     'lousa_correcao',
     {
-      description: CORRECAO_DESC,
+      description: CORRECTION_DESC,
       inputSchema: {
         errado: z.string().trim().min(1).max(300),
         certo: z.string().trim().min(1).max(300),
         explicacao: z.string().trim().min(1).max(300).optional().describe('regra em 1 linha, em português'),
-        idioma: IDIOMA,
+        idioma: LANGUAGE,
         id: ID.optional(),
       },
     },
     ({ errado, certo, explicacao, idioma, id }) =>
       respond(
         store,
-        (s) => corrigir(s, { errado, certo, idioma, ...(explicacao ? { explicacao } : {}), ...(id ? { id } : {}) }),
+        (s) => addCorrection(s, { errado, certo, idioma, ...(explicacao ? { explicacao } : {}), ...(id ? { id } : {}) }),
         (s) => `Correção escrita (${idioma}); ${s.correcoes.length} nesta aula.`,
       ),
   )
@@ -41,19 +41,19 @@ function registerLanguage({ register, store }: ToolContext): void {
   register('idiomas')(
     'lousa_vocabulario',
     {
-      description: VOCABULARIO_DESC,
+      description: VOCABULARY_DESC,
       inputSchema: {
         palavra: z.string().trim().min(1).max(80),
         traducao: z.string().trim().min(1).max(120),
         exemplo: z.string().trim().min(1).max(300),
-        idioma: IDIOMA,
+        idioma: LANGUAGE,
         id: ID.optional(),
       },
     },
     ({ palavra, traducao, exemplo, idioma, id }) =>
       respond(
         store,
-        (s) => acrescentarVocabulario(s, { palavra, traducao, exemplo, idioma, ...(id ? { id } : {}) }),
+        (s) => addVocabulary(s, { palavra, traducao, exemplo, idioma, ...(id ? { id } : {}) }),
         (s) => `Vocabulário "${palavra}" na lousa; ${s.vocabulario.length} nesta aula.`,
       ),
   )
@@ -72,17 +72,19 @@ function registerFlashcards({ register, store, deck, boardUrl }: ToolContext): v
       },
     },
     async ({ extras }) => {
-      if (!deck) return erro('Flashcards indisponíveis nesta instância.')
-      await store.aguardar()
+      if (!deck) return error('Flashcards indisponíveis nesta instância.')
+      await store.settle()
       const s = store.getState()
-      const cards = cardsDaAula(s, extras)
+      const cards = lessonCards(s, extras)
       if (cards.length === 0) {
-        return erro('Esta aula ainda não tem vocabulário, correções nem conceitos ligados. Desenhe/explique algo antes, ou passe "extras".')
+        return error(
+          'Esta aula ainda não tem vocabulário, correções nem conceitos ligados. Desenhe/explique algo antes, ou passe "extras".',
+        )
       }
-      const r = await deck.acrescentar(cards, s.titulo ?? 'Sem título')
-      const porTipo = (o: string) => cards.filter((c) => c.origem === o).length
+      const r = await deck.add(cards, s.titulo ?? 'Sem título')
+      const countByType = (o: string) => cards.filter((c) => c.origem === o).length
       return ok(
-        `Flashcards: ${r.novos} novo(s) (${porTipo('vocabulario')} vocabulário, ${porTipo('correcao')} correções, ${porTipo('conceito')} conceitos, ${porTipo('extra')} extras; ${r.existentes} já existiam). ` +
+        `Flashcards: ${r.novos} novo(s) (${countByType('vocabulario')} vocabulário, ${countByType('correcao')} correções, ${countByType('conceito')} conceitos, ${countByType('extra')} extras; ${r.existentes} já existiam). ` +
           `Baralho: ${r.total} cards. Para revisar, o usuário clica em "Revisar" na lousa. Exportar para o Anki: ${boardUrl()}/api/flashcards.csv`,
       )
     },
@@ -90,32 +92,32 @@ function registerFlashcards({ register, store, deck, boardUrl }: ToolContext): v
 }
 
 function registerExam(ctx: ToolContext): void {
-  ctx.register('prova')('lousa_prova', { description: PROVA_DESC, inputSchema: { ids: IDS } }, ({ ids }) =>
-    applyExam(ctx, (s) => esconder(s, ids), 'esconder'),
+  ctx.register('prova')('lousa_prova', { description: EXAM_DESC, inputSchema: { ids: IDS } }, ({ ids }) =>
+    applyExam(ctx, (s) => hideElements(s, ids), 'esconder'),
   )
 
   ctx.register('prova')(
     'lousa_revelar',
     {
-      description: REVELAR_DESC,
+      description: REVEAL_DESC,
       inputSchema: { ids: z.union([z.literal('tudo'), IDS]) },
     },
-    ({ ids }) => applyExam(ctx, (s) => revelar(s, ids), 'revelar'),
+    ({ ids }) => applyExam(ctx, (s) => revealElements(s, ids), 'revelar'),
   )
 }
 
 /** Hide/reveal: applies and answers with what changed plus a warning for unknown ids. */
-async function applyExam({ store }: ToolContext, op: (s: BoardState) => ResultadoProva, verbo: string): Promise<ToolResponse> {
-  let info: ResultadoProva | null = null
+async function applyExam({ store }: ToolContext, op: (s: BoardState) => ExamResult, verb: string): Promise<ToolResponse> {
+  let info: ExamResult | null = null
   const result = await store.apply((s) => {
     info = op(s)
     return { ok: true, value: info.state }
   })
-  if (!result.ok || !info) return erro(`Não consegui ${verbo}.`)
-  await store.publicado()
-  const r: ResultadoProva = info
-  const partes = [r.alterados.length ? `${verbo[0].toUpperCase()}${verbo.slice(1)}: ${r.alterados.join(', ')}.` : `Nada para ${verbo}.`]
-  if (r.inexistentes.length) partes.push(`Aviso: estes ids não existem na lousa: ${r.inexistentes.join(', ')}.`)
-  partes.push(`Escondidos agora: ${result.value.ocultos.join(', ') || 'nenhum'}.`)
-  return ok(partes.join(' '))
+  if (!result.ok || !info) return error(`Não consegui ${verb}.`)
+  await store.whenPublished()
+  const r: ExamResult = info
+  const parts = [r.alterados.length ? `${verb[0].toUpperCase()}${verb.slice(1)}: ${r.alterados.join(', ')}.` : `Nada para ${verb}.`]
+  if (r.inexistentes.length) parts.push(`Aviso: estes ids não existem na lousa: ${r.inexistentes.join(', ')}.`)
+  parts.push(`Escondidos agora: ${result.value.ocultos.join(', ') || 'nenhum'}.`)
+  return ok(parts.join(' '))
 }

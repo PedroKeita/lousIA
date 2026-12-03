@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buscarImagens, enderecoLimpo, formatarCandidatos } from '../../../../server/src/infrastructure/images/search.ts'
+import { searchImages, cleanUrl, formatCandidates } from '../../../../server/src/infrastructure/images/search.ts'
 
-const resposta = (paginas: unknown) =>
-  new Response(JSON.stringify({ query: { pages: paginas } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+const answer = (pages: unknown) =>
+  new Response(JSON.stringify({ query: { pages: pages } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
-describe('busca de imagens (Wikimedia Commons)', () => {
-  it('devolve candidatos com url limpa, licença e só formatos aceitos', async () => {
+describe('image search (Wikimedia Commons)', () => {
+  it('returns candidates with a clean url, a license and only accepted formats', async () => {
     const fetcher = (async () =>
-      resposta({
+      answer({
         '1': {
           title: 'Ficheiro:Brazil location map.svg',
           index: 1,
@@ -38,7 +38,7 @@ describe('busca de imagens (Wikimedia Commons)', () => {
           ],
         },
       })) as unknown as typeof fetch
-    const r = await buscarImagens('brazil map', fetcher)
+    const r = await searchImages('brazil map', fetcher)
     expect(r).toEqual([
       {
         titulo: 'Brazil location map.svg',
@@ -51,18 +51,18 @@ describe('busca de imagens (Wikimedia Commons)', () => {
     ])
   })
 
-  it('sem resultados: mensagem orienta a tentar outros termos', async () => {
-    const fetcher = (async () => resposta(undefined)) as unknown as typeof fetch
-    const r = await buscarImagens('xyzzy', fetcher)
-    expect(formatarCandidatos('xyzzy', r)).toMatch(/Nenhuma imagem livre encontrada/)
+  it('without results: the message suggests trying other terms', async () => {
+    const fetcher = (async () => answer(undefined)) as unknown as typeof fetch
+    const r = await searchImages('xyzzy', fetcher)
+    expect(formatCandidates('xyzzy', r)).toMatch(/Nenhuma imagem livre encontrada/)
   })
 
-  it('erro da API vira exceção clara', async () => {
+  it('turns an API error into a clear exception', async () => {
     const fetcher = (async () => new Response('x', { status: 503 })) as unknown as typeof fetch
-    await expect(buscarImagens('mapa', fetcher)).rejects.toThrow(/503/)
+    await expect(searchImages('mapa', fetcher)).rejects.toThrow(/503/)
   })
 
-  it('enderecoLimpo tira o rastreio e mantém o caminho', () => {
-    expect(enderecoLimpo('https://upload.wikimedia.org/x/y.png?utm_source=a&utm_campaign=b')).toBe('https://upload.wikimedia.org/x/y.png')
+  it('cleanUrl strips the tracking and keeps the path', () => {
+    expect(cleanUrl('https://upload.wikimedia.org/x/y.png?utm_source=a&utm_campaign=b')).toBe('https://upload.wikimedia.org/x/y.png')
   })
 })

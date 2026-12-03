@@ -1,24 +1,24 @@
-import { ServerMsgSchema, WS_PATH, type BoardView, type Comando, type ApagarMsg, type MarcacoesMsg } from '../../../shared/board.ts'
+import { ServerMsgSchema, WS_PATH, type BoardView, type Command, type DeleteMsg, type MarkupsMsg } from '../../../shared/board.ts'
 
 export type ConnectionStatus = 'conectando' | 'conectado' | 'desconectado'
 
 export interface BoardHandlers {
-  /** `primeiro` = primeiro snapshot desta conexão (recarregar/reconectar): não animar. */
-  onSnapshot: (board: BoardView, primeiro: boolean) => void
-  onComando: (comando: Comando) => void
+  /** `first` = first snapshot of this connection (reload/reconnect): do not animate. */
+  onSnapshot: (board: BoardView, first: boolean) => void
+  onComando: (command: Command) => void
   onStatus: (s: ConnectionStatus) => void
 }
 
 const RETRY_MS = 1500
 
 /**
- * Conecta ao servidor da lousa e entrega snapshots e comandos validados.
- * Reconecta sozinho; ao reconectar, o servidor manda o estado completo.
- * Devolve uma função para encerrar.
+ * Connects to the board server and delivers validated snapshots and commands.
+ * Reconnects on its own; on reconnect the server sends the full state.
+ * Returns a function to close the connection.
  */
 export interface BoardConnection {
-  /** Manda as marcações do usuário (ignorado se desconectado: o próximo envio leva a lista completa). */
-  enviar: (msg: MarcacoesMsg | ApagarMsg) => void
+  /** Sends the user's markups (ignored while disconnected: the next send carries the full list). */
+  enviar: (msg: MarkupsMsg | DeleteMsg) => void
   fechar: () => void
 }
 
@@ -55,9 +55,9 @@ export function connectBoard(handlers: BoardHandlers): BoardConnection {
         return
       }
       if (msg.version < lastVersion) return
-      const primeiro = lastVersion === -1
+      const first = lastVersion === -1
       lastVersion = msg.version
-      handlers.onSnapshot(msg.board, primeiro)
+      handlers.onSnapshot(msg.board, first)
     }
     socket.onclose = () => {
       if (stopped) return

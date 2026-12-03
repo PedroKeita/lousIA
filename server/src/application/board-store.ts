@@ -1,18 +1,18 @@
-import type { BoardView, Comando, Marcacao } from '../../../shared/board.ts'
-import { layoutDiagram, ligKey, type Direction } from '../domain/layout/elk.ts'
-import { DIAGRAMA_ORIGEM, areas } from '../domain/layout/regions.ts'
-import { GAP_TABELAS, posicionarTabelas } from '../domain/layout/tables.ts'
+import type { BoardView, Command, Markup } from '../../../shared/board.ts'
+import { layoutDiagram, edgeKey, type Direction } from '../domain/layout/elk.ts'
+import { DIAGRAM_ORIGIN, areas } from '../domain/layout/regions.ts'
+import { TABLE_GAP, positionTables } from '../domain/layout/tables.ts'
 import { EMPTY_BOARD, type BoardState, type Result } from '../domain/board/lesson.ts'
-import { apagar } from '../domain/board/editing.ts'
-import { definirMarcacoes } from '../domain/board/markups.ts'
+import { deleteElements } from '../domain/board/editing.ts'
+import { setMarkups } from '../domain/board/markups.ts'
 
 export type Listener = (view: BoardView) => void
-export type ComandoListener = (comando: Comando) => void
+export type CommandListener = (command: Command) => void
 
 /**
- * Guarda o estado atual (fonte da verdade), recalcula o layout a cada mudança
- * e avisa os ouvintes (WebSocket) com a lousa inteira já posicionada.
- * As operações são enfileiradas: o layout é assíncrono e não pode intercalar.
+ * Holds the current state (source of truth), recomputes the layout on every change
+ * and notifies the listeners (WebSocket) with the whole board already positioned.
+ * Operations are queued: the layout is asynchronous and must not interleave.
  */
 export class BoardStore {
   private state: BoardState = EMPTY_BOARD
@@ -20,7 +20,7 @@ export class BoardStore {
   private direction: Direction = 'RIGHT'
   private queue: Promise<unknown> = Promise.resolve()
   private readonly listeners = new Set<Listener>()
-  private readonly comandoListeners = new Set<ComandoListener>()
+  private readonly commandListeners = new Set<CommandListener>()
 
   constructor() {
     this.view = emptyView(EMPTY_BOARD)
@@ -39,48 +39,48 @@ export class BoardStore {
     return () => this.listeners.delete(listener)
   }
 
-  /** Comandos efêmeros (câmera, destaque): não mudam o estado nem o snapshot. */
-  onComando(listener: ComandoListener): () => void {
-    this.comandoListeners.add(listener)
-    return () => this.comandoListeners.delete(listener)
+  /** Ephemeral commands (camera, highlight): they change neither the state nor the snapshot. */
+  onCommand(listener: CommandListener): () => void {
+    this.commandListeners.add(listener)
+    return () => this.commandListeners.delete(listener)
   }
 
-  /** Instância relay: espera o principal confirmar a última publicação. Principal: não há o que esperar. */
-  private esperaPublicacao: () => Promise<void> = async () => {}
+  /** Relay instance: waits for the primary to confirm the last publication. Primary: nothing to wait for. */
+  private publishWait: () => Promise<void> = async () => {}
 
-  definirEsperaPublicacao(fn: () => Promise<void>): void {
-    this.esperaPublicacao = fn
+  setPublishWait(fn: () => Promise<void>): void {
+    this.publishWait = fn
   }
 
-  /** Resolve quando as mudanças já feitas chegaram ao servidor principal (a página já mostra). */
-  async publicado(): Promise<void> {
+  /** Resolves when the changes already made have reached the primary server (the page shows them). */
+  async whenPublished(): Promise<void> {
     await this.queue
-    await this.esperaPublicacao()
+    await this.publishWait()
   }
 
-  /** Resolve quando as operações já enfileiradas terminarem. */
-  async aguardar(): Promise<void> {
+  /** Resolves when the operations already queued have finished. */
+  async settle(): Promise<void> {
     await this.queue
   }
 
-  /** Envia o comando depois das operações já enfileiradas (ex.: zoom num nó recém-criado). */
-  async comando(c: Comando): Promise<void> {
+  /** Sends the command after the operations already queued (e.g. zoom on a node just created). */
+  async sendCommand(c: Command): Promise<void> {
     await this.queue
-    for (const l of this.comandoListeners) l(c)
+    for (const l of this.commandListeners) l(c)
   }
 
-  /** Troca o estado inteiro (carregado do disco, ou publicado por um relay). Recalcula o layout e publica. */
+  /** Replaces the whole state (loaded from disk, or published by a relay). Recomputes the layout and publishes. */
   replace(state: BoardState): Promise<Result<BoardState>> {
     return this.apply(() => ({ ok: true, value: state }))
   }
 
-  /** Atualiza só as marcações do usuário; não publica nada se não mudou. */
-  async definirMarcacoes(aulaId: string, itens: readonly Marcacao[]): Promise<void> {
+  /** Updates only the user's markups; publishes nothing if nothing changed. */
+  async replaceMarkups(lessonId: string, items: readonly Markup[]): Promise<void> {
     const run = async () => {
-      const novo = definirMarcacoes(this.state, aulaId, itens)
-      if (novo === this.state) return
-      this.state = novo
-      this.view = { ...this.view, marcacoes: [...novo.marcacoes] } // layout não muda
+      const updated = setMarkups(this.state, lessonId, items)
+      if (updated === this.state) return
+      this.state = updated
+      this.view = { ...this.view, marcacoes: [...updated.marcacoes] } // the layout does not change
       for (const l of this.listeners) l(this.view)
     }
     const next = this.queue.then(run, run)
@@ -88,7 +88,7 @@ export class BoardStore {
     return next
   }
 
-  /** Aplica uma operação pura; se der certo, recalcula o layout e publica. */
+  /** Applies a pure operation; on success, recomputes the layout and publishes. */
   apply(op: (s: BoardState) => Result<BoardState>): Promise<Result<BoardState>> {
     const run = async (): Promise<Result<BoardState>> => {
       const result = op(this.state)
@@ -114,34 +114,34 @@ export class BoardStore {
       nos: state.nos.flatMap((n) => {
         const p = byId.get(n.id)
         if (!p) return []
-        // posição escolhida pelo Claude vence o layout automático (o tamanho continua o do layout)
-        const fixa = state.posicoes[n.id]
-        return [{ ...n, x: fixa?.x ?? p.x, y: fixa?.y ?? p.y, w: p.w, h: p.h }]
+        // a position chosen by Claude wins over the automatic layout (the size stays the layout's)
+        const fixed = state.posicoes[n.id]
+        return [{ ...n, x: fixed?.x ?? p.x, y: fixed?.y ?? p.y, w: p.w, h: p.h }]
       }),
-      ligacoes: state.ligacoes.map((l) => ({ ...l, bend: layout.bends[ligKey(l)] ?? 0 })),
+      ligacoes: state.ligacoes.map((l) => ({ ...l, bend: layout.bends[edgeKey(l)] ?? 0 })),
       notas: state.notas.map((n) => {
-        const fixa = state.posicoes[n.id]
-        return fixa ? { ...n, x: fixa.x, y: fixa.y } : { ...n }
+        const fixed = state.posicoes[n.id]
+        return fixed ? { ...n, x: fixed.x, y: fixed.y } : { ...n }
       }),
       correcoes: [...state.correcoes],
       vocabulario: [...state.vocabulario],
       ocultos: [...state.ocultos],
-      ...comTabelas(state, layout.size),
+      ...withTables(state, layout.size),
       marcacoes: [...state.marcacoes],
     }
   }
 }
 
 /**
- * Tabelas embaixo do diagrama (ou no lugar dele, se não há nós). A área do diagrama cresce para
- * caber as tabelas: assim a coluna de anotações fica sempre à direita delas, sem sobrepor.
+ * Tables go below the diagram (or in its place when there are no nodes). The diagram area grows to
+ * fit the tables, so the notes column always stays to their right without overlapping.
  */
-function comTabelas(state: BoardState, diagrama: { w: number; h: number }): Pick<BoardView, 'tabelas' | 'areas'> {
-  const temNos = diagrama.w > 0
-  const origem = { x: DIAGRAMA_ORIGEM.x, y: DIAGRAMA_ORIGEM.y + (temNos ? diagrama.h + GAP_TABELAS : 0) }
-  const { tabelas, bloco } = posicionarTabelas(state.tabelas, origem, state.posicoes)
-  const tamanho = bloco.h === 0 ? diagrama : { w: Math.max(diagrama.w, bloco.w), h: origem.y - DIAGRAMA_ORIGEM.y + bloco.h }
-  return { tabelas, areas: areas(tamanho, state.correcoes.length > 0) }
+function withTables(state: BoardState, diagram: { w: number; h: number }): Pick<BoardView, 'tabelas' | 'areas'> {
+  const hasNodes = diagram.w > 0
+  const source = { x: DIAGRAM_ORIGIN.x, y: DIAGRAM_ORIGIN.y + (hasNodes ? diagram.h + TABLE_GAP : 0) }
+  const { tabelas, bloco } = positionTables(state.tabelas, source, state.posicoes)
+  const size = bloco.h === 0 ? diagram : { w: Math.max(diagram.w, bloco.w), h: source.y - DIAGRAM_ORIGIN.y + bloco.h }
+  return { tabelas, areas: areas(size, state.correcoes.length > 0) }
 }
 
 function emptyView(state: BoardState): BoardView {
@@ -161,9 +161,11 @@ function emptyView(state: BoardState): BoardView {
 }
 
 /**
- * O usuário apagou elementos à mão na página: tira do estado (senão o próximo snapshot os recria).
- * Mensagem de outra aula (página atrasada) é ignorada; ids que não existem são ignorados.
+ * The user deleted elements by hand on the page: remove them from the state (otherwise the next snapshot recreates them).
+ * A message from another lesson (a stale page) is ignored; ids that do not exist are ignored.
  */
-export async function apagarPeloUsuario(store: BoardStore, aulaId: string, ids: readonly string[]): Promise<void> {
-  await store.apply((s) => (s.aulaId === aulaId ? { ok: true, value: apagar(s, ids).state } : { ok: false, error: 'aula diferente' }))
+export async function deleteByUser(store: BoardStore, lessonId: string, ids: readonly string[]): Promise<void> {
+  await store.apply((s) =>
+    s.aulaId === lessonId ? { ok: true, value: deleteElements(s, ids).state } : { ok: false, error: 'aula diferente' },
+  )
 }

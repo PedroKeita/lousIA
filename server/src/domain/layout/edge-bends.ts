@@ -5,21 +5,21 @@ interface Pt {
   y: number
 }
 
-/** Candidatos de curvatura testados em ordem (0 = reta). */
+/** Curvature candidates tried in order (0 = straight). */
 const BEND_CANDIDATES = [0, 50, -50, 90, -90, 140, -140, 200, -200]
 const SAMPLES = 24
 const CLEARANCE = 10
 
 const center = (n: PlacedNode): Pt => ({ x: n.x + n.w / 2, y: n.y + n.h / 2 })
 
-/** Ponto do meio do arco, na MESMA convenção do tldraw: med + per(u) * -bend, per(x,y) = (y,-x). */
+/** Midpoint of the arc, in the SAME convention as tldraw: med + per(u) * -bend, per(x,y) = (y,-x). */
 export function arcMiddle(a: Pt, b: Pt, bend: number): Pt {
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
   const u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len }
   return { x: (a.x + b.x) / 2 - u.y * bend, y: (a.y + b.y) / 2 + u.x * bend }
 }
 
-/** Amostra o arco (aprox. bezier quadrática passando por `mid`). */
+/** Samples the arc (approximate quadratic bezier through `mid`). */
 function sampleArc(a: Pt, b: Pt, bend: number): Pt[] {
   const mid = arcMiddle(a, b, bend)
   const ctrl = { x: 2 * mid.x - (a.x + b.x) / 2, y: 2 * mid.y - (a.y + b.y) / 2 }
@@ -36,8 +36,8 @@ const inside = (p: Pt, n: PlacedNode) =>
   p.x > n.x - CLEARANCE && p.x < n.x + n.w + CLEARANCE && p.y > n.y - CLEARANCE && p.y < n.y + n.h + CLEARANCE
 
 /**
- * As setas do tldraw são retas/arcos entre centros, não seguem o roteamento do ELK.
- * Para cada aresta, escolhe a menor curvatura cujo arco não atravessa outros nós.
+ * tldraw arrows are lines/arcs between centres; they do not follow ELK's routing.
+ * For each edge, picks the smallest curvature whose arc does not cross other nodes.
  */
 export function chooseBend(from: PlacedNode, to: PlacedNode, others: readonly PlacedNode[]): number {
   const a = center(from)

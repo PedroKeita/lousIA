@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { LUGARES, pontoDe } from '../../../../server/src/domain/board/places.ts'
+import { PLACES, pointFor } from '../../../../server/src/domain/board/places.ts'
 
 describe('lugares e pontos relativos', () => {
-  it('lugar com nome vira ponto entre 0 e 1', () => {
-    expect(pontoDe('canto_superior_direito', undefined, undefined)).toEqual(LUGARES.canto_superior_direito)
-    for (const p of Object.values(LUGARES)) {
+  it('turns a named place into a point between 0 and 1', () => {
+    expect(pointFor('canto_superior_direito', undefined, undefined)).toEqual(PLACES.canto_superior_direito)
+    for (const p of Object.values(PLACES)) {
       expect(p.x).toBeGreaterThanOrEqual(0)
       expect(p.x).toBeLessThanOrEqual(1)
       expect(p.y).toBeGreaterThanOrEqual(0)
@@ -12,11 +12,11 @@ describe('lugares e pontos relativos', () => {
     }
   })
 
-  it('coordenadas numéricas são usadas quando não há lugar com nome', () => {
-    expect(pontoDe(undefined, 0.86, 0.26)).toEqual({ x: 0.86, y: 0.26 })
+  it('uses numeric coordinates when there is no named place', () => {
+    expect(pointFor(undefined, 0.86, 0.26)).toEqual({ x: 0.86, y: 0.26 })
   })
 
-  it('sem lugar nem coordenadas, não há ponto', () => {
-    expect(pontoDe(undefined, undefined, undefined)).toBeNull()
+  it('has no point without a place or coordinates', () => {
+    expect(pointFor(undefined, undefined, undefined)).toBeNull()
   })
 })

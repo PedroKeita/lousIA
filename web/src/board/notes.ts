@@ -1,9 +1,9 @@
 import type { TLShapeId } from 'tldraw'
 import type { BoardView } from '../../../shared/board.ts'
-import { deleteMissing, exibir, upsertText, type RenderContext } from './render-context.ts'
+import { deleteMissing, display, upsertText, type RenderContext } from './render-context.ts'
 import { NOTES_HEADER_ID, PREFIX, noteId, vocabShapeId } from './shape-ids.ts'
-import { NOTA_STYLE, NOTE_GAP, NOTES_HEADER_H, TAMANHO_FONTE } from './styles.ts'
-import { alturaEstimadaTexto } from './text-height.ts'
+import { NOTE_STYLE, NOTE_GAP, NOTES_HEADER_H, FONT_SIZE } from './styles.ts'
+import { estimateTextHeight } from './text-height.ts'
 
 /** Notes are stacked by measuring each text's real height (wrapped lines never overlap). */
 export function renderNotes(ctx: RenderContext, board: BoardView): void {
@@ -18,29 +18,29 @@ export function renderNotes(ctx: RenderContext, board: BoardView): void {
 
   const wanted = new Set<TLShapeId>([NOTES_HEADER_ID])
   let y = area.y + NOTES_HEADER_H
-  for (const nota of board.notas) {
-    const id = noteId(nota.id)
+  for (const note of board.notas) {
+    const id = noteId(note.id)
     wanted.add(id)
-    const { prefix, color, font } = NOTA_STYLE[nota.estilo]
-    const size = TAMANHO_FONTE[nota.tamanho]
+    const { prefix, color, font } = NOTE_STYLE[note.estilo]
+    const size = FONT_SIZE[note.tamanho]
     // "titulo" is a big highlight: no list marker
-    const texto = nota.tamanho === 'titulo' ? nota.texto : prefix + nota.texto
-    const style = { color: nota.cor ?? color, font, size }
+    const text = note.tamanho === 'titulo' ? note.texto : prefix + note.texto
+    const style = { color: note.cor ?? color, font, size }
     // position chosen by Claude: stays there and takes no room in the column
-    if (nota.x !== undefined && nota.y !== undefined) {
-      upsertText(ctx, id, { x: nota.x, y: nota.y }, exibir(ctx, nota.id, texto), style, area.w)
+    if (note.x !== undefined && note.y !== undefined) {
+      upsertText(ctx, id, { x: note.x, y: note.y }, display(ctx, note.id, text), style, area.w)
       continue
     }
-    upsertText(ctx, id, { x: area.x, y }, exibir(ctx, nota.id, texto), style, area.w)
-    y += alturaDe(ctx, id, texto, size, area.w)
+    upsertText(ctx, id, { x: area.x, y }, display(ctx, note.id, text), style, area.w)
+    y += measuredHeight(ctx, id, text, size, area.w)
   }
   // languages mode: vocabulary cards right after the notes
   for (const v of board.vocabulario) {
     const id = vocabShapeId(v.id)
     wanted.add(id)
-    const texto = `[${v.idioma.toUpperCase()}] ${v.palavra} — ${v.traducao}\n"${v.exemplo}"`
-    upsertText(ctx, id, { x: area.x, y }, exibir(ctx, v.id, texto), { color: 'blue', font: 'draw', size: 's' }, area.w)
-    y += alturaDe(ctx, id, texto, 's', area.w)
+    const text = `[${v.idioma.toUpperCase()}] ${v.palavra} — ${v.traducao}\n"${v.exemplo}"`
+    upsertText(ctx, id, { x: area.x, y }, display(ctx, v.id, text), { color: 'blue', font: 'draw', size: 's' }, area.w)
+    y += measuredHeight(ctx, id, text, 's', area.w)
   }
   deleteMissing(editor, `${PREFIX}nota`, wanted)
   deleteMissing(editor, `${PREFIX}voc_`, wanted)
@@ -50,7 +50,7 @@ export function renderNotes(ctx: RenderContext, board: BoardView): void {
  * Height = the larger of tldraw's measure (may be stale if the font has not loaded) and the estimate.
  * Added to the TARGET y: the shape may be mid-animation, so its maxY would still be the old one.
  */
-function alturaDe({ editor }: RenderContext, id: TLShapeId, texto: string, size: 's' | 'm' | 'l' | 'xl', largura: number): number {
-  const medida = editor.getShapePageBounds(id)?.h ?? 0
-  return Math.max(medida, alturaEstimadaTexto(texto, size, largura)) + NOTE_GAP
+function measuredHeight({ editor }: RenderContext, id: TLShapeId, text: string, size: 's' | 'm' | 'l' | 'xl', width: number): number {
+  const measured = editor.getShapePageBounds(id)?.h ?? 0
+  return Math.max(measured, estimateTextHeight(text, size, width)) + NOTE_GAP
 }

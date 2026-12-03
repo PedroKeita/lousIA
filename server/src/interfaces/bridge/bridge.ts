@@ -1,46 +1,46 @@
 /**
- * Puente: o processo que o Claude Desktop inicia em CADA conversa (stdio).
- * Ele não guarda estado: repassa cada mensagem JSON-RPC para a lousa principal (POST /mcp na porta 5175).
- * Se a lousa não estiver de pé, inicia `dist/server.js` em segundo plano, que sobrevive ao fechamento do chat.
- * Logs vão só para stderr: stdout é o canal do protocolo MCP.
+ * Bridge: the process Claude Desktop starts for EACH conversation (stdio).
+ * It keeps no state: it forwards each JSON-RPC message to the primary board (POST /mcp on port 5175).
+ * If the board is not up, it starts `dist/server.js` in the background, which outlives the chat.
+ * Logs go only to stderr: stdout is the MCP protocol channel.
  */
 import { spawn } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { pastaDados } from '../../infrastructure/storage/persistence.ts'
+import { dataDir } from '../../infrastructure/storage/persistence.ts'
 
-const PORTA = Number(process.env.LOUSA_PORT ?? 5175)
-const URL_MCP = `http://127.0.0.1:${PORTA}/mcp`
-const ESPERA_INICIO_MS = 15_000
+const PORT = Number(process.env.LOUSA_PORT ?? 5175)
+const URL_MCP = `http://127.0.0.1:${PORT}/mcp`
+const STARTUP_WAIT_MS = 15_000
 
 const log = (...a: unknown[]) => process.stderr.write(`[puente] ${a.map(String).join(' ')}\n`)
 
 /**
- * Diário deste processo, em disco: uma linha por etapa (início, mensagens recebidas, respostas, saída).
- * Serve para descobrir, quando um chat não conecta, se a mensagem inicial do Desktop chegou aqui.
+ * This process's diary, on disk: one line per step (start, messages received, answers, exit).
+ * Used to find out, when a chat does not connect, whether Desktop's first message ever got here.
  */
-const DIARIO = `${pastaDados()}/puente.log`
-const diario = (evento: string) => {
+const DIARY = `${dataDir()}/puente.log`
+const diary = (diaryEvent: string) => {
   try {
-    appendFileSync(DIARIO, `${new Date().toISOString()} pid=${process.pid} ${evento}\n`)
+    appendFileSync(DIARY, `${new Date().toISOString()} pid=${process.pid} ${diaryEvent}\n`)
   } catch {
-    /* o registro é opcional: nunca pode derrubar a ponte */
+    /* the diary is optional: it must never bring the bridge down */
   }
 }
 
 type Msg = { jsonrpc: '2.0'; id?: number | string | null; method?: string; params?: unknown; result?: unknown; error?: unknown }
 
-let sessao: string | undefined
-/** initialize e a notificação "initialized" guardados para refazer a sessão se a lousa reiniciar. */
-let pedidoInicial: Msg | undefined
-let notificacaoInicial: Msg | undefined
+let session: string | undefined
+/** initialize and the "initialized" notification, kept to redo the session if the board restarts. */
+let initialRequest: Msg | undefined
+let initialNotification: Msg | undefined
 
-const emitir = (m: unknown) => process.stdout.write(`${JSON.stringify(m)}\n`)
+const emit = (m: unknown) => process.stdout.write(`${JSON.stringify(m)}\n`)
 
-async function lousaDisponivel(): Promise<boolean> {
+async function isBoardAvailable(): Promise<boolean> {
   try {
-    // GET no endpoint responde (405/400) quando o servidor está de pé; recusa de conexão = desligado
+    // a GET on the endpoint answers (405/400) when the server is up; connection refused = down
     await fetch(URL_MCP, { method: 'GET', signal: AbortSignal.timeout(1500) })
     return true
   } catch {
@@ -48,119 +48,119 @@ async function lousaDisponivel(): Promise<boolean> {
   }
 }
 
-/** Sobe a lousa em segundo plano (sem janela, sem vínculo com este processo) e espera ela responder. */
-async function garantirLousa(): Promise<void> {
-  if (await lousaDisponivel()) return
+/** Starts the board in the background (no window, not tied to this process) and waits for it to answer. */
+async function ensureBoard(): Promise<void> {
+  if (await isBoardAvailable()) return
   log('lousa não está de pé; iniciando em segundo plano')
-  const servidor = fileURLToPath(new URL('./server.js', import.meta.url))
-  const filho = spawn(process.execPath, [servidor], {
+  const server = fileURLToPath(new URL('./server.js', import.meta.url))
+  const child = spawn(process.execPath, [server], {
     detached: true,
     stdio: 'ignore',
     windowsHide: true,
-    env: { ...process.env, LOUSA_KEEPALIVE: '1' }, // não encerra quando este puente fechar
+    env: { ...process.env, LOUSA_KEEPALIVE: '1' }, // does not stop when this bridge closes
   })
-  filho.unref()
-  const fim = Date.now() + ESPERA_INICIO_MS
-  while (Date.now() < fim) {
-    if (await lousaDisponivel()) return
+  child.unref()
+  const end = Date.now() + STARTUP_WAIT_MS
+  while (Date.now() < end) {
+    if (await isBoardAvailable()) return
     await new Promise((r) => setTimeout(r, 300))
   }
-  throw new Error(`a lousa não respondeu em ${ESPERA_INICIO_MS / 1000}s`)
+  throw new Error(`a lousa não respondeu em ${STARTUP_WAIT_MS / 1000}s`)
 }
 
-/** Envia uma mensagem à lousa. Devolve a resposta (ou undefined para notificações aceitas). */
-async function enviar(msg: Msg): Promise<{ status: number; corpo: Msg[]; sessao?: string }> {
-  const cabecalhos: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }
-  if (sessao) cabecalhos['mcp-session-id'] = sessao
-  const res = await fetch(URL_MCP, { method: 'POST', headers: cabecalhos, body: JSON.stringify(msg), signal: AbortSignal.timeout(60_000) })
-  const novaSessao = res.headers.get('mcp-session-id') ?? undefined
-  const tipo = res.headers.get('content-type') ?? ''
-  const texto = await res.text()
-  let corpo: Msg[] = []
-  if (texto.trim()) {
-    if (tipo.includes('text/event-stream')) {
-      // respostas em SSE: cada linha "data: {...}" é uma mensagem
-      corpo = texto
+/** Sends a message to the board. Returns the answer (or undefined for accepted notifications). */
+async function send(msg: Msg): Promise<{ status: number; corpo: Msg[]; sessao?: string }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }
+  if (session) headers['mcp-session-id'] = session
+  const res = await fetch(URL_MCP, { method: 'POST', headers: headers, body: JSON.stringify(msg), signal: AbortSignal.timeout(60_000) })
+  const newSession = res.headers.get('mcp-session-id') ?? undefined
+  const kind = res.headers.get('content-type') ?? ''
+  const text = await res.text()
+  let body: Msg[] = []
+  if (text.trim()) {
+    if (kind.includes('text/event-stream')) {
+      // SSE answers: each "data: {...}" line is a message
+      body = text
         .split('\n')
         .filter((l) => l.startsWith('data:'))
         .map((l) => JSON.parse(l.slice(5).trim()) as Msg)
-    } else if (!tipo.includes('application/json')) {
-      // a porta responde com HTML: é uma lousa de versão antiga, sem o endpoint /mcp
+    } else if (!kind.includes('application/json')) {
+      // the port answers with HTML: an old board version without the /mcp endpoint
       throw new Error('a lousa que está na porta é de uma versão antiga; reinicie a LousIA (npm run build e reabrir o Claude Desktop)')
     } else {
-      const j = JSON.parse(texto) as Msg | Msg[]
-      corpo = Array.isArray(j) ? j : [j]
+      const j = JSON.parse(text) as Msg | Msg[]
+      body = Array.isArray(j) ? j : [j]
     }
   }
-  return { status: res.status, corpo, sessao: novaSessao }
+  return { status: res.status, corpo: body, sessao: newSession }
 }
 
-/** Refaz a sessão do zero (a lousa reiniciou e não conhece mais a sessão antiga). */
-async function refazerSessao(): Promise<void> {
-  sessao = undefined
-  if (!pedidoInicial) return
-  const r = await enviar(pedidoInicial)
-  sessao = r.sessao ?? sessao
-  if (notificacaoInicial) await enviar(notificacaoInicial)
+/** Redoes the session from scratch (the board restarted and no longer knows the old session). */
+async function restartSession(): Promise<void> {
+  session = undefined
+  if (!initialRequest) return
+  const r = await send(initialRequest)
+  session = r.sessao ?? session
+  if (initialNotification) await send(initialNotification)
 }
 
-async function tratar(msg: Msg): Promise<void> {
+async function handle(msg: Msg): Promise<void> {
   if (msg.method === 'initialize') {
-    pedidoInicial = msg
-    sessao = undefined
+    initialRequest = msg
+    session = undefined
   }
-  if (msg.method === 'notifications/initialized') notificacaoInicial = msg
+  if (msg.method === 'notifications/initialized') initialNotification = msg
 
   try {
-    let r = await enviar(msg)
+    let r = await send(msg)
     if (r.status === 404 && msg.method !== 'initialize') {
-      // sessão perdida (a lousa reiniciou): refaz e tenta de novo, uma vez
+      // session lost (the board restarted): redo it and try again, once
       log('sessão perdida; refazendo a conexão com a lousa')
-      await refazerSessao()
-      r = await enviar(msg)
+      await restartSession()
+      r = await send(msg)
     }
-    if (msg.method === 'initialize') sessao = r.sessao ?? sessao
-    diario(`respondido ${msg.method ?? `resposta ${msg.id}`} status=${r.status} mensagens=${r.corpo.length}`)
-    for (const m of r.corpo) emitir(m)
+    if (msg.method === 'initialize') session = r.sessao ?? session
+    diary(`respondido ${msg.method ?? `resposta ${msg.id}`} status=${r.status} mensagens=${r.corpo.length}`)
+    for (const m of r.corpo) emit(m)
     if (r.status >= 400 && msg.id !== undefined && r.corpo.length === 0) {
-      emitir({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: `A lousa respondeu ${r.status}.` } })
+      emit({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: `A lousa respondeu ${r.status}.` } })
     }
   } catch (err) {
     log('falha ao falar com a lousa:', err instanceof Error ? err.message : err)
     if (msg.id !== undefined)
-      emitir({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'A lousa não respondeu. Ela está rodando?' } })
+      emit({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'A lousa não respondeu. Ela está rodando?' } })
   }
 }
 
-/** Modo puente: ponte entre o stdio deste processo (o Desktop) e a lousa principal. Não cria estado próprio. */
-export async function executarPuente(): Promise<void> {
-  diario(`inicio argv=${process.argv.slice(2).join(' ')} porta=${PORTA}`)
+/** Bridge mode: links this process's stdio (Desktop) to the primary board. Keeps no state of its own. */
+export async function runBridge(): Promise<void> {
+  diary(`inicio argv=${process.argv.slice(2).join(' ')} porta=${PORT}`)
   try {
-    await garantirLousa()
-    diario('lousa disponivel')
+    await ensureBoard()
+    diary('lousa disponivel')
   } catch (err) {
-    diario(`lousa indisponivel: ${err instanceof Error ? err.message : String(err)}`)
+    diary(`lousa indisponivel: ${err instanceof Error ? err.message : String(err)}`)
     log(err instanceof Error ? err.message : String(err))
-    // ainda assim responde ao cliente: cada pedido vai receber o erro explicando
+    // still answers the client: each request will get the error explaining it
   }
-  // as mensagens são processadas em ordem, uma de cada vez
-  let fila: Promise<void> = Promise.resolve()
-  createInterface({ input: process.stdin }).on('line', (linha) => {
-    if (!linha.trim()) return
-    diario(`recebido: ${linha.slice(0, 160)}`)
+  // messages are processed in order, one at a time
+  let queue: Promise<void> = Promise.resolve()
+  createInterface({ input: process.stdin }).on('line', (line) => {
+    if (!line.trim()) return
+    diary(`recebido: ${line.slice(0, 160)}`)
     let msg: Msg
     try {
-      msg = JSON.parse(linha) as Msg
+      msg = JSON.parse(line) as Msg
     } catch {
       log('linha inválida ignorada')
       return
     }
-    fila = fila.then(() => tratar(msg))
+    queue = queue.then(() => handle(msg))
   })
-  // stdin fechou (o Claude fechou o chat): espera o que está pendente e sai sem forçar encerramento
+  // stdin closed (Claude closed the chat): wait for what is pending and exit without forcing shutdown
   process.stdin.on('close', () => {
-    diario('stdin fechou (o Desktop encerrou esta conexao)')
-    void fila.finally(() => {
+    diary('stdin fechou (o Desktop encerrou esta conexao)')
+    void queue.finally(() => {
       process.exitCode = 0
     })
   })

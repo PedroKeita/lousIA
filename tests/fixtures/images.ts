@@ -1,4 +1,4 @@
-/** Bytes mínimos de PNG com as dimensões dadas (image-size só lê o cabeçalho IHDR). */
+/** Minimal PNG bytes with the given dimensions (image-size only reads the IHDR header). */
 export function pngHeader(w: number, h: number): Uint8Array {
   const buf = Buffer.alloc(33)
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf, 0)

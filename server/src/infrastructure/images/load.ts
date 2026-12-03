@@ -1,76 +1,72 @@
-import type { TamanhoImagem } from '../../../../shared/board.ts'
+import type { ImageSize } from '../../../../shared/board.ts'
 import type { Result } from '../../domain/board/lesson.ts'
-import { salvarNoCache } from './cache.ts'
-import { lerArquivoLocal } from './local-files.ts'
-import { baixarImagem, type OpcoesFetch } from './network.ts'
-import { sanitizarSvg } from './svg.ts'
-import { detectarImagem, FORMATOS, MAX_BYTES, type ImagemDetectada } from './image-type.ts'
+import { saveToCache } from './cache.ts'
+import { readLocalFile } from './local-files.ts'
+import { downloadImage, type FetchOptions } from './network.ts'
+import { sanitizeSvg } from './svg.ts'
+import { detectImage, FORMATS, MAX_BYTES, type DetectedImage } from './image-type.ts'
 
-/** Lado maior exibido na lousa para cada tamanho. */
-const LADO_MAIOR: Record<TamanhoImagem, number> = { pequena: 160, media: 260, grande: 380 }
+/** Longest side shown on the board for each size. */
+const LONGEST_SIDE: Record<ImageSize, number> = { pequena: 160, media: 260, grande: 380 }
 
-export interface ImagemPronta {
-  /** Caminho servido pelo próprio servidor, ex.: /imagens/<sha256>.png */
+export interface ReadyImage {
+  /** Path served by the server itself, e.g. /imagens/<sha256>.png */
   src: string
   mime: string
-  /** Tamanho de exibição (proporção preservada). */
+  /** Display size (aspect ratio kept). */
   w: number
   h: number
 }
 
-export interface Dependencias {
+export interface ImageDependencies {
   baixar: (url: string) => Promise<Result<Uint8Array>>
-  lerLocal: (caminho: string) => Promise<Result<Uint8Array>>
-  salvar: typeof salvarNoCache
+  lerLocal: (path: string) => Promise<Result<Uint8Array>>
+  salvar: typeof saveToCache
 }
 
-export const dependenciasPadrao = (fetchOpts: OpcoesFetch = {}): Dependencias => ({
-  baixar: (url) => baixarImagem(url, fetchOpts),
-  lerLocal: (c) => lerArquivoLocal(c),
-  salvar: salvarNoCache,
+export const defaultDependencies = (fetchOpts: FetchOptions = {}): ImageDependencies => ({
+  baixar: (url) => downloadImage(url, fetchOpts),
+  lerLocal: (c) => readLocalFile(c),
+  salvar: saveToCache,
 })
 
-export function tamanhoExibicao(w: number, h: number, tamanho: TamanhoImagem): { w: number; h: number } {
-  const escala = LADO_MAIOR[tamanho] / Math.max(w, h)
-  return { w: Math.round(w * escala), h: Math.round(h * escala) }
+export function displaySize(w: number, h: number, size: ImageSize): { w: number; h: number } {
+  const scale = LONGEST_SIDE[size] / Math.max(w, h)
+  return { w: Math.round(w * scale), h: Math.round(h * scale) }
 }
 
-const pareceUrl = (s: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(s)
+const looksLikeUrl = (s: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(s)
 
-/** lousa_imagem: URL ou arquivo local → validado → cache → pronto para a lousa. */
-export async function carregarImagem(origem: string, tamanho: TamanhoImagem, deps: Dependencias): Promise<Result<ImagemPronta>> {
-  const bytes = pareceUrl(origem) ? await deps.baixar(origem) : await deps.lerLocal(origem)
+/** lousa_imagem: URL or local file → validated → cache → ready for the board. */
+export async function loadImage(source: string, size: ImageSize, deps: ImageDependencies): Promise<Result<ReadyImage>> {
+  const bytes = looksLikeUrl(source) ? await deps.baixar(source) : await deps.lerLocal(source)
   if (!bytes.ok) return bytes
-  const tipo = detectarImagem(bytes.value)
-  if (!tipo.ok) return tipo
-  if (tipo.value.ext === 'svg') {
-    const svg = sanitizarSvg(new TextDecoder().decode(bytes.value), MAX_BYTES)
+  const kind = detectImage(bytes.value)
+  if (!kind.ok) return kind
+  if (kind.value.ext === 'svg') {
+    const svg = sanitizeSvg(new TextDecoder().decode(bytes.value), MAX_BYTES)
     if (!svg.ok) return svg
-    return finalizar(new TextEncoder().encode(svg.value), tipo.value, tamanho, deps)
+    return finalize(new TextEncoder().encode(svg.value), kind.value, size, deps)
   }
-  return finalizar(bytes.value, tipo.value, tamanho, deps)
+  return finalize(bytes.value, kind.value, size, deps)
 }
 
-/** lousa_ilustracao: SVG escrito pelo Claude → sanitizado → cache. */
-export async function carregarIlustracao(
-  svg: string,
-  tamanho: TamanhoImagem,
-  deps: Pick<Dependencias, 'salvar'>,
-): Promise<Result<ImagemPronta>> {
-  const limpo = sanitizarSvg(svg)
-  if (!limpo.ok) return limpo
-  const bytes = new TextEncoder().encode(limpo.value)
-  const tipo = detectarImagem(bytes)
-  if (!tipo.ok) return { ok: false, error: 'SVG inválido. Inclua viewBox (ex.: viewBox="0 0 200 120") ou width/height.' }
-  return finalizar(bytes, { ...tipo.value, ext: 'svg', mime: FORMATOS.svg }, tamanho, deps)
+/** lousa_ilustracao: SVG written by Claude → sanitized → cache. */
+export async function loadIllustration(svg: string, size: ImageSize, deps: Pick<ImageDependencies, 'salvar'>): Promise<Result<ReadyImage>> {
+  const clean = sanitizeSvg(svg)
+  if (!clean.ok) return clean
+  const bytes = new TextEncoder().encode(clean.value)
+  const kind = detectImage(bytes)
+  if (!kind.ok) return { ok: false, error: 'SVG inválido. Inclua viewBox (ex.: viewBox="0 0 200 120") ou width/height.' }
+  return finalize(bytes, { ...kind.value, ext: 'svg', mime: FORMATS.svg }, size, deps)
 }
 
-async function finalizar(
+async function finalize(
   bytes: Uint8Array,
-  tipo: ImagemDetectada,
-  tamanho: TamanhoImagem,
-  deps: Pick<Dependencias, 'salvar'>,
-): Promise<Result<ImagemPronta>> {
-  const nome = await deps.salvar(bytes, tipo.ext)
-  return { ok: true, value: { src: `/imagens/${nome}`, mime: tipo.mime, ...tamanhoExibicao(tipo.w, tipo.h, tamanho) } }
+  kind: DetectedImage,
+  size: ImageSize,
+  deps: Pick<ImageDependencies, 'salvar'>,
+): Promise<Result<ReadyImage>> {
+  const name = await deps.salvar(bytes, kind.ext)
+  return { ok: true, value: { src: `/imagens/${name}`, mime: kind.mime, ...displaySize(kind.w, kind.h, size) } }
 }

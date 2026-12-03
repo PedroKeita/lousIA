@@ -8,5 +8,5 @@ export default defineConfig({
   target: 'node20',
   clean: true,
   sourcemap: true,
-  // dependências ficam em node_modules (o projeto roda da própria pasta)
+  // dependencies stay in node_modules (the project runs from its own folder)
 })

@@ -4,12 +4,12 @@ import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { log } from '../log.ts'
 import type { BoardState } from '../../domain/board/lesson.ts'
-import { RESPOSTAS, agendaInicial, revisar, venceAte, type Agenda, type Resposta } from '../../domain/flashcards/sm2.ts'
+import { ANSWERS, initialSchedule, review, expiresAt, type Schedule, type Answer } from '../../domain/flashcards/sm2.ts'
 
-const ORIGENS = ['vocabulario', 'correcao', 'conceito', 'extra'] as const
-type Origem = (typeof ORIGENS)[number]
+const SOURCES = ['vocabulario', 'correcao', 'conceito', 'extra'] as const
+type Source = (typeof SOURCES)[number]
 
-const AgendaSchema = z.object({
+const ScheduleSchema = z.object({
   intervalo: z.number(),
   facilidade: z.number(),
   repeticoes: z.number(),
@@ -19,49 +19,49 @@ const CardSchema = z.object({
   id: z.string(),
   frente: z.string().max(500),
   verso: z.string().max(1500),
-  origem: z.enum(ORIGENS),
+  origem: z.enum(SOURCES),
   aula: z.string().max(200),
   criadoEm: z.string(),
-  agenda: AgendaSchema,
+  agenda: ScheduleSchema,
 })
 export type Card = z.infer<typeof CardSchema>
-const ArquivoSchema = z.object({ versao: z.literal(1), cards: z.array(CardSchema) })
+const StorageFileSchema = z.object({ versao: z.literal(1), cards: z.array(CardSchema) })
 
-export interface NovoCard {
+export interface NewCard {
   frente: string
   verso: string
-  origem: Origem
+  origem: Source
 }
 
 const MAX_CARDS = 5000
 
-/** Id estável pela frente: o mesmo card não é duplicado entre aulas. */
-export const idDoCard = (frente: string) => createHash('sha1').update(frente.trim().toLowerCase()).digest('hex').slice(0, 16)
+/** Id stable by the front: the same card is not duplicated across lessons. */
+export const cardId = (front: string) => createHash('sha1').update(front.trim().toLowerCase()).digest('hex').slice(0, 16)
 
-const BANDEIRA: Record<string, string> = { en: 'EN', es: 'ES' }
+const FLAG: Record<string, string> = { en: 'EN', es: 'ES' }
 
-/** Cards da aula: vocabulário, correções e conceitos (nós com ligações). Imagens ficam de fora. */
-export function cardsDaAula(s: BoardState, extras: readonly { frente: string; verso: string }[] = []): NovoCard[] {
-  const cards: NovoCard[] = []
+/** The lesson's cards: vocabulary, corrections and concepts (nodes with edges). Images are left out. */
+export function lessonCards(s: BoardState, extras: readonly { frente: string; verso: string }[] = []): NewCard[] {
+  const cards: NewCard[] = []
   for (const v of s.vocabulario) {
-    cards.push({ frente: `[${BANDEIRA[v.idioma]}] ${v.palavra}`, verso: `${v.traducao}\n"${v.exemplo}"`, origem: 'vocabulario' })
+    cards.push({ frente: `[${FLAG[v.idioma]}] ${v.palavra}`, verso: `${v.traducao}\n"${v.exemplo}"`, origem: 'vocabulario' })
   }
   for (const c of s.correcoes) {
     cards.push({
-      frente: `[${BANDEIRA[c.idioma]}] Corrija: "${c.errado}"`,
+      frente: `[${FLAG[c.idioma]}] Corrija: "${c.errado}"`,
       verso: `${c.certo}${c.explicacao ? `\n${c.explicacao}` : ''}`,
       origem: 'correcao',
     })
   }
-  const rotulo = new Map(s.nos.map((n) => [n.id, n.rotulo]))
+  const label = new Map(s.nos.map((n) => [n.id, n.rotulo]))
   for (const n of s.nos.filter((n) => !n.imagem)) {
-    const relacoes = s.ligacoes
+    const relations = s.ligacoes
       .filter((l) => l.de === n.id || l.para === n.id)
-      .map((l) => `${rotulo.get(l.de)} → ${rotulo.get(l.para)}${l.rotulo ? ` (${l.rotulo})` : ''}`)
-    if (relacoes.length === 0) continue // sem relações não há o que perguntar
+      .map((l) => `${label.get(l.de)} → ${label.get(l.para)}${l.rotulo ? ` (${l.rotulo})` : ''}`)
+    if (relations.length === 0) continue // without relations there is nothing to ask
     cards.push({
       frente: `${s.titulo ? `${s.titulo}: ` : ''}o que é "${n.rotulo}" e como se liga ao resto?`,
-      verso: relacoes.join('\n'),
+      verso: relations.join('\n'),
       origem: 'conceito',
     })
   }
@@ -69,47 +69,47 @@ export function cardsDaAula(s: BoardState, extras: readonly { frente: string; ve
   return cards
 }
 
-/** CSV para importar no Anki: frente;verso (aspas duplicadas, campos sempre entre aspas). */
-export function paraCsv(cards: readonly Card[]): string {
-  const campo = (t: string) => `"${t.replace(/"/g, '""').replace(/\r?\n/g, '<br>')}"`
-  return cards.map((c) => `${campo(c.frente)};${campo(c.verso)}`).join('\n') + '\n'
+/** CSV to import into Anki: front;back (quotes doubled, fields always quoted). */
+export function toCsv(cards: readonly Card[]): string {
+  const field = (t: string) => `"${t.replace(/"/g, '""').replace(/\r?\n/g, '<br>')}"`
+  return cards.map((c) => `${field(c.frente)};${field(c.verso)}`).join('\n') + '\n'
 }
 
 /**
- * Baralho em <dados>/flashcards.json. Toda operação RELÊ o arquivo e grava de forma atômica,
- * para que duas instâncias da LousIA (Desktop + Code) não se atropelem.
+ * Deck in <data>/flashcards.json. Every operation RE-READS the file and writes atomically,
+ * so two LousIA instances (Desktop + Code) never step on each other.
  */
 export class Deck {
-  private fila: Promise<unknown> = Promise.resolve()
+  private queue: Promise<unknown> = Promise.resolve()
 
   constructor(
-    readonly pasta: string,
-    private readonly agora: () => Date = () => new Date(),
+    readonly dir: string,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
-  get arquivo(): string {
-    return join(this.pasta, 'flashcards.json')
+  get file(): string {
+    return join(this.dir, 'flashcards.json')
   }
 
-  async todos(): Promise<Card[]> {
+  async all(): Promise<Card[]> {
     try {
-      const parsed = ArquivoSchema.safeParse(JSON.parse(await readFile(this.arquivo, 'utf8')))
+      const parsed = StorageFileSchema.safeParse(JSON.parse(await readFile(this.file, 'utf8')))
       if (parsed.success) return parsed.data.cards
       log('flashcards.json inválido; mantendo o arquivo e começando um baralho vazio em memória')
     } catch {
-      /* sem arquivo ainda */
+      /* no file yet */
     }
     return []
   }
 
-  /** Acrescenta cards novos (ignora frentes que já existem). Devolve quantos entraram. */
-  acrescentar(novos: readonly NovoCard[], aula: string): Promise<{ novos: number; existentes: number; total: number }> {
+  /** Adds new cards (ignores fronts that already exist). Returns how many went in. */
+  add(added: readonly NewCard[], lesson: string): Promise<{ novos: number; existentes: number; total: number }> {
     return this.serial(async () => {
-      const cards = await this.todos()
+      const cards = await this.all()
       const ids = new Set(cards.map((c) => c.id))
       let n = 0
-      for (const c of novos) {
-        const id = idDoCard(c.frente)
+      for (const c of added) {
+        const id = cardId(c.frente)
         if (ids.has(id) || cards.length >= MAX_CARDS) continue
         ids.add(id)
         cards.push({
@@ -117,46 +117,46 @@ export class Deck {
           frente: c.frente,
           verso: c.verso,
           origem: c.origem,
-          aula,
-          criadoEm: this.agora().toISOString(),
-          agenda: agendaInicial(this.agora()),
+          aula: lesson,
+          criadoEm: this.now().toISOString(),
+          agenda: initialSchedule(this.now()),
         })
         n++
       }
-      if (n) await this.gravar(cards)
-      return { novos: n, existentes: novos.length - n, total: cards.length }
+      if (n) await this.write(cards)
+      return { novos: n, existentes: added.length - n, total: cards.length }
     })
   }
 
-  async paraHoje(): Promise<Card[]> {
-    return (await this.todos()).filter((c) => venceAte(c.agenda, this.agora()))
+  async dueToday(): Promise<Card[]> {
+    return (await this.all()).filter((c) => expiresAt(c.agenda, this.now()))
   }
 
   /** Registra a resposta e reagenda. Card inexistente → null. */
-  responder(id: string, resposta: Resposta): Promise<Agenda | null> {
+  reply(id: string, answer: Answer): Promise<Schedule | null> {
     return this.serial(async () => {
-      const cards = await this.todos()
+      const cards = await this.all()
       const i = cards.findIndex((c) => c.id === id)
       if (i < 0) return null
-      const agenda = revisar(cards[i].agenda, resposta, this.agora())
-      cards[i] = { ...cards[i], agenda }
-      await this.gravar(cards)
-      return agenda
+      const schedule = review(cards[i].agenda, answer, this.now())
+      cards[i] = { ...cards[i], agenda: schedule }
+      await this.write(cards)
+      return schedule
     })
   }
 
-  private async gravar(cards: Card[]): Promise<void> {
-    await mkdir(dirname(this.arquivo), { recursive: true })
-    const tmp = `${this.arquivo}.${process.pid}.tmp`
+  private async write(cards: Card[]): Promise<void> {
+    await mkdir(dirname(this.file), { recursive: true })
+    const tmp = `${this.file}.${process.pid}.tmp`
     await writeFile(tmp, JSON.stringify({ versao: 1, cards }, null, 2), 'utf8')
-    await rename(tmp, this.arquivo)
+    await rename(tmp, this.file)
   }
 
   private serial<T>(fn: () => Promise<T>): Promise<T> {
-    const next = this.fila.then(fn, fn)
-    this.fila = next.catch(() => undefined)
+    const next = this.queue.then(fn, fn)
+    this.queue = next.catch(() => undefined)
     return next
   }
 }
 
-export const RespostaSchema = z.object({ resposta: z.enum(RESPOSTAS) })
+export const AnswerSchema = z.object({ resposta: z.enum(ANSWERS) })

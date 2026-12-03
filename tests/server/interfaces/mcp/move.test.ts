@@ -4,12 +4,12 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { BoardStore } from '../../../../server/src/application/board-store.ts'
 import { EMPTY_BOARD } from '../../../../server/src/domain/board/lesson.ts'
-import { apagar } from '../../../../server/src/domain/board/editing.ts'
+import { deleteElements } from '../../../../server/src/domain/board/editing.ts'
 import { BoardStateSchema } from '../../../../server/src/domain/board/schema.ts'
-import { sanitizarSvg } from '../../../../server/src/infrastructure/images/svg.ts'
+import { sanitizeSvg } from '../../../../server/src/infrastructure/images/svg.ts'
 import { registerTools } from '../../../../server/src/interfaces/mcp/tools.ts'
 
-async function montar() {
+async function setup() {
   const store = new BoardStore()
   await store.replace({
     ...EMPTY_BOARD,
@@ -31,9 +31,9 @@ async function montar() {
   return { store, call }
 }
 
-describe('mover elementos com lousa_editar', () => {
-  it('deixa duas anotações lado a lado (lugar e depois ao_lado_de)', async () => {
-    const { store, call } = await montar()
+describe('moving elements with lousa_editar', () => {
+  it('puts two notes side by side (lugar, then ao_lado_de)', async () => {
+    const { store, call } = await setup()
     expect((await call({ id: 'a', lugar: 'canto_inferior_esquerdo' })).isError).toBeFalsy()
     expect((await call({ id: 'b', ao_lado_de: 'a' })).isError).toBeFalsy()
     const [a, b] = store.getView().notas
@@ -42,35 +42,35 @@ describe('mover elementos com lousa_editar', () => {
     expect(b.x!).toBeGreaterThan(a.x!)
   })
 
-  it('nó movido sai do layout automático; automatico devolve', async () => {
-    const { store, call } = await montar()
-    const antes = store.getView().nos[0]
+  it('a moved node leaves the automatic layout; automatico brings it back', async () => {
+    const { store, call } = await setup()
+    const before = store.getView().nos[0]
     await call({ id: 'luz', abaixo_de: 'luz' }).then((r) => expect(r.isError).toBe(true))
     await call({ id: 'luz', lugar: 'canto_inferior_direito' })
-    expect(store.getView().nos[0].x).not.toBe(antes.x)
+    expect(store.getView().nos[0].x).not.toBe(before.x)
     await call({ id: 'luz', automatico: true })
-    expect(store.getView().nos[0]).toMatchObject({ x: antes.x, y: antes.y })
+    expect(store.getView().nos[0]).toMatchObject({ x: before.x, y: before.y })
   })
 
-  it('dois destinos ao mesmo tempo são recusados', async () => {
-    const { call } = await montar()
+  it('refuses two destinations at once', async () => {
+    const { call } = await setup()
     expect((await call({ id: 'a', lugar: 'centro', ao_lado_de: 'luz' })).isError).toBe(true)
   })
 
-  it('apagar remove a posição (id reutilizado não nasce preso)', async () => {
-    const { store, call } = await montar()
+  it('deleting removes the position (a reused id is not born pinned)', async () => {
+    const { store, call } = await setup()
     await call({ id: 'luz', lugar: 'centro' })
-    expect(apagar(store.getState(), ['luz']).state.posicoes).toEqual({})
+    expect(deleteElements(store.getState(), ['luz']).state.posicoes).toEqual({})
   })
 
-  it('arquivo salvo antes desta versão (sem posicoes) continua carregando', () => {
+  it('a file saved before this version (without posicoes) still loads', () => {
     const { posicoes: _sem, ...antigo } = EMPTY_BOARD
     expect(BoardStateSchema.safeParse(antigo).success).toBe(true)
   })
 
-  it('SVG: escape CSS e @import em style são recusados; <style> é removido', () => {
-    expect(sanitizarSvg(String.raw`<svg viewBox="0 0 1 1"><rect style="fill:u\72l(https://x)"/></svg>`).ok).toBe(false)
-    const r = sanitizarSvg('<svg viewBox="0 0 1 1"><style>@import "https://x/a.css";</style><rect/></svg>')
+  it('SVG: CSS escapes and @import in style are refused; <style> is removed', () => {
+    expect(sanitizeSvg(String.raw`<svg viewBox="0 0 1 1"><rect style="fill:u\72l(https://x)"/></svg>`).ok).toBe(false)
+    const r = sanitizeSvg('<svg viewBox="0 0 1 1"><style>@import "https://x/a.css";</style><rect/></svg>')
     expect(r.ok && /<style/.test(r.value)).toBe(false)
   })
 })

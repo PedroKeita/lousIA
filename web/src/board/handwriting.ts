@@ -1,72 +1,72 @@
 import { toRichText, type Editor, type TLShapeId } from 'tldraw'
 
-export const MS_POR_LETRA = 30
-/** Textos longos não demoram mais que isso (acelera em vez de arrastar a aula). */
-export const DURACAO_MAX_MS = 1500
+export const MS_PER_LETTER = 30
+/** Long texts never take longer than this (speeds up instead of dragging the lesson). */
+export const MAX_DURATION_MS = 1500
 
-export interface TextoNovo {
+export interface NewText {
   id: TLShapeId
   type: 'text' | 'geo'
   texto: string
 }
 
-/** Quantas letras mostrar a cada passo para caber em DURACAO_MAX_MS. */
-export function letrasPorPasso(tamanho: number): number {
-  const passos = Math.max(1, Math.floor(DURACAO_MAX_MS / MS_POR_LETRA))
-  return Math.max(1, Math.ceil(tamanho / passos))
+/** How many letters to show per step to fit in MAX_DURATION_MS. */
+export function lettersPerStep(size: number): number {
+  const steps = Math.max(1, Math.floor(MAX_DURATION_MS / MS_PER_LETTER))
+  return Math.max(1, Math.ceil(size / steps))
 }
 
-const preferirMenosMovimento = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const prefersReducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * "Escrita à mão": o texto já está criado completo (layout medido); aqui ele é apagado e
- * reescrito letra por letra. Só para formas da LousIA, então não vira marcação do usuário.
+ * "Handwriting": the text is already created in full (layout measured); here it is erased and
+ * rewritten letter by letter. Only for LousIA shapes, so it never becomes a user markup.
  */
-export class Escrita {
-  private readonly ativas = new Map<TLShapeId, ReturnType<typeof setInterval>>()
+export class Handwriting {
+  private readonly active = new Map<TLShapeId, ReturnType<typeof setInterval>>()
 
   constructor(
     private readonly editor: Editor,
-    private readonly ligada: () => boolean = () => !preferirMenosMovimento(),
+    private readonly linked: () => boolean = () => !prefersReducedMotion(),
   ) {}
 
-  iniciar(itens: readonly TextoNovo[]): void {
-    if (!this.ligada()) return
-    for (const item of itens) this.animar(item)
+  start(items: readonly NewText[]): void {
+    if (!this.linked()) return
+    for (const item of items) this.animate(item)
   }
 
-  /** Interrompe a animação deixando o texto completo (ex.: o texto foi editado no meio). */
-  cancelar(id: TLShapeId, textoFinal?: string): void {
-    const timer = this.ativas.get(id)
+  /** Stops the animation leaving the full text (e.g. the text was edited midway). */
+  cancel(id: TLShapeId, finalText?: string): void {
+    const timer = this.active.get(id)
     if (timer === undefined) return
     clearInterval(timer)
-    this.ativas.delete(id)
-    if (textoFinal !== undefined && this.editor.getShape(id)) this.definir(id, textoFinal)
+    this.active.delete(id)
+    if (finalText !== undefined && this.editor.getShape(id)) this.set(id, finalText)
   }
 
-  cancelarTodas(): void {
-    for (const timer of this.ativas.values()) clearInterval(timer)
-    this.ativas.clear()
+  cancelAll(): void {
+    for (const timer of this.active.values()) clearInterval(timer)
+    this.active.clear()
   }
 
-  private animar({ id, texto }: TextoNovo): void {
-    this.cancelar(id)
+  private animate({ id, texto }: NewText): void {
+    this.cancel(id)
     if (!texto) return
-    const passo = letrasPorPasso(texto.length)
-    let mostradas = 0
-    this.definir(id, '')
+    const step = lettersPerStep(texto.length)
+    let shown = 0
+    this.set(id, '')
     const timer = setInterval(() => {
-      if (!this.editor.getShape(id)) return this.cancelar(id)
-      mostradas = Math.min(texto.length, mostradas + passo)
-      this.definir(id, texto.slice(0, mostradas))
-      if (mostradas >= texto.length) this.cancelar(id)
-    }, MS_POR_LETRA)
-    this.ativas.set(id, timer)
+      if (!this.editor.getShape(id)) return this.cancel(id)
+      shown = Math.min(texto.length, shown + step)
+      this.set(id, texto.slice(0, shown))
+      if (shown >= texto.length) this.cancel(id)
+    }, MS_PER_LETTER)
+    this.active.set(id, timer)
   }
 
-  private definir(id: TLShapeId, texto: string): void {
+  private set(id: TLShapeId, text: string): void {
     const shape = this.editor.getShape(id)
     if (!shape) return
-    this.editor.updateShape({ id, type: shape.type, props: { richText: toRichText(texto) } } as never)
+    this.editor.updateShape({ id, type: shape.type, props: { richText: toRichText(text) } } as never)
   }
 }

@@ -1,86 +1,86 @@
 import type { BoardView } from '../../../../shared/board.ts'
-import { LUGARES, type Lugar } from '../board/places.ts'
-import type { Posicao, Result } from '../board/lesson.ts'
-import { GAP, NOTAS_W } from './regions.ts'
+import { PLACES, type Place } from '../board/places.ts'
+import type { Position, Result } from '../board/lesson.ts'
+import { GAP, NOTES_W } from './regions.ts'
 
-/** Onde colocar o elemento: num lugar da lousa inteira, ou ao lado/abaixo de outro elemento. */
-export type Destino = { lugar: Lugar } | { ao_lado_de: string } | { abaixo_de: string }
+/** Where to put the element: at a place on the whole board, or next to/below another element. */
+export type Destination = { lugar: Place } | { ao_lado_de: string } | { abaixo_de: string }
 
-interface Caixa {
+interface Rect {
   x: number
   y: number
   w: number
   h: number
 }
 
-/** Anotação: altura aproximada pelo texto (o renderer mede de verdade; isto só posiciona). */
-const CARACTERES_POR_LINHA = 34
-const ALTURA_LINHA = 26
-const ALTURA_MIN_NOTA = 40
+/** Note: height approximated from the text (the renderer measures it for real; this only positions). */
+const CHARS_PER_LINE = 34
+const LINE_HEIGHT = 26
+const MIN_NOTE_HEIGHT = 40
 
-const alturaNota = (texto: string): number => Math.max(ALTURA_MIN_NOTA, Math.ceil(texto.length / CARACTERES_POR_LINHA) * ALTURA_LINHA)
+const noteHeight = (text: string): number => Math.max(MIN_NOTE_HEIGHT, Math.ceil(text.length / CHARS_PER_LINE) * LINE_HEIGHT)
 
-/** Retângulo da lousa inteira (título + diagrama + anotações). */
-export function caixaDaLousa(view: BoardView): Caixa {
+/** Rectangle of the whole board (title + diagram + notes). */
+export function boardBox(view: BoardView): Rect {
   const h = Math.max(view.areas.diagrama.y + view.areas.diagrama.h, view.areas.notas.y + view.areas.notas.h)
   return { x: 0, y: 0, w: view.areas.titulo.w, h }
 }
 
-/** Tamanho que o elemento ocupa (nó: do layout; anotação: estimado pelo texto). */
-function tamanhoDo(view: BoardView, id: string): Result<{ w: number; h: number }> {
-  const no = view.nos.find((n) => n.id === id)
-  if (no) return { ok: true, value: { w: no.w, h: no.h } }
-  const nota = view.notas.find((n) => n.id === id)
-  if (nota) return { ok: true, value: { w: NOTAS_W, h: alturaNota(nota.texto) } }
-  const tabela = caixaDaTabela(view, id)
-  if (tabela) return { ok: true, value: { w: tabela.w, h: tabela.h } }
+/** Size the element takes (node: from the layout; note: estimated from the text). */
+function sizeOf(view: BoardView, id: string): Result<{ w: number; h: number }> {
+  const node = view.nos.find((n) => n.id === id)
+  if (node) return { ok: true, value: { w: node.w, h: node.h } }
+  const note = view.notas.find((n) => n.id === id)
+  if (note) return { ok: true, value: { w: NOTES_W, h: noteHeight(note.texto) } }
+  const table = tableBox(view, id)
+  if (table) return { ok: true, value: { w: table.w, h: table.h } }
   return { ok: false, error: `O id '${id}' não está na lousa.` }
 }
 
-/** Tabela: a grade (sem o título); a posição dela já vem calculada na view. */
-function caixaDaTabela(view: BoardView, id: string): Caixa | null {
+/** Table: the grid (without the title); its position already comes computed in the view. */
+function tableBox(view: BoardView, id: string): Rect | null {
   const t = view.tabelas.find((x) => x.id === id)
   if (!t) return null
   return { x: t.x, y: t.y, w: t.larguras.reduce((a, b) => a + b, 0), h: t.alturas.reduce((a, b) => a + b, 0) }
 }
 
 /**
- * Caixa conhecida de um alvo. Nós e anotações já posicionadas à mão têm caixa; anotações do
- * empilhamento automático não (a página decide a posição delas), então pedem um lugar antes.
+ * Known box of a target. Nodes and notes already placed by hand have a box; notes in the
+ * automatic stack do not (the page decides their position), so they need a place first.
  */
-function caixaDoAlvo(view: BoardView, id: string): Result<Caixa> {
-  const no = view.nos.find((n) => n.id === id)
-  if (no) return { ok: true, value: { x: no.x, y: no.y, w: no.w, h: no.h } }
-  const nota = view.notas.find((n) => n.id === id)
-  if (nota && nota.x !== undefined && nota.y !== undefined) {
-    const { w, h } = { w: NOTAS_W, h: alturaNota(nota.texto) }
-    return { ok: true, value: { x: nota.x, y: nota.y, w, h } }
+function targetBox(view: BoardView, id: string): Result<Rect> {
+  const node = view.nos.find((n) => n.id === id)
+  if (node) return { ok: true, value: { x: node.x, y: node.y, w: node.w, h: node.h } }
+  const note = view.notas.find((n) => n.id === id)
+  if (note && note.x !== undefined && note.y !== undefined) {
+    const { w, h } = { w: NOTES_W, h: noteHeight(note.texto) }
+    return { ok: true, value: { x: note.x, y: note.y, w, h } }
   }
-  if (nota)
+  if (note)
     return {
       ok: false,
       error: `A anotação '${id}' ainda está no empilhamento automático. Mova-a primeiro com lugar, e depois use ela como referência.`,
     }
-  const tabela = caixaDaTabela(view, id)
-  if (tabela) return { ok: true, value: tabela }
+  const table = tableBox(view, id)
+  if (table) return { ok: true, value: table }
   return { ok: false, error: `O alvo '${id}' não está na lousa.` }
 }
 
-/** Calcula a posição (canto superior esquerdo, em coordenadas da página) do elemento para o destino. */
-export function resolverPosicao(view: BoardView, id: string, destino: Destino): Result<Posicao> {
-  const tamanho = tamanhoDo(view, id)
-  if (!tamanho.ok) return tamanho
-  const { w, h } = tamanho.value
-  if ('lugar' in destino) {
-    const caixa = caixaDaLousa(view)
-    const p = LUGARES[destino.lugar]
-    return { ok: true, value: { x: Math.round(caixa.x + p.x * caixa.w - w / 2), y: Math.round(caixa.y + p.y * caixa.h - h / 2) } }
+/** Computes the element's position (top-left corner, in page coordinates) for the destination. */
+export function resolvePosition(view: BoardView, id: string, destination: Destination): Result<Position> {
+  const size = sizeOf(view, id)
+  if (!size.ok) return size
+  const { w, h } = size.value
+  if ('lugar' in destination) {
+    const box = boardBox(view)
+    const p = PLACES[destination.lugar]
+    return { ok: true, value: { x: Math.round(box.x + p.x * box.w - w / 2), y: Math.round(box.y + p.y * box.h - h / 2) } }
   }
-  const alvoId = 'ao_lado_de' in destino ? destino.ao_lado_de : destino.abaixo_de
-  if (alvoId === id) return { ok: false, error: 'Um elemento não pode ficar em relação a ele mesmo.' }
-  const alvo = caixaDoAlvo(view, alvoId)
-  if (!alvo.ok) return alvo
-  const t = alvo.value
-  if ('ao_lado_de' in destino) return { ok: true, value: { x: t.x + t.w + GAP, y: t.y } }
+  const targetId = 'ao_lado_de' in destination ? destination.ao_lado_de : destination.abaixo_de
+  if (targetId === id) return { ok: false, error: 'Um elemento não pode ficar em relação a ele mesmo.' }
+  const target = targetBox(view, targetId)
+  if (!target.ok) return target
+  const t = target.value
+  if ('ao_lado_de' in destination) return { ok: true, value: { x: t.x + t.w + GAP, y: t.y } }
   return { ok: true, value: { x: t.x, y: t.y + t.h + GAP } }
 }

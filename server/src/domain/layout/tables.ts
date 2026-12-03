@@ -1,57 +1,57 @@
-import type { Tabela, TabelaView } from '../../../../shared/board.ts'
+import type { Table, TableView } from '../../../../shared/board.ts'
 
-/** Medidas aproximadas da fonte "draw" tamanho "s" do tldraw (a página desenha cada célula com essas caixas). */
-const LETRA_W = 9
+/** Approximate measures of tldraw's "draw" font at size "s" (the page draws each cell with these boxes). */
+const LETTER_W = 9
 const PADDING_X = 32
-const LINHA_H = 26
+const LINE_H = 26
 const PADDING_Y = 22
-const COLUNA_MIN = 140
-const COLUNA_MAX = 300
-/** Espaço reservado para o título acima da grade. */
-export const TITULO_TABELA_H = 44
-/** Espaço vertical entre tabelas (e entre o diagrama e a primeira tabela). */
-export const GAP_TABELAS = 48
+const COLUMN_MIN = 140
+const COLUMN_MAX = 300
+/** Space reserved for the title above the grid. */
+export const TABLE_TITLE_H = 44
+/** Vertical space between tables (and between the diagram and the first table). */
+export const TABLE_GAP = 48
 
-const linhasDoTexto = (texto: string, largura: number): number => {
-  const porLinha = Math.max(1, Math.floor((largura - PADDING_X) / LETRA_W))
-  return Math.max(1, ...texto.split('\n').map((p) => Math.ceil(p.length / porLinha) || 1))
+const lineCount = (text: string, width: number): number => {
+  const perLine = Math.max(1, Math.floor((width - PADDING_X) / LETTER_W))
+  return Math.max(1, ...text.split('\n').map((p) => Math.ceil(p.length / perLine) || 1))
 }
 
-/** Larguras por coluna (pelo maior texto, limitada) e alturas por linha (cabeçalho = linha 0, pela célula mais alta). */
-export function medirTabela(t: Tabela): { larguras: number[]; alturas: number[]; w: number; h: number } {
-  const grade = [t.colunas, ...t.linhas]
-  const larguras = t.colunas.map((_, c) => {
-    const maior = Math.max(...grade.map((linha) => Math.max(0, ...(linha[c] ?? '').split('\n').map((p) => p.length))))
-    return Math.min(COLUNA_MAX, Math.max(COLUNA_MIN, maior * LETRA_W + PADDING_X))
+/** Widths per column (from the longest text, capped) and heights per row (header = row 0, from the tallest cell). */
+export function measureTable(t: Table): { larguras: number[]; alturas: number[]; w: number; h: number } {
+  const grid = [t.colunas, ...t.linhas]
+  const widths = t.colunas.map((_, c) => {
+    const largest = Math.max(...grid.map((line) => Math.max(0, ...(line[c] ?? '').split('\n').map((p) => p.length))))
+    return Math.min(COLUMN_MAX, Math.max(COLUMN_MIN, largest * LETTER_W + PADDING_X))
   })
-  const alturas = grade.map((linha) => Math.max(...linha.map((texto, c) => linhasDoTexto(texto, larguras[c]))) * LINHA_H + PADDING_Y)
-  const titulo = t.titulo ? TITULO_TABELA_H : 0
-  return { larguras, alturas, w: larguras.reduce((a, b) => a + b, 0), h: titulo + alturas.reduce((a, b) => a + b, 0) }
+  const heights = grid.map((line) => Math.max(...line.map((text, c) => lineCount(text, widths[c]))) * LINE_H + PADDING_Y)
+  const title = t.titulo ? TABLE_TITLE_H : 0
+  return { larguras: widths, alturas: heights, w: widths.reduce((a, b) => a + b, 0), h: title + heights.reduce((a, b) => a + b, 0) }
 }
 
 /**
- * Empilha as tabelas a partir de `origem` (uma embaixo da outra). Posição fixa (lousa_editar) vence.
- * Devolve as tabelas posicionadas e o tamanho do bloco automático (para a área do diagrama crescer).
+ * Stacks the tables from `origin` (one below the other). A fixed position (lousa_editar) wins.
+ * Returns the positioned tables and the size of the automatic block (so the diagram area grows).
  */
-export function posicionarTabelas(
-  tabelas: readonly Tabela[],
-  origem: { x: number; y: number },
-  fixas: Readonly<Record<string, { x: number; y: number }>>,
-): { tabelas: TabelaView[]; bloco: { w: number; h: number } } {
-  let y = origem.y
+export function positionTables(
+  tables: readonly Table[],
+  source: { x: number; y: number },
+  fixed: Readonly<Record<string, { x: number; y: number }>>,
+): { tabelas: TableView[]; bloco: { w: number; h: number } } {
+  let y = source.y
   let w = 0
-  const posicionadas = tabelas.map((t) => {
-    const m = medirTabela(t)
-    const fixa = fixas[t.id]
-    const topo = fixa ?? { x: origem.x, y }
-    if (!fixa) {
-      y += m.h + GAP_TABELAS
+  const positioned = tables.map((t) => {
+    const m = measureTable(t)
+    const pinned = fixed[t.id]
+    const top = pinned ?? { x: source.x, y }
+    if (!pinned) {
+      y += m.h + TABLE_GAP
       w = Math.max(w, m.w)
     }
-    // posição fixa já é o canto da grade (o resolvedor mede a grade sem o título)
-    const yGrade = fixa ? fixa.y : topo.y + (t.titulo ? TITULO_TABELA_H : 0)
-    return { ...t, x: topo.x, y: yGrade, larguras: m.larguras, alturas: m.alturas }
+    // a fixed position is already the grid's corner (the resolver measures the grid without the title)
+    const gridY = pinned ? pinned.y : top.y + (t.titulo ? TABLE_TITLE_H : 0)
+    return { ...t, x: top.x, y: gridY, larguras: m.larguras, alturas: m.alturas }
   })
-  const h = y > origem.y ? y - origem.y - GAP_TABELAS : 0
-  return { tabelas: posicionadas, bloco: { w, h } }
+  const h = y > source.y ? y - source.y - TABLE_GAP : 0
+  return { tabelas: positioned, bloco: { w, h } }
 }

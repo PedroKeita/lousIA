@@ -1,99 +1,99 @@
 import { createShapeId, toRichText, type Editor, type TLShapeId } from 'tldraw'
-import type { Cor, TabelaView } from '../../../shared/board.ts'
+import type { ColorName, TableView } from '../../../shared/board.ts'
 
-const PREFIXO = 'lousa_tab_'
-/** Altura do título acima da grade (o servidor reserva o mesmo espaço: TITULO_TABELA_H). */
-const TITULO_H = 44
-const PERGUNTA = '?'
+const PREFIX = 'lousa_tab_'
+/** Height of the title above the grid (the server reserves the same space: TABLE_TITLE_H). */
+const TITLE_H = 44
+const QUESTION = '?'
 
-/** Uma forma por célula: `lousa_tab_<id>~<linha>x<coluna>` (linha 0 = cabeçalho); título: `~t`. */
-const celulaId = (tabela: string, linha: number, coluna: number): TLShapeId => createShapeId(`${PREFIXO}${tabela}~${linha}x${coluna}`)
-const tituloId = (tabela: string): TLShapeId => createShapeId(`${PREFIXO}${tabela}~t`)
+/** One shape per cell: `lousa_tab_<id>~<row>x<column>` (row 0 = header); title: `~t`. */
+const cellShapeId = (table: string, line: number, column: number): TLShapeId => createShapeId(`${PREFIX}${table}~${line}x${column}`)
+const titleShapeId = (table: string): TLShapeId => createShapeId(`${PREFIX}${table}~t`)
 
-interface Estilo {
-  color: Cor
+interface CellStyle {
+  color: ColorName
   fill: 'solid' | 'semi' | 'none'
 }
 
-/** Cabeçalho preenchido; primeira coluna (rótulos das linhas) levemente destacada; resto só com borda. */
-export function estiloDaCelula(linha: number, coluna: number, primeiraColunaERotulo: boolean): Estilo {
-  if (linha === 0) return { color: 'light-violet', fill: 'solid' }
-  if (coluna === 0 && primeiraColunaERotulo) return { color: 'violet', fill: 'semi' }
+/** Filled header; first column (row labels) lightly highlighted; the rest only bordered. */
+export function cellStyle(line: number, column: number, firstColumnIsLabels: boolean): CellStyle {
+  if (line === 0) return { color: 'light-violet', fill: 'solid' }
+  if (column === 0 && firstColumnIsLabels) return { color: 'violet', fill: 'semi' }
   return { color: 'grey', fill: 'none' }
 }
 
-/** Se o cabeçalho da 1ª coluna está vazio (ex.: ['', 'A', 'B']), a 1ª coluna é de rótulos das linhas. */
-export const temColunaDeRotulos = (t: Pick<TabelaView, 'colunas'>): boolean => t.colunas[0].trim() === ''
+/** If the 1st column header is empty (e.g. ['', 'A', 'B']), the 1st column holds row labels. */
+export const hasRowLabelColumn = (t: Pick<TableView, 'colunas'>): boolean => t.colunas[0].trim() === ''
 
 /**
- * Desenha as tabelas como grade de retângulos com o texto no meio. Só renderiza: o servidor já
- * mediu larguras e alturas. Cria o que falta, atualiza o que mudou e apaga tabelas que sumiram.
+ * Draws the tables as a grid of rectangles with the text in the middle. Only renders: the server already
+ * measured widths and heights. Creates what is missing, updates what changed and deletes tables that went away.
  */
-export function renderTabelas(editor: Editor, tabelas: readonly TabelaView[], ocultos: ReadonlySet<string>): void {
+export function renderTables(editor: Editor, tables: readonly TableView[], hiddenIds: ReadonlySet<string>): void {
   const wanted = new Set<TLShapeId>()
-  for (const t of tabelas) {
-    const escondida = ocultos.has(t.id)
+  for (const t of tables) {
+    const hidden = hiddenIds.has(t.id)
     if (t.titulo) {
-      const id = tituloId(t.id)
+      const id = titleShapeId(t.id)
       wanted.add(id)
-      upsertTitulo(
+      upsertTitle(
         editor,
         id,
         t.x,
-        t.y - TITULO_H,
+        t.y - TITLE_H,
         t.titulo,
         t.larguras.reduce((a, b) => a + b, 0),
       )
     }
-    const grade = [t.colunas, ...t.linhas]
-    const rotulos = temColunaDeRotulos(t)
+    const grid = [t.colunas, ...t.linhas]
+    const labels = hasRowLabelColumn(t)
     let y = t.y
-    grade.forEach((linha, l) => {
+    grid.forEach((line, l) => {
       let x = t.x
-      linha.forEach((texto, c) => {
-        const id = celulaId(t.id, l, c)
+      line.forEach((text, c) => {
+        const id = cellShapeId(t.id, l, c)
         wanted.add(id)
-        const conteudo = escondida && l > 0 ? PERGUNTA : texto
-        upsertCelula(editor, id, { x, y, w: t.larguras[c], h: t.alturas[l] }, conteudo, estiloDaCelula(l, c, rotulos))
+        const content = hidden && l > 0 ? QUESTION : text
+        upsertCell(editor, id, { x, y, w: t.larguras[c], h: t.alturas[l] }, content, cellStyle(l, c, labels))
         x += t.larguras[c]
       })
       y += t.alturas[l]
     })
   }
-  const sobrando = [...editor.getCurrentPageShapeIds()].filter((id) => id.startsWith(`shape:${PREFIXO}`) && !wanted.has(id))
-  if (sobrando.length) editor.deleteShapes(sobrando)
+  const leftover = [...editor.getCurrentPageShapeIds()].filter((id) => id.startsWith(`shape:${PREFIX}`) && !wanted.has(id))
+  if (leftover.length) editor.deleteShapes(leftover)
 }
 
-function upsertCelula(
+function upsertCell(
   editor: Editor,
   id: TLShapeId,
-  caixa: { x: number; y: number; w: number; h: number },
-  texto: string,
-  estilo: Estilo,
+  box: { x: number; y: number; w: number; h: number },
+  text: string,
+  style: CellStyle,
 ): void {
   const props = {
     geo: 'rectangle' as const,
-    w: caixa.w,
-    h: caixa.h,
-    color: estilo.color,
-    fill: estilo.fill,
+    w: box.w,
+    h: box.h,
+    color: style.color,
+    fill: style.fill,
     dash: 'solid' as const,
     size: 's' as const,
     font: 'draw' as const,
     align: 'middle' as const,
     verticalAlign: 'middle' as const,
-    richText: toRichText(texto),
+    richText: toRichText(text),
   }
-  const existente = editor.getShape(id)
-  if (!existente) {
-    editor.createShape({ id, type: 'geo', x: caixa.x, y: caixa.y, props })
+  const existing = editor.getShape(id)
+  if (!existing) {
+    editor.createShape({ id, type: 'geo', x: box.x, y: box.y, props })
     return
   }
-  editor.updateShape({ id, type: 'geo', x: caixa.x, y: caixa.y, props })
+  editor.updateShape({ id, type: 'geo', x: box.x, y: box.y, props })
 }
 
-function upsertTitulo(editor: Editor, id: TLShapeId, x: number, y: number, texto: string, w: number): void {
-  const props = { richText: toRichText(texto), color: 'violet' as const, font: 'draw' as const, size: 'm' as const, autoSize: false, w }
+function upsertTitle(editor: Editor, id: TLShapeId, x: number, y: number, text: string, w: number): void {
+  const props = { richText: toRichText(text), color: 'violet' as const, font: 'draw' as const, size: 'm' as const, autoSize: false, w }
   if (!editor.getShape(id)) editor.createShape({ id, type: 'text', x, y, props })
   else editor.updateShape({ id, type: 'text', x, y, props })
 }

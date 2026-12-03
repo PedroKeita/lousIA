@@ -1,30 +1,30 @@
 import type { Editor } from 'tldraw'
 
 /**
- * Formas que representam um elemento inteiro da aula: apagar qualquer uma delas apaga o elemento.
- * Legendas de imagem (leg) e cartões da prova (pv) ficam de fora: apagá-los não deve sumir com a imagem
- * nem com a resposta escondida.
+ * Shapes that stand for a whole lesson element: deleting any of them deletes the element.
+ * Image captions (leg) and exam cards (pv) are left out: deleting them must not remove the image
+ * or the hidden answer.
  */
-const FORMA_DE_ELEMENTO = /^shape:lousa_(no|nota|voc|cor|tab)_([a-z0-9_]+)(?:~[a-z0-9]+)?$/
+const ELEMENT_SHAPE = /^shape:lousa_(no|nota|voc|cor|tab)_([a-z0-9_]+)(?:~[a-z0-9]+)?$/
 
-/** Ids dos elementos da aula a partir das formas que o usuário removeu (sem repetição). */
-export function idsApagadosPeloUsuario(formasRemovidas: readonly string[]): string[] {
-  const ids = formasRemovidas.flatMap((forma) => {
-    const m = FORMA_DE_ELEMENTO.exec(forma)
+/** Ids of the lesson elements from the shapes the user removed (no repeats). */
+export function idsDeletedByUser(removedShapes: readonly string[]): string[] {
+  const ids = removedShapes.flatMap((shape) => {
+    const m = ELEMENT_SHAPE.exec(shape)
     return m ? [m[2]] : []
   })
   return [...new Set(ids)]
 }
 
 /**
- * Observa só o que o USUÁRIO apaga (source "user"); o que o renderer faz entra via mergeRemoteChanges.
- * Sem avisar o servidor, o próximo snapshot traria o elemento de volta.
+ * Watches only what the USER deletes (source "user"); what the renderer does comes in through mergeRemoteChanges.
+ * Without telling the server, the next snapshot would bring the element back.
  */
-export function vigiarExclusoes(editor: Editor, enviar: (ids: string[]) => void): () => void {
+export function watchDeletions(editor: Editor, send: (ids: string[]) => void): () => void {
   return editor.store.listen(
     ({ changes }) => {
-      const ids = idsApagadosPeloUsuario(Object.keys(changes.removed))
-      if (ids.length) enviar(ids)
+      const ids = idsDeletedByUser(Object.keys(changes.removed))
+      if (ids.length) send(ids)
     },
     { source: 'user', scope: 'document' },
   )

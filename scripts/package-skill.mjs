@@ -1,5 +1,5 @@
-// Gera dist/professor-lousia.zip para enviar no Claude Desktop (Configurações → Capacidades → Skills).
-// Windows: tar.exe do sistema (bsdtar cria .zip com -a; o tar do Git Bash não). Outros: comando `zip`.
+// Builds dist/professor-lousia.zip to upload in Claude Desktop (Settings → Capabilities → Skills).
+// Windows: the system tar.exe (bsdtar creates .zip with -a; Git Bash's tar does not). Others: the `zip` command.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'

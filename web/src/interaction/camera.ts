@@ -2,95 +2,95 @@ import { Box as TLBox, type Editor, type TLShapeId } from 'tldraw'
 import type { Box, BoardView } from '../../../shared/board.ts'
 
 const MOVE_MS = 450
-/** Margem: conteúdo longe da barra superior e da barra de ferramentas inferior do tldraw. */
+/** Margin: content away from tldraw's top bar and bottom toolbar. */
 const INSET = 96
 const MAX_ZOOM = 1
-/** Depois que o usuário mexe na câmera (ou pede zoom num item), o auto-enquadramento espera isto. */
-export const PAUSA_MS = 15_000
+/** After the user moves the camera (or asks to zoom into an item), the auto-framing waits this long. */
+export const PAUSE_MS = 15_000
 const FOCUS_PADDING = 60
 
 /**
- * Câmera da lousa:
- * - enquadra tudo a cada snapshot (animação suave);
- * - pausa por 15 s quando o usuário dá zoom/arrasta (roda do mouse, pinça, arrastar com o botão/mão);
- * - executa comandos `camera` do servidor (zoom num elemento ou "tudo").
+ * Board camera:
+ * - frames everything on every snapshot (smooth animation);
+ * - pauses for 15 s when the user zooms/drags (mouse wheel, pinch, dragging with the button/hand);
+ * - runs `camera` commands from the server (zoom on an element or "tudo").
  */
 export class BoardCamera {
-  private pausadoAte = 0
-  private ultimoBoard: BoardView | null = null
+  private pausedUntil = 0
+  private lastBoard: BoardView | null = null
 
   constructor(
     private readonly editor: Editor,
     private readonly now: () => number = () => Date.now(),
   ) {}
 
-  /** Chamado pela página quando o usuário interage com a câmera. */
-  pausar(ms = PAUSA_MS): void {
-    this.pausadoAte = this.now() + ms
+  /** Called by the page when the user interacts with the camera. */
+  pause(ms = PAUSE_MS): void {
+    this.pausedUntil = this.now() + ms
   }
 
-  get pausado(): boolean {
-    return this.now() < this.pausadoAte
+  get paused(): boolean {
+    return this.now() < this.pausedUntil
   }
 
-  /** Auto-enquadramento após cada snapshot (respeita a pausa). */
-  aposSnapshot(board: BoardView, animar: boolean): void {
-    this.ultimoBoard = board
-    if (this.pausado) return
-    this.enquadrarTudo(animar)
+  /** Auto-framing after each snapshot (respects the pause). */
+  afterSnapshot(board: BoardView, animate: boolean): void {
+    this.lastBoard = board
+    if (this.paused) return
+    this.frameAll(animate)
   }
 
   /**
-   * Comando do servidor: "tudo" volta ao enquadramento automático; um id aproxima o elemento.
-   * Com `nivel`, centraliza no alvo com zoom exato (1 = 100%) em vez de enquadrar.
+   * Server command: "tudo" goes back to automatic framing; an id zooms into the element.
+   * With `nivel`, centres on the target at an exact zoom (1 = 100%) instead of framing.
    */
-  irPara(alvo: string, shapeIds: TLShapeId[], nivel?: number): boolean {
-    if (alvo === 'tudo') {
-      this.pausadoAte = 0
-      if (nivel === undefined) {
-        this.enquadrarTudo(true)
+  goTo(target: string, shapeIds: TLShapeId[], level?: number): boolean {
+    if (target === 'tudo') {
+      this.pausedUntil = 0
+      if (level === undefined) {
+        this.frameAll(true)
         return true
       }
-      const areas = this.ultimoBoard ? areasDe(this.ultimoBoard).map((b) => new TLBox(b.x, b.y, b.w, b.h)) : []
+      const areas = this.lastBoard ? areasOf(this.lastBoard).map((b) => new TLBox(b.x, b.y, b.w, b.h)) : []
       if (areas.length === 0) return false
-      this.focarEm(TLBox.Common(areas), nivel)
-      this.pausar()
+      this.focusAt(TLBox.Common(areas), level)
+      this.pause()
       return true
     }
     const bounds = shapeIds.map((id) => this.editor.getShapePageBounds(id)).filter((b): b is TLBox => !!b)
     if (bounds.length === 0) return false
-    if (nivel !== undefined) {
-      this.focarEm(TLBox.Common(bounds), nivel)
+    if (level !== undefined) {
+      this.focusAt(TLBox.Common(bounds), level)
     } else {
       this.editor.zoomToBounds(TLBox.Common(bounds).expandBy(FOCUS_PADDING), { inset: INSET, animation: { duration: MOVE_MS } })
     }
-    this.pausar()
+    this.pause()
     return true
   }
 
-  /** Zoom exato: ajusta o nível e centraliza o retângulo na tela (sem enquadrar nem cortar). */
-  private focarEm(box: TLBox, nivel: number): void {
-    // câmera de destino num passo só: o centro do retângulo fica no meio da tela, já no zoom pedido
-    const tela = this.editor.getViewportScreenBounds()
-    const alvo = { x: tela.w / (2 * nivel) - box.center.x, y: tela.h / (2 * nivel) - box.center.y, z: nivel }
-    this.editor.setCamera(alvo, { animation: { duration: MOVE_MS }, force: true })
+  /** Exact zoom: sets the level and centres the rectangle on screen (no framing, no cropping). */
+  private focusAt(box: TLBox, level: number): void {
+    // target camera in a single step: the rectangle's centre goes to the middle of the screen, already at the requested zoom
+    const screen = this.editor.getViewportScreenBounds()
+    const target = { x: screen.w / (2 * level) - box.center.x, y: screen.h / (2 * level) - box.center.y, z: level }
+    this.editor.setCamera(target, { animation: { duration: MOVE_MS }, force: true })
   }
 
-  enquadrarTudo(animar: boolean): void {
-    const board = this.ultimoBoard
-    const boxes: TLBox[] = board ? areasDe(board).map((b) => new TLBox(b.x, b.y, b.w, b.h)) : []
-    const medido = this.editor.getCurrentPageBounds()
-    if (medido) boxes.push(medido)
+  frameAll(animate: boolean): void {
+    const board = this.lastBoard
+    const boxes: TLBox[] = board ? areasOf(board).map((b) => new TLBox(b.x, b.y, b.w, b.h)) : []
+    const measured = this.editor.getCurrentPageBounds()
+    if (measured) boxes.push(measured)
     if (boxes.length === 0) return
     this.editor.zoomToBounds(TLBox.Common(boxes), {
       inset: INSET,
       targetZoom: MAX_ZOOM,
-      ...(animar ? { animation: { duration: MOVE_MS } } : {}),
+      ...(animate ? { animation: { duration: MOVE_MS } } : {}),
     })
   }
 }
 
-const areasDe = (board: BoardView): Box[] => [
+const areasOf = (board: BoardView): Box[] => [
   board.areas.titulo,
   board.areas.diagrama,
   board.areas.notas,
@@ -98,17 +98,17 @@ const areasDe = (board: BoardView): Box[] => [
 ]
 
 /**
- * Liga os gestos do usuário que movem a câmera à pausa do auto-enquadramento.
- * Roda/pinça sempre pausam; arrastar pausa quando é com a ferramenta "mão", botão do meio ou espaço.
+ * Ties the user's camera gestures to the auto-framing pause.
+ * Wheel/pinch always pause; dragging pauses when it uses the "hand" tool, the middle button or space.
  */
-export function pausarAoInteragir(container: HTMLElement, editor: Editor, camera: BoardCamera): () => void {
-  const onWheel = () => camera.pausar()
+export function pauseOnInteraction(container: HTMLElement, editor: Editor, camera: BoardCamera): () => void {
+  const onWheel = () => camera.pause()
   const onPointerDown = (e: PointerEvent) => {
     const panTool = editor.getCurrentToolId() === 'hand'
-    if (panTool || e.button === 1 || editor.inputs.isPanning) camera.pausar()
+    if (panTool || e.button === 1 || editor.inputs.isPanning) camera.pause()
   }
   const onPointerMove = () => {
-    if (editor.inputs.isPanning) camera.pausar()
+    if (editor.inputs.isPanning) camera.pause()
   }
   container.addEventListener('wheel', onWheel, { passive: true })
   container.addEventListener('pointerdown', onPointerDown)

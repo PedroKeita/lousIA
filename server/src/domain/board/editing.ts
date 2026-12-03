@@ -1,135 +1,139 @@
-import { TAMANHOS_TEXTO, type Cor, type TamanhoTexto } from '../../../../shared/board.ts'
-import { todosOsIds, type BoardState, type No, type Nota, type Posicao, type Result } from './lesson.ts'
+import { TEXT_SIZES, type ColorName, type TextSize } from '../../../../shared/board.ts'
+import { allIds, type BoardState, type Node, type Note, type Position, type Result } from './lesson.ts'
 
-export interface ResultadoApagar {
+export interface DeleteResult {
   readonly state: BoardState
   readonly apagados: readonly string[]
   readonly inexistentes: readonly string[]
-  /** Ligações removidas junto com os nós apagados. */
+  /** Edges removed together with the deleted nodes. */
   readonly ligacoesRemovidas: number
 }
 
-/** Apaga elementos pelo id (nós, imagens, anotações). Apagar um nó remove as ligações dele. Nunca falha. */
-export function apagar(state: BoardState, ids: readonly string[]): ResultadoApagar {
-  const alvo = new Set(ids)
-  const existentes = new Set(todosOsIds(state))
-  const apagados = [...alvo].filter((id) => existentes.has(id))
-  const inexistentes = [...alvo].filter((id) => !existentes.has(id))
-  const ligacoes = state.ligacoes.filter((l) => !alvo.has(l.de) && !alvo.has(l.para))
+/** Deletes elements by id (nodes, images, notes). Deleting a node removes its edges. Never fails. */
+export function deleteElements(state: BoardState, ids: readonly string[]): DeleteResult {
+  const target = new Set(ids)
+  const existing = new Set(allIds(state))
+  const deleted = [...target].filter((id) => existing.has(id))
+  const missing = [...target].filter((id) => !existing.has(id))
+  const edges = state.ligacoes.filter((l) => !target.has(l.de) && !target.has(l.para))
   return {
     state: {
       ...state,
-      nos: state.nos.filter((n) => !alvo.has(n.id)),
-      notas: state.notas.filter((n) => !alvo.has(n.id)),
-      correcoes: state.correcoes.filter((c) => !alvo.has(c.id)),
-      vocabulario: state.vocabulario.filter((v) => !alvo.has(v.id)),
-      tabelas: state.tabelas.filter((t) => !alvo.has(t.id)),
-      ocultos: state.ocultos.filter((id) => !alvo.has(id)),
-      ligacoes,
-      posicoes: Object.fromEntries(Object.entries(state.posicoes).filter(([id]) => !alvo.has(id))),
+      nos: state.nos.filter((n) => !target.has(n.id)),
+      notas: state.notas.filter((n) => !target.has(n.id)),
+      correcoes: state.correcoes.filter((c) => !target.has(c.id)),
+      vocabulario: state.vocabulario.filter((v) => !target.has(v.id)),
+      tabelas: state.tabelas.filter((t) => !target.has(t.id)),
+      ocultos: state.ocultos.filter((id) => !target.has(id)),
+      ligacoes: edges,
+      posicoes: Object.fromEntries(Object.entries(state.posicoes).filter(([id]) => !target.has(id))),
     },
-    apagados,
-    inexistentes,
-    ligacoesRemovidas: state.ligacoes.length - ligacoes.length,
+    apagados: deleted,
+    inexistentes: missing,
+    ligacoesRemovidas: state.ligacoes.length - edges.length,
   }
 }
 
-export interface Edicao {
+export interface EditRequest {
   readonly texto?: string
-  readonly tamanho?: TamanhoTexto
-  readonly cor?: Cor
-  /** Anotação: sobe ou desce um degrau de tamanho (pequeno → medio → grande → titulo). */
+  readonly tamanho?: TextSize
+  readonly cor?: ColorName
+  /** Note: goes one size step up or down (pequeno → medio → grande → titulo). */
   readonly ajuste?: 'aumentar' | 'diminuir'
-  /** Nova posição (já resolvida em coordenadas da página); null = volta ao layout automático. */
-  readonly posicao?: Posicao | null
+  /** New position (already resolved in page coordinates); null = back to the automatic layout. */
+  readonly posicao?: Position | null
 }
 
-/** Define ou limpa (null) a posição fixa de um elemento. Função pura. */
-function posicionar(state: BoardState, id: string, posicao: Posicao | null): BoardState {
-  if (posicao === null) {
+/** Sets or clears (null) an element's fixed position. Pure function. */
+function setPosition(state: BoardState, id: string, position: Position | null): BoardState {
+  if (position === null) {
     const { [id]: _removida, ...restantes } = state.posicoes
     return { ...state, posicoes: restantes }
   }
-  return { ...state, posicoes: { ...state.posicoes, [id]: { x: posicao.x, y: posicao.y } } }
+  return { ...state, posicoes: { ...state.posicoes, [id]: { x: position.x, y: position.y } } }
 }
 
-/** Um degrau acima ou abaixo, sem passar das pontas da escala de tamanhos. */
-function degrauDeTamanho(atual: TamanhoTexto, ajuste: 'aumentar' | 'diminuir'): TamanhoTexto {
-  const i = TAMANHOS_TEXTO.indexOf(atual)
-  const j = ajuste === 'aumentar' ? i + 1 : i - 1
-  return TAMANHOS_TEXTO[Math.min(TAMANHOS_TEXTO.length - 1, Math.max(0, j))]
+/** One step up or down, never past the ends of the size scale. */
+function stepTextSize(current: TextSize, adjust: 'aumentar' | 'diminuir'): TextSize {
+  const i = TEXT_SIZES.indexOf(current)
+  const j = adjust === 'aumentar' ? i + 1 : i - 1
+  return TEXT_SIZES[Math.min(TEXT_SIZES.length - 1, Math.max(0, j))]
 }
 
-export interface ResultadoEditar {
+export interface EditResult {
   readonly state: BoardState
   readonly alterado: 'no' | 'imagem' | 'nota'
   readonly avisos: readonly string[]
 }
 
-const ROTULO_MAX = 40
-const LEGENDA_MAX = 80
-const palavras = (s: string) => s.trim().split(/\s+/).length
+const LABEL_MAX = 40
+const CAPTION_MAX = 80
+const words = (s: string) => s.trim().split(/\s+/).length
 
-/** Edita um elemento (conteúdo e/ou posição). Falha se o id não existir ou o texto não couber. */
-export function editar(state: BoardState, id: string, ed: Edicao): Result<ResultadoEditar> {
-  if (ed.posicao === undefined) return editarConteudo(state, id, ed)
-  if (!todosOsIds(state).includes(id)) return idInexistente(state, id)
-  const soPosicao = ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined && ed.ajuste === undefined
-  if (soPosicao) return { ok: true, value: { state: posicionar(state, id, ed.posicao), alterado: tipoDoElemento(state, id), avisos: [] } }
-  const r = editarConteudo(state, id, ed)
+/** Edits an element (content and/or position). Fails if the id does not exist or the text does not fit. */
+export function editElement(state: BoardState, id: string, ed: EditRequest): Result<EditResult> {
+  if (ed.posicao === undefined) return editContent(state, id, ed)
+  if (!allIds(state).includes(id)) return unknownIdError(state, id)
+  const positionOnly = ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined && ed.ajuste === undefined
+  if (positionOnly) return { ok: true, value: { state: setPosition(state, id, ed.posicao), alterado: elementKind(state, id), avisos: [] } }
+  const r = editContent(state, id, ed)
   if (!r.ok) return r
-  return { ok: true, value: { ...r.value, state: posicionar(r.value.state, id, ed.posicao) } }
+  return { ok: true, value: { ...r.value, state: setPosition(r.value.state, id, ed.posicao) } }
 }
 
-const tipoDoElemento = (state: BoardState, id: string): ResultadoEditar['alterado'] => {
-  const no = state.nos.find((n) => n.id === id)
-  if (no) return no.imagem ? 'imagem' : 'no'
+const elementKind = (state: BoardState, id: string): EditResult['alterado'] => {
+  const node = state.nos.find((n) => n.id === id)
+  if (node) return node.imagem ? 'imagem' : 'no'
   return 'nota'
 }
 
-const idInexistente = (state: BoardState, id: string): Result<ResultadoEditar> => ({
+const unknownIdError = (state: BoardState, id: string): Result<EditResult> => ({
   ok: false,
-  error: `O id '${id}' não está na lousa. Ids existentes: ${todosOsIds(state).join(', ') || '(nenhum)'}.`,
+  error: `O id '${id}' não está na lousa. Ids existentes: ${allIds(state).join(', ') || '(nenhum)'}.`,
 })
 
-function editarConteudo(state: BoardState, id: string, ed: Edicao): Result<ResultadoEditar> {
+function editContent(state: BoardState, id: string, ed: EditRequest): Result<EditResult> {
   if (ed.texto === undefined && ed.tamanho === undefined && ed.cor === undefined && ed.ajuste === undefined) {
     return { ok: false, error: 'Informe ao menos um de: texto, tamanho, cor, ajuste (aumentar/diminuir).' }
   }
-  const no = state.nos.find((n) => n.id === id)
-  if (no) return editarNo(state, no, ed)
-  const nota = state.notas.find((n) => n.id === id)
-  if (nota) {
-    const tamanho = ed.tamanho ?? (ed.ajuste ? degrauDeTamanho(nota.tamanho, ed.ajuste) : undefined)
-    const nova: Nota = {
-      ...nota,
+  const node = state.nos.find((n) => n.id === id)
+  if (node) return editNode(state, node, ed)
+  const note = state.notas.find((n) => n.id === id)
+  if (note) {
+    const size = ed.tamanho ?? (ed.ajuste ? stepTextSize(note.tamanho, ed.ajuste) : undefined)
+    const created: Note = {
+      ...note,
       ...(ed.texto !== undefined ? { texto: ed.texto } : {}),
-      ...(tamanho ? { tamanho } : {}),
+      ...(size ? { tamanho: size } : {}),
       ...(ed.cor ? { cor: ed.cor } : {}),
     }
     return {
       ok: true,
-      value: { state: { ...state, notas: state.notas.map((n) => (n.id === id ? nova : n)) }, alterado: 'nota', avisos: [] },
+      value: { state: { ...state, notas: state.notas.map((n) => (n.id === id ? created : n)) }, alterado: 'nota', avisos: [] },
     }
   }
-  return { ok: false, error: `O id '${id}' não está na lousa. Ids existentes: ${todosOsIds(state).join(', ') || '(nenhum)'}.` }
+  return { ok: false, error: `O id '${id}' não está na lousa. Ids existentes: ${allIds(state).join(', ') || '(nenhum)'}.` }
 }
 
-function editarNo(state: BoardState, no: No, ed: Edicao): Result<ResultadoEditar> {
-  const imagem = !!no.imagem
-  const avisos: string[] = []
+function editNode(state: BoardState, node: Node, ed: EditRequest): Result<EditResult> {
+  const image = !!node.imagem
+  const warnings: string[] = []
   if (ed.tamanho || ed.ajuste)
-    avisos.push(imagem ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
-  if (imagem && ed.cor) avisos.push('Imagens não têm cor; cor ignorada.')
+    warnings.push(image ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
+  if (image && ed.cor) warnings.push('Imagens não têm cor; cor ignorada.')
   if (ed.texto !== undefined) {
-    const max = imagem ? LEGENDA_MAX : ROTULO_MAX
+    const max = image ? CAPTION_MAX : LABEL_MAX
     if (ed.texto.length > max)
-      return { ok: false, error: `Texto longo demais para ${imagem ? 'a legenda' : 'o rótulo do nó'} (máx. ${max} caracteres).` }
-    if (!imagem && palavras(ed.texto) > 4) return { ok: false, error: 'Rótulo de nó com no máximo 4 palavras.' }
+      return { ok: false, error: `Texto longo demais para ${image ? 'a legenda' : 'o rótulo do nó'} (máx. ${max} caracteres).` }
+    if (!image && words(ed.texto) > 4) return { ok: false, error: 'Rótulo de nó com no máximo 4 palavras.' }
   }
-  const novo: No = { ...no, ...(ed.texto !== undefined ? { rotulo: ed.texto } : {}), ...(ed.cor && !imagem ? { cor: ed.cor } : {}) }
+  const updated: Node = { ...node, ...(ed.texto !== undefined ? { rotulo: ed.texto } : {}), ...(ed.cor && !image ? { cor: ed.cor } : {}) }
   return {
     ok: true,
-    value: { state: { ...state, nos: state.nos.map((n) => (n.id === no.id ? novo : n)) }, alterado: imagem ? 'imagem' : 'no', avisos },
+    value: {
+      state: { ...state, nos: state.nos.map((n) => (n.id === node.id ? updated : n)) },
+      alterado: image ? 'imagem' : 'no',
+      avisos: warnings,
+    },
   }
 }

@@ -1,59 +1,59 @@
 import type {
-  Cor,
-  Correcao,
-  EstiloNota,
-  Imagem,
-  Marcacao,
-  Tabela,
-  TamanhoTexto,
-  TipoNo,
-  TipoNoView,
-  Vocabulario,
+  ColorName,
+  Correction,
+  NoteStyle,
+  ImageAsset,
+  Markup,
+  Table,
+  TextSize,
+  NodeType,
+  ViewNodeType,
+  Vocabulary,
 } from '../../../../shared/board.ts'
 
-/** Estado semântico da lousa (sem posições). Imutável: toda operação devolve um novo estado. */
-export interface No {
+/** Semantic board state (no positions). Immutable: every operation returns a new state. */
+export interface Node {
   readonly id: string
-  /** Para imagens, é a legenda. */
+  /** For images, this is the caption. */
   readonly rotulo: string
-  readonly tipo: TipoNo | TipoNoView
-  /** Presente quando o nó é uma imagem (já validada e no cache). */
-  readonly imagem?: Imagem
-  /** Cor escolhida com lousa_editar (senão, a cor do tipo). */
-  readonly cor?: Cor
+  readonly tipo: NodeType | ViewNodeType
+  /** Present when the node is an image (already validated and cached). */
+  readonly imagem?: ImageAsset
+  /** Colour chosen with lousa_editar (otherwise, the type's colour). */
+  readonly cor?: ColorName
 }
-export interface Ligacao {
+export interface Edge {
   readonly de: string
   readonly para: string
   readonly rotulo?: string
 }
-export interface Nota {
+export interface Note {
   readonly id: string
   readonly texto: string
-  readonly estilo: EstiloNota
-  readonly tamanho: TamanhoTexto
-  readonly cor?: Cor
+  readonly estilo: NoteStyle
+  readonly tamanho: TextSize
+  readonly cor?: ColorName
 }
 export interface BoardState {
   readonly aulaId: string
   readonly titulo: string | null
-  readonly nos: readonly No[]
-  readonly ligacoes: readonly Ligacao[]
-  readonly notas: readonly Nota[]
-  /** Modo idiomas: frases corrigidas e vocabulário da aula (vão para os flashcards). */
-  readonly correcoes: readonly Correcao[]
-  readonly vocabulario: readonly Vocabulario[]
-  /** Modo prova: ids escondidos (o layout continua igual; a página mostra "?"). */
+  readonly nos: readonly Node[]
+  readonly ligacoes: readonly Edge[]
+  readonly notas: readonly Note[]
+  /** Languages mode: the lesson's corrected sentences and vocabulary (they become flashcards). */
+  readonly correcoes: readonly Correction[]
+  readonly vocabulario: readonly Vocabulary[]
+  /** Exam mode: hidden ids (the layout stays the same; the page shows "?"). */
   readonly ocultos: readonly string[]
-  /** O que o usuário desenhou à mão (fora do layout automático). */
-  readonly marcacoes: readonly Marcacao[]
-  /** Posições que o Claude escolheu (lousa_editar com lugar/ao_lado_de/abaixo_de), em coordenadas da página. Fixas: o layout automático não as move. */
-  readonly posicoes: Readonly<Record<string, Posicao>>
-  /** Tabelas de verdade (grade), ex.: comparações. */
-  readonly tabelas: readonly Tabela[]
+  /** What the user drew by hand (outside the automatic layout). */
+  readonly marcacoes: readonly Markup[]
+  /** Positions Claude chose (lousa_editar with lugar/ao_lado_de/abaixo_de), in page coordinates. Fixed: the automatic layout does not move them. */
+  readonly posicoes: Readonly<Record<string, Position>>
+  /** Real tables (grid), e.g. comparisons. */
+  readonly tabelas: readonly Table[]
 }
 
-export interface Posicao {
+export interface Position {
   readonly x: number
   readonly y: number
 }
@@ -74,12 +74,12 @@ export const EMPTY_BOARD: BoardState = {
   tabelas: [],
 }
 
-export function limpar(state: BoardState, titulo: string): BoardState {
-  return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo }
+export function clearBoard(state: BoardState, title: string): BoardState {
+  return { ...EMPTY_BOARD, aulaId: String(Number(state.aulaId) + 1), titulo: title }
 }
 
-/** Todos os ids da lousa (nós, imagens e anotações) num único espaço: nenhum id se repete entre tipos. */
-export function todosOsIds(state: BoardState): string[] {
+/** Every id on the board (nodes, images and notes) in a single space: no id repeats across types. */
+export function allIds(state: BoardState): string[] {
   return [
     ...state.nos.map((n) => n.id),
     ...state.notas.map((n) => n.id),
@@ -89,22 +89,22 @@ export function todosOsIds(state: BoardState): string[] {
   ]
 }
 
-/** Ids presentes em `depois` que não estavam em `antes` (para as respostas listarem o que foi criado). */
-export function idsCriados(antes: BoardState, depois: BoardState): string[] {
-  if (antes.aulaId !== depois.aulaId) return todosOsIds(depois)
-  const velhos = new Set(todosOsIds(antes))
-  return todosOsIds(depois).filter((id) => !velhos.has(id))
+/** Ids present in `after` that were not in `before` (so responses can list what was created). */
+export function createdIds(before: BoardState, after: BoardState): string[] {
+  if (before.aulaId !== after.aulaId) return allIds(after)
+  const old = new Set(allIds(before))
+  return allIds(after).filter((id) => !old.has(id))
 }
 
-/** Próximo id livre no formato <prefixo>_N. */
-export function gerarId(state: BoardState, prefixo: string, n: number): string {
-  const usados = new Set(todosOsIds(state))
-  while (usados.has(`${prefixo}_${n}`)) n++
-  return `${prefixo}_${n}`
+/** Next free id in the form <prefix>_N. */
+export function nextId(state: BoardState, prefix: string, n: number): string {
+  const used = new Set(allIds(state))
+  while (used.has(`${prefix}_${n}`)) n++
+  return `${prefix}_${n}`
 }
 
-export function idLivre(state: BoardState, id: string | undefined): Result<null> {
-  if (id && todosOsIds(state).includes(id))
+export function ensureIdFree(state: BoardState, id: string | undefined): Result<null> {
+  if (id && allIds(state).includes(id))
     return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
   return { ok: true, value: null }
 }

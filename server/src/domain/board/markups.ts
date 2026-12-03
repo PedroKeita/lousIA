@@ -1,14 +1,14 @@
-import type { Marcacao } from '../../../../shared/board.ts'
+import type { Markup } from '../../../../shared/board.ts'
 import type { BoardState } from './lesson.ts'
 
 /**
- * Troca as marcações do usuário (a página manda a lista completa).
- * Ignora mensagens de outra aula. Devolve o MESMO estado se nada mudou (evita loops e gravações inúteis).
- * NÃO descarta ids que esta instância ainda não conhece: com várias instâncias (relay), o elemento pode
- * ter acabado de ser criado em outra; o resumo (lousa_ler) é quem lida com ids que não existem mais.
+ * Replaces the user's markups (the page sends the full list).
+ * Ignores messages from another lesson. Returns the SAME state if nothing changed (avoids loops and useless writes).
+ * Does NOT drop ids this instance does not know yet: with several instances (relay), the element may
+ * have just been created in another one; the summary (lousa_ler) is what handles ids that no longer exist.
  */
-export function definirMarcacoes(state: BoardState, aulaId: string, itens: readonly Marcacao[]): BoardState {
-  if (aulaId !== state.aulaId) return state
-  if (JSON.stringify(itens) === JSON.stringify(state.marcacoes)) return state
-  return { ...state, marcacoes: [...itens] }
+export function setMarkups(state: BoardState, lessonId: string, items: readonly Markup[]): BoardState {
+  if (lessonId !== state.aulaId) return state
+  if (JSON.stringify(items) === JSON.stringify(state.marcacoes)) return state
+  return { ...state, marcacoes: [...items] }
 }

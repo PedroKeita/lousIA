@@ -1,34 +1,39 @@
 import type { Box } from '../../../../shared/board.ts'
 
-/** Áreas fixas da lousa (coordenadas de página do tldraw). */
-export const TITULO: Box = { x: 0, y: 0, w: 900, h: 70 }
+/** Fixed board areas (tldraw page coordinates). */
+export const TITLE: Box = { x: 0, y: 0, w: 900, h: 70 }
 export const GAP = 64
-export const NOTAS_W = 320
+export const NOTES_W = 320
 
-/** O diagrama começa logo abaixo do título. */
-export const DIAGRAMA_ORIGEM = { x: 0, y: TITULO.h + 40 }
+/** The diagram starts right below the title. */
+export const DIAGRAM_ORIGIN = { x: 0, y: TITLE.h + 40 }
 
-/** Tamanho mínimo da área do diagrama: evita zoom exagerado no começo da aula. */
-const DIAGRAMA_MIN = { w: 760, h: 420 }
+/** Minimum size of the diagram area: avoids extreme zoom at the start of the lesson. */
+const DIAGRAM_MIN = { w: 760, h: 420 }
 
-/** Largura da coluna "Correções" (modo idiomas). */
-const CORRECOES_W = 360
+/** Width of the "Correções" column (languages mode). */
+const CORRECTIONS_W = 360
 
-/** Monta as áreas (título, diagrama, anotações e, no modo idiomas, correções) a partir do tamanho real do diagrama. */
+/** Builds the areas (title, diagram, notes and, in languages mode, corrections) from the diagram's real size. */
 export function areas(
-  diagrama: { w: number; h: number },
-  comCorrecoes = false,
+  diagram: { w: number; h: number },
+  withCorrections = false,
 ): { titulo: Box; diagrama: Box; notas: Box; correcoes?: Box } {
-  // aula sem diagrama (ex.: modo idiomas): as colunas começam na esquerda, sem espaço vazio reservado
-  const semDiagrama = diagrama.w === 0
+  // lesson without a diagram (e.g. languages mode): the columns start on the left, with no empty space reserved
+  const noDiagram = diagram.w === 0
   const d: Box = {
-    ...DIAGRAMA_ORIGEM,
-    w: semDiagrama ? 0 : Math.max(DIAGRAMA_MIN.w, diagrama.w),
-    h: Math.max(DIAGRAMA_MIN.h, diagrama.h),
+    ...DIAGRAM_ORIGIN,
+    w: noDiagram ? 0 : Math.max(DIAGRAM_MIN.w, diagram.w),
+    h: Math.max(DIAGRAM_MIN.h, diagram.h),
   }
-  const notas: Box = { x: semDiagrama ? d.x : d.x + d.w + GAP, y: d.y, w: NOTAS_W, h: d.h }
-  // modo idiomas: coluna "Correções" à direita das anotações (só existe quando há correções)
-  const correcoes: Box | undefined = comCorrecoes ? { x: notas.x + notas.w + GAP, y: d.y, w: CORRECOES_W, h: d.h } : undefined
-  const direita = correcoes ? correcoes.x + correcoes.w : notas.x + notas.w
-  return { titulo: { ...TITULO, w: Math.max(TITULO.w, direita) }, diagrama: d, notas, ...(correcoes ? { correcoes } : {}) }
+  const notes: Box = { x: noDiagram ? d.x : d.x + d.w + GAP, y: d.y, w: NOTES_W, h: d.h }
+  // languages mode: "Correções" column to the right of the notes (only exists when there are corrections)
+  const corrections: Box | undefined = withCorrections ? { x: notes.x + notes.w + GAP, y: d.y, w: CORRECTIONS_W, h: d.h } : undefined
+  const right = corrections ? corrections.x + corrections.w : notes.x + notes.w
+  return {
+    titulo: { ...TITLE, w: Math.max(TITLE.w, right) },
+    diagrama: d,
+    notas: notes,
+    ...(corrections ? { correcoes: corrections } : {}),
+  }
 }

@@ -1,36 +1,36 @@
 import { b64Vecs, createShapeId, type Editor, type TLShapeId } from 'tldraw'
-import type { EstiloDestaque } from '../../../shared/board.ts'
+import type { HighlightStyle } from '../../../shared/board.ts'
 
-const DURACAO_MS = 3000
-const PISCAR_MS = 250
-const MARGEM = 14
-/** Traço à mão: dá quase uma volta e meia, com leve variação de raio (não parece um círculo perfeito). */
-const VOLTAS_TRACO = 1.15
-const PASSOS_TRACO = 48
-const TREMOR = 0.04
+const DURATION_MS = 3000
+const BLINK_MS = 250
+const MARGIN = 14
+/** Hand-drawn stroke: almost one and a half turns, with a slight radius variation (does not look like a perfect circle). */
+const STROKE_TURNS = 1.15
+const STROKE_STEPS = 48
+const JITTER = 0.04
 
 /**
- * Pontos de um círculo desenhado à mão, em coordenadas locais do traço (centro em (r, r)).
- * Um traço `draw` do tldraw: o mesmo pincel que o usuário usa.
+ * Points of a hand-drawn circle, in the stroke's local coordinates (centre at (r, r)).
+ * A tldraw `draw` stroke: the same brush the user uses.
  */
-function pontosCirculoMao(r: number): { x: number; y: number }[] {
-  return Array.from({ length: PASSOS_TRACO + 1 }, (_, i) => {
-    const t = (i / PASSOS_TRACO) * VOLTAS_TRACO * 2 * Math.PI
-    const raioLocal = r * (1 + TREMOR * Math.sin(3 * t))
-    return { x: r + raioLocal * Math.cos(t), y: r + raioLocal * Math.sin(t) }
+function handDrawnCirclePoints(r: number): { x: number; y: number }[] {
+  return Array.from({ length: STROKE_STEPS + 1 }, (_, i) => {
+    const t = (i / STROKE_STEPS) * STROKE_TURNS * 2 * Math.PI
+    const localRadius = r * (1 + JITTER * Math.sin(3 * t))
+    return { x: r + localRadius * Math.cos(t), y: r + localRadius * Math.sin(t) }
   })
 }
 
 /**
- * Círculo temporário, desenhado à mão (tldraw `draw`), num ponto DENTRO do elemento `alvos[0]`
- * (ex.: um estado num mapa). (x, y) e raio são relativos à caixa do elemento (0..1).
+ * Temporary hand-drawn circle (tldraw `draw`) at a point INSIDE the element `targets[0]`
+ * (e.g. a state on a map). (x, y) and radius are relative to the element's box (0..1).
  */
-export function circularEm(editor: Editor, alvos: TLShapeId[], x: number, y: number, raio: number, duracao = DURACAO_MS): boolean {
-  const caixa = alvos.map((id) => editor.getShapePageBounds(id)).find((b) => !!b)
-  if (!caixa) return false
-  const cx = caixa.minX + x * caixa.w
-  const cy = caixa.minY + y * caixa.h
-  const r = raio * Math.max(caixa.w, caixa.h)
+export function circleAt(editor: Editor, targets: TLShapeId[], x: number, y: number, radius: number, duration = DURATION_MS): boolean {
+  const box = targets.map((id) => editor.getShapePageBounds(id)).find((b) => !!b)
+  if (!box) return false
+  const cx = box.minX + x * box.w
+  const cy = box.minY + y * box.h
+  const r = radius * Math.max(box.w, box.h)
   const id = tmpId()
   editor.createShape({
     id,
@@ -45,46 +45,46 @@ export function circularEm(editor: Editor, alvos: TLShapeId[], x: number, y: num
       isComplete: true,
       isClosed: false,
       isPen: false,
-      segments: [{ type: 'free', path: b64Vecs.encodePoints2D(pontosCirculoMao(r)) }],
+      segments: [{ type: 'free', path: b64Vecs.encodePoints2D(handDrawnCirclePoints(r)) }],
     },
   })
   setTimeout(() => {
     if (editor.getShape(id)) editor.deleteShapes([id])
-  }, duracao)
+  }, duration)
   return true
 }
 
-let contador = 0
-const tmpId = () => createShapeId(`lousa_tmp_${Date.now()}_${contador++}`)
+let counter = 0
+const tmpId = () => createShapeId(`lousa_tmp_${Date.now()}_${counter++}`)
 
 /**
- * Destaque temporário (~3 s) desenhado só na página: não muda o estado da lousa.
- * Formas temporárias usam o prefixo `lousa_tmp_` (nunca viram marcações do usuário).
+ * Temporary highlight (~3 s) drawn only on the page: it does not change the board state.
+ * Temporary shapes use the `lousa_tmp_` prefix (they never become user markups).
  */
-export function destacar(editor: Editor, alvos: TLShapeId[], estilo: EstiloDestaque, duracao = DURACAO_MS): boolean {
-  const bounds = alvos.map((id) => editor.getShapePageBounds(id)).filter((b) => !!b)
+export function highlight(editor: Editor, targets: TLShapeId[], style: HighlightStyle, duration = DURATION_MS): boolean {
+  const bounds = targets.map((id) => editor.getShapePageBounds(id)).filter((b) => !!b)
   if (bounds.length === 0) return false
-  const minX = Math.min(...bounds.map((b) => b.minX)) - MARGEM
-  const minY = Math.min(...bounds.map((b) => b.minY)) - MARGEM
-  const maxX = Math.max(...bounds.map((b) => b.maxX)) + MARGEM
-  const maxY = Math.max(...bounds.map((b) => b.maxY)) + MARGEM
+  const minX = Math.min(...bounds.map((b) => b.minX)) - MARGIN
+  const minY = Math.min(...bounds.map((b) => b.minY)) - MARGIN
+  const maxX = Math.max(...bounds.map((b) => b.maxX)) + MARGIN
+  const maxY = Math.max(...bounds.map((b) => b.maxY)) + MARGIN
 
-  if (estilo === 'piscar') {
-    piscar(editor, alvos, duracao)
+  if (style === 'piscar') {
+    blink(editor, targets, duration)
     return true
   }
 
   const id = tmpId()
-  if (estilo === 'circular') {
+  if (style === 'circular') {
     editor.createShape({
       id,
       type: 'geo',
-      x: minX - MARGEM,
-      y: minY - MARGEM,
+      x: minX - MARGIN,
+      y: minY - MARGIN,
       props: {
         geo: 'ellipse',
-        w: maxX - minX + MARGEM * 2,
-        h: maxY - minY + MARGEM * 2,
+        w: maxX - minX + MARGIN * 2,
+        h: maxY - minY + MARGIN * 2,
         color: 'red',
         dash: 'draw',
         fill: 'none',
@@ -110,20 +110,20 @@ export function destacar(editor: Editor, alvos: TLShapeId[], estilo: EstiloDesta
   }
   setTimeout(() => {
     if (editor.getShape(id)) editor.deleteShapes([id])
-  }, duracao)
+  }, duration)
   return true
 }
 
-function piscar(editor: Editor, alvos: TLShapeId[], duracao: number): void {
-  let visivel = true
+function blink(editor: Editor, targets: TLShapeId[], duration: number): void {
+  let visible = true
   const timer = setInterval(() => {
-    visivel = !visivel
-    const existentes = alvos.filter((id) => editor.getShape(id))
-    editor.updateShapes(existentes.map((id) => ({ id, type: editor.getShape(id)!.type, opacity: visivel ? 1 : 0.15 })))
-  }, PISCAR_MS)
+    visible = !visible
+    const existing = targets.filter((id) => editor.getShape(id))
+    editor.updateShapes(existing.map((id) => ({ id, type: editor.getShape(id)!.type, opacity: visible ? 1 : 0.15 })))
+  }, BLINK_MS)
   setTimeout(() => {
     clearInterval(timer)
-    const existentes = alvos.filter((id) => editor.getShape(id))
-    editor.updateShapes(existentes.map((id) => ({ id, type: editor.getShape(id)!.type, opacity: 1 })))
-  }, duracao)
+    const existing = targets.filter((id) => editor.getShape(id))
+    editor.updateShapes(existing.map((id) => ({ id, type: editor.getShape(id)!.type, opacity: 1 })))
+  }, duration)
 }

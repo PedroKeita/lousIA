@@ -1,8 +1,8 @@
 /**
- * Lugares descritos em palavras, convertidos para posições relativas (0..1) dentro da caixa de um elemento.
- * Assim o Claude diz "canto superior direito" e a lousa calcula o ponto, sem coordenadas de layout.
+ * Places described in words, turned into relative positions (0..1) inside an element's box.
+ * So Claude says "top right corner" and the board computes the point, without layout coordinates.
  */
-export const LUGARES = {
+export const PLACES = {
   centro: { x: 0.5, y: 0.5 },
   cima: { x: 0.5, y: 0.15 },
   baixo: { x: 0.5, y: 0.85 },
@@ -14,11 +14,11 @@ export const LUGARES = {
   canto_inferior_direito: { x: 0.85, y: 0.85 },
 } as const
 
-export type Lugar = keyof typeof LUGARES
+export type Place = keyof typeof PLACES
 
-/** Ponto relativo a partir do lugar com nome ou das coordenadas numéricas (x, y entre 0 e 1). */
-export function pontoDe(lugar: Lugar | undefined, x: number | undefined, y: number | undefined): { x: number; y: number } | null {
-  if (lugar) return LUGARES[lugar]
+/** Relative point from a named place or from numeric coordinates (x, y between 0 and 1). */
+export function pointFor(place: Place | undefined, x: number | undefined, y: number | undefined): { x: number; y: number } | null {
+  if (place) return PLACES[place]
   if (x !== undefined && y !== undefined) return { x, y }
   return null
 }

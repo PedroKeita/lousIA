@@ -3,56 +3,56 @@ import type { Result } from '../../domain/board/lesson.ts'
 
 export const MAX_SVG_BYTES = 20 * 1024
 
-const PROIBIDO = /<\s*(script|foreignObject|iframe|embed|object)\b|\son[a-z]+\s*=|javascript:/i
-const HREF_EXTERNO = /(?:xlink:)?href\s*=\s*["'](?!#)/i
+const FORBIDDEN = /<\s*(script|foreignObject|iframe|embed|object)\b|\son[a-z]+\s*=|javascript:/i
+const EXTERNAL_HREF = /(?:xlink:)?href\s*=\s*["'](?!#)/i
 /**
- * url(...) só pode apontar para dentro do próprio SVG (ex.: gradiente url(#g)); @import e
- * escapes CSS (barra invertida dentro de style) são recusados, pois driblariam essa checagem.
- * Defesa em profundidade: hoje o SVG é exibido via <img> (que nunca busca nada externo), mas
- * isso deixaria de valer se alguém o embutisse no HTML.
+ * url(...) may only point inside the SVG itself (e.g. gradient url(#g)); @import and
+ * CSS escapes (backslash inside style) are rejected because they would get around that check.
+ * Defence in depth: today the SVG is shown through <img> (which never fetches anything external), but
+ * that would stop holding if someone inlined it into the HTML.
  */
-const URL_EXTERNA = /url\(\s*["']?(?!#)|@import|style\s*=\s*["'][^"']*\\/i
-/** Tamanho de referência quando o SVG não declara viewBox nem width/height. */
-const VIEWBOX_PADRAO = '0 0 512 512'
+const EXTERNAL_URL = /url\(\s*["']?(?!#)|@import|style\s*=\s*["'][^"']*\\/i
+/** Reference size when the SVG declares neither viewBox nor width/height. */
+const DEFAULT_VIEWBOX = '0 0 512 512'
 
 /**
- * Sanitiza um SVG: sem script, sem foreignObject, sem eventos on*, sem links/url externos.
- * Mantém <use> e cores em style (com referências internas). Sem dimensões, usa um viewBox padrão.
- * Depois verifica de novo o resultado; se sobrou algo proibido, recusa.
+ * Sanitizes an SVG: no script, no foreignObject, no on* events, no external links/urls.
+ * Keeps <use> and colours in style (with internal references). Without dimensions, uses a default viewBox.
+ * Then checks the result again; if anything forbidden is left, rejects it.
  */
-export function sanitizarSvg(svg: string, limite = MAX_SVG_BYTES): Result<string> {
+export function sanitizeSvg(svg: string, limit = MAX_SVG_BYTES): Result<string> {
   const bytes = Buffer.byteLength(svg, 'utf8')
-  if (bytes > limite)
-    return { ok: false, error: `O SVG tem ${Math.ceil(bytes / 1024)} KB (limite ${Math.round(limite / 1024)} KB). Simplifique o desenho.` }
+  if (bytes > limit)
+    return { ok: false, error: `O SVG tem ${Math.ceil(bytes / 1024)} KB (limite ${Math.round(limit / 1024)} KB). Simplifique o desenho.` }
   if (!/<svg[\s>]/i.test(svg)) return { ok: false, error: 'Envie um documento SVG começando com <svg ...>.' }
 
-  const limpo = DOMPurify.sanitize(svg, {
+  const clean = DOMPurify.sanitize(svg, {
     USE_PROFILES: { svg: true, svgFilters: true },
-    // o perfil SVG do DOMPurify não traz <use>: liberamos (href interno é filtrado abaixo)
+    // DOMPurify's SVG profile has no <use>: we allow it (internal href is filtered below)
     ADD_TAGS: ['use'],
-    // <style> fica de fora: @import e escapes CSS escapariam da checagem de url(); o atributo style fica
+    // <style> stays out: @import and CSS escapes would get around the url() check; the style attribute stays
     FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'embed', 'object', 'style'],
     ALLOW_UNKNOWN_PROTOCOLS: false,
   })
-  // remove qualquer href que não seja âncora interna
-  const semHref = limpo.replace(/\s(?:xlink:)?href\s*=\s*(["'])(?!#)[^"']*\1/gi, '')
+  // removes any href that is not an internal anchor
+  const withoutHref = clean.replace(/\s(?:xlink:)?href\s*=\s*(["'])(?!#)[^"']*\1/gi, '')
 
-  if (!/<svg[\s>]/i.test(semHref)) return { ok: false, error: 'O SVG ficou vazio depois da limpeza. Use só formas, caminhos e texto.' }
-  if (PROIBIDO.test(semHref) || HREF_EXTERNO.test(semHref) || URL_EXTERNA.test(semHref)) {
+  if (!/<svg[\s>]/i.test(withoutHref)) return { ok: false, error: 'O SVG ficou vazio depois da limpeza. Use só formas, caminhos e texto.' }
+  if (FORBIDDEN.test(withoutHref) || EXTERNAL_HREF.test(withoutHref) || EXTERNAL_URL.test(withoutHref)) {
     return { ok: false, error: 'O SVG contém conteúdo não permitido (script, eventos ou links/url externos).' }
   }
-  return { ok: true, value: semHref.startsWith('<svg') ? withDimensoes(withNamespace(semHref)) : semHref }
+  return { ok: true, value: withoutHref.startsWith('<svg') ? withDimensions(withNamespace(withoutHref)) : withoutHref }
 }
 
-/** <img> exige o namespace para renderizar SVG. */
+/** <img> needs the namespace to render SVG. */
 function withNamespace(svg: string): string {
   return /xmlns\s*=/.test(svg.slice(0, 300)) ? svg : svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"')
 }
 
-/** Sem viewBox nem width+height, o SVG não tem tamanho para ser exibido: usa o padrão. */
-function withDimensoes(svg: string): string {
-  const abertura = svg.match(/<svg[^>]*>/i)?.[0] ?? ''
-  const temViewBox = /\sviewBox\s*=/i.test(abertura)
-  const temTamanho = /\swidth\s*=/i.test(abertura) && /\sheight\s*=/i.test(abertura)
-  return temViewBox || temTamanho ? svg : svg.replace(/<svg/i, `<svg viewBox="${VIEWBOX_PADRAO}"`)
+/** Without viewBox or width+height the SVG has no size to be displayed: use the default. */
+function withDimensions(svg: string): string {
+  const opening = svg.match(/<svg[^>]*>/i)?.[0] ?? ''
+  const hasViewBox = /\sviewBox\s*=/i.test(opening)
+  const hasSize = /\swidth\s*=/i.test(opening) && /\sheight\s*=/i.test(opening)
+  return hasViewBox || hasSize ? svg : svg.replace(/<svg/i, `<svg viewBox="${DEFAULT_VIEWBOX}"`)
 }

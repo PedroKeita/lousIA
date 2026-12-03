@@ -1,19 +1,19 @@
 import { z } from 'zod'
 
 /**
- * Contrato entre servidor e página.
- * O servidor é a fonte da verdade e manda SEMPRE a lousa inteira, já posicionada.
+ * Contract between server and page.
+ * The server is the source of truth and ALWAYS sends the whole board, already positioned.
  */
 
-export const MAX_NOS = 12
+export const MAX_NODES = 12
 
-export const TIPOS_NO = ['ator', 'processo', 'dado', 'conceito', 'externo'] as const
-export const ESTILOS_NOTA = ['palavra-chave', 'lista', 'formula'] as const
+export const NODE_TYPES = ['ator', 'processo', 'dado', 'conceito', 'externo'] as const
+export const NOTE_STYLES = ['palavra-chave', 'lista', 'formula'] as const
 
-export const TAMANHOS_IMAGEM = ['pequena', 'media', 'grande'] as const
-export const TAMANHOS_TEXTO = ['pequeno', 'medio', 'grande', 'titulo'] as const
-/** Paleta fechada: os nomes de cor do tldraw (nada de hex). */
-export const CORES = [
+export const IMAGE_SIZES = ['pequena', 'media', 'grande'] as const
+export const TEXT_SIZES = ['pequeno', 'medio', 'grande', 'titulo'] as const
+/** Closed palette: tldraw's colour names (no hex). */
+export const COLORS = [
   'black',
   'grey',
   'light-violet',
@@ -28,133 +28,133 @@ export const CORES = [
   'red',
   'white',
 ] as const
-/** No snapshot, um nó pode ser também uma imagem (criado por lousa_imagem / lousa_ilustracao). */
-export const TIPOS_NO_VIEW = [...TIPOS_NO, 'imagem'] as const
+/** In the snapshot a node can also be an image (created by lousa_imagem / lousa_ilustracao). */
+export const VIEW_NODE_TYPES = [...NODE_TYPES, 'imagem'] as const
 
-export type TipoNo = (typeof TIPOS_NO)[number]
-export type TipoNoView = (typeof TIPOS_NO_VIEW)[number]
-export type EstiloNota = (typeof ESTILOS_NOTA)[number]
-export type TamanhoImagem = (typeof TAMANHOS_IMAGEM)[number]
-export type TamanhoTexto = (typeof TAMANHOS_TEXTO)[number]
-export type Cor = (typeof CORES)[number]
+export type NodeType = (typeof NODE_TYPES)[number]
+export type ViewNodeType = (typeof VIEW_NODE_TYPES)[number]
+export type NoteStyle = (typeof NOTE_STYLES)[number]
+export type ImageSize = (typeof IMAGE_SIZES)[number]
+export type TextSize = (typeof TEXT_SIZES)[number]
+export type ColorName = (typeof COLORS)[number]
 
-/** Altura reservada para a legenda embaixo da imagem (dentro da caixa do nó). */
-export const LEGENDA_H = 44
-const LEGENDA_LINHA_H = 22
-const LEGENDA_LETRA_W = 8.5
+/** Height reserved for the caption below the image (inside the node box). */
+export const CAPTION_H = 44
+const CAPTION_LINE_H = 22
+const CAPTION_LETTER_W = 8.5
 
-/** Altura reservada para a legenda: cresce com o número de linhas (legenda longa não invade o nó de baixo). */
-export function alturaLegenda(texto: string, largura: number): number {
-  const porLinha = Math.max(8, Math.floor(largura / LEGENDA_LETRA_W))
-  const linhas = Math.max(1, Math.ceil(texto.length / porLinha))
-  return Math.max(LEGENDA_H, linhas * LEGENDA_LINHA_H + 12)
+/** Height reserved for the caption: grows with the number of lines (a long caption never runs into the node below). */
+export function captionHeight(text: string, width: number): number {
+  const perLine = Math.max(8, Math.floor(width / CAPTION_LETTER_W))
+  const lines = Math.max(1, Math.ceil(text.length / perLine))
+  return Math.max(CAPTION_H, lines * CAPTION_LINE_H + 12)
 }
 
-export const ImagemSchema = z.object({
-  /** Sempre servida pelo próprio servidor da lousa. */
+export const ImageSchema = z.object({
+  /** Always served by the board's own server. */
   src: z.string().regex(/^\/imagens\/[a-f0-9]{64}\.(png|jpg|webp|gif|svg)$/),
   mime: z.string(),
-  /** Tamanho de exibição da imagem (sem a legenda). */
+  /** Display size of the image (without the caption). */
   w: z.number().positive(),
   h: z.number().positive(),
 })
-export type Imagem = z.infer<typeof ImagemSchema>
+export type ImageAsset = z.infer<typeof ImageSchema>
 
 const BoxSchema = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
 export type Box = z.infer<typeof BoxSchema>
 
-export const IDIOMAS = ['en', 'es'] as const
+export const LANGUAGES = ['en', 'es'] as const
 
 /** Modo idiomas: frase corrigida (o errado aparece riscado em vermelho, o certo em verde). */
-export const CorrecaoSchema = z.object({
+export const CorrectionSchema = z.object({
   id: z.string().max(32),
   errado: z.string().max(300),
   certo: z.string().max(300),
   explicacao: z.string().max(300).optional(),
-  idioma: z.enum(IDIOMAS),
+  idioma: z.enum(LANGUAGES),
 })
-export type Correcao = z.infer<typeof CorrecaoSchema>
+export type Correction = z.infer<typeof CorrectionSchema>
 
-/** Modo idiomas: cartão de vocabulário (fica na coluna de anotações). */
-export const VocabularioSchema = z.object({
+/** Languages mode: vocabulary card (lives in the notes column). */
+export const VocabularySchema = z.object({
   id: z.string().max(32),
   palavra: z.string().max(80),
   traducao: z.string().max(120),
   exemplo: z.string().max(300),
-  idioma: z.enum(IDIOMAS),
+  idioma: z.enum(LANGUAGES),
 })
-export type Vocabulario = z.infer<typeof VocabularioSchema>
+export type Vocabulary = z.infer<typeof VocabularySchema>
 
-export const MAX_MARCACOES = 100
-export const MAX_MARCACAO_BYTES = 50 * 1024
-const TIPOS_MARCACAO = ['desenho', 'texto', 'forma', 'seta', 'outro'] as const
+export const MAX_MARKUPS = 100
+export const MAX_MARKUP_BYTES = 50 * 1024
+const MARKUP_TYPES = ['desenho', 'texto', 'forma', 'seta', 'outro'] as const
 
 /**
- * Algo que o USUÁRIO desenhou/escreveu à mão na página. Não entra no layout automático.
- * `cobre` = elementos inteiros dentro da marcação; `toca` = elementos que ela cruza.
- * `shape` = registro da forma no tldraw, para a página recriá-la ao recarregar.
+ * Something the USER drew/wrote by hand on the page. It is not part of the automatic layout.
+ * `cobre` = whole elements inside the markup; `toca` = elements it crosses.
+ * `shape` = the tldraw shape record, so the page can recreate it on reload.
  */
-export const MarcacaoSchema = z.object({
+export const MarkupSchema = z.object({
   id: z.string().min(1).max(80),
-  tipo: z.enum(TIPOS_MARCACAO),
+  tipo: z.enum(MARKUP_TYPES),
   texto: z.string().max(500).optional(),
   cobre: z.array(z.string().max(32)).max(50),
   toca: z.array(z.string().max(32)).max(50),
-  /** Elemento mais próximo quando o traço está ao lado/ao redor sem encostar. */
+  /** Nearest element when the stroke is next to/around it without touching. */
   perto: z.array(z.string().max(32)).max(5).default([]),
-  /** Ids associados NO MOMENTO do desenho (não se perdem quando o layout move os elementos). */
+  /** Ids linked AT THE MOMENT of drawing (not lost when the layout moves the elements). */
   ancora: z.array(z.string().max(32)).max(50).default([]),
-  /** Quando o usuário desenhou (ms desde 1970), para saber qual é a mais recente. */
+  /** When the user drew it (ms since 1970), to know which one is the newest. */
   criadaEm: z.number().nonnegative().default(0),
-  shape: z.record(z.string(), z.unknown()).refine((s) => JSON.stringify(s).length <= MAX_MARCACAO_BYTES, 'marcação grande demais'),
+  shape: z.record(z.string(), z.unknown()).refine((s) => JSON.stringify(s).length <= MAX_MARKUP_BYTES, 'marcação grande demais'),
 })
-export type Marcacao = z.infer<typeof MarcacaoSchema>
+export type Markup = z.infer<typeof MarkupSchema>
 
-export const MAX_COLUNAS = 5
-export const MAX_LINHAS_TABELA = 12
-export const MAX_CELULA = 120
-export const MAX_TABELAS = 4
+export const MAX_COLUMNS = 5
+export const MAX_TABLE_ROWS = 12
+export const MAX_CELL = 120
+export const MAX_TABLES = 4
 
-/** Tabela de verdade (grade com cabeçalho), ex.: comparação "present perfect × past simple". */
-export const TabelaSchema = z.object({
+/** Real table (grid with a header), e.g. the comparison "present perfect × past simple". */
+export const TableSchema = z.object({
   id: z.string().max(32),
   titulo: z.string().max(80).optional(),
-  /** Cabeçalho: uma entrada por coluna. */
-  colunas: z.array(z.string().max(MAX_CELULA)).min(2).max(MAX_COLUNAS),
-  /** Cada linha tem exatamente uma célula por coluna. */
+  /** Header: one entry per column. */
+  colunas: z.array(z.string().max(MAX_CELL)).min(2).max(MAX_COLUMNS),
+  /** Each row has exactly one cell per column. */
   linhas: z
-    .array(z.array(z.string().max(MAX_CELULA)).max(MAX_COLUNAS))
+    .array(z.array(z.string().max(MAX_CELL)).max(MAX_COLUMNS))
     .min(1)
-    .max(MAX_LINHAS_TABELA),
+    .max(MAX_TABLE_ROWS),
 })
-export type Tabela = z.infer<typeof TabelaSchema>
+export type Table = z.infer<typeof TableSchema>
 
-/** Na view a tabela já vem posicionada e medida: x,y do canto, largura de cada coluna e altura de cada linha (cabeçalho = linha 0). */
-const TabelaViewSchema = TabelaSchema.extend({
+/** In the view the table comes positioned and measured: x,y of the corner, width of each column and height of each row (header = row 0). */
+const TableViewSchema = TableSchema.extend({
   x: z.number(),
   y: z.number(),
   larguras: z.array(z.number().positive()),
   alturas: z.array(z.number().positive()),
 })
-export type TabelaView = z.infer<typeof TabelaViewSchema>
+export type TableView = z.infer<typeof TableViewSchema>
 
 const BoardViewSchema = z.object({
-  /** Muda a cada `lousa_limpar`: a página apaga tudo quando ele muda. */
+  /** Changes on every `lousa_limpar`: the page clears everything when it changes. */
   aulaId: z.string(),
   titulo: z.string().nullable(),
   nos: z.array(
     z.object({
       id: z.string(),
-      /** Para imagens, é a legenda. */
+      /** For images, this is the caption. */
       rotulo: z.string(),
-      tipo: z.enum(TIPOS_NO_VIEW),
+      tipo: z.enum(VIEW_NODE_TYPES),
       x: z.number(),
       y: z.number(),
       w: z.number(),
       h: z.number(),
-      imagem: ImagemSchema.optional(),
-      /** Ausente = cor padrão do tipo. */
-      cor: z.enum(CORES).optional(),
+      imagem: ImageSchema.optional(),
+      /** Missing = the type's default colour. */
+      cor: z.enum(COLORS).optional(),
     }),
   ),
   ligacoes: z.array(z.object({ de: z.string(), para: z.string(), rotulo: z.string().optional(), bend: z.number() })),
@@ -162,44 +162,44 @@ const BoardViewSchema = z.object({
     z.object({
       id: z.string(),
       texto: z.string(),
-      estilo: z.enum(ESTILOS_NOTA),
-      tamanho: z.enum(TAMANHOS_TEXTO).default('medio'),
-      /** Ausente = cor padrão do estilo. */
-      cor: z.enum(CORES).optional(),
-      /** Posição fixa escolhida pelo Claude (fora da coluna automática). Ausente = empilhada na coluna. */
+      estilo: z.enum(NOTE_STYLES),
+      tamanho: z.enum(TEXT_SIZES).default('medio'),
+      /** Missing = the style's default colour. */
+      cor: z.enum(COLORS).optional(),
+      /** Fixed position chosen by Claude (outside the automatic column). Missing = stacked in the column. */
       x: z.number().optional(),
       y: z.number().optional(),
     }),
   ),
-  correcoes: z.array(CorrecaoSchema).default([]),
-  vocabulario: z.array(VocabularioSchema).default([]),
-  /** Modo prova: ids escondidos (a página mostra "?" no lugar, sem mudar o layout). */
+  correcoes: z.array(CorrectionSchema).default([]),
+  vocabulario: z.array(VocabularySchema).default([]),
+  /** Exam mode: hidden ids (the page shows "?" in their place, without changing the layout). */
   ocultos: z.array(z.string()).default([]),
-  /** `correcoes` só tem largura quando há correções na aula. */
+  /** `correcoes` only has a width when the lesson has corrections. */
   areas: z.object({ titulo: BoxSchema, diagrama: BoxSchema, notas: BoxSchema, correcoes: BoxSchema.optional() }),
-  marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),
-  tabelas: z.array(TabelaViewSchema).max(MAX_TABELAS).default([]),
+  marcacoes: z.array(MarkupSchema).max(MAX_MARKUPS).default([]),
+  tabelas: z.array(TableViewSchema).max(MAX_TABLES).default([]),
 })
 export type BoardView = z.infer<typeof BoardViewSchema>
 
-/** Faixa do zoom exato da câmera (1 = 100%). */
-export const NIVEL_ZOOM_MIN = 0.25
-export const NIVEL_ZOOM_MAX = 4
+/** Range of the camera's exact zoom (1 = 100%). */
+export const MIN_ZOOM_LEVEL = 0.25
+export const MAX_ZOOM_LEVEL = 4
 
-export const ESTILOS_DESTAQUE = ['circular', 'sublinhar', 'piscar'] as const
-export type EstiloDestaque = (typeof ESTILOS_DESTAQUE)[number]
+export const HIGHLIGHT_STYLES = ['circular', 'sublinhar', 'piscar'] as const
+export type HighlightStyle = (typeof HIGHLIGHT_STYLES)[number]
 
 /**
- * Comandos efêmeros (não mudam o estado da lousa): a página executa e esquece.
- * `alvo` é o id de um elemento ou "tudo".
+ * Ephemeral commands (they do not change the board state): the page runs them and forgets.
+ * `alvo` is an element id or "tudo".
  */
-const ComandoSchema = z.discriminatedUnion('type', [
-  /** `nivel` = zoom exato (1 = 100%); ausente = só aproxima o alvo. */
-  z.object({ type: z.literal('camera'), alvo: z.string(), nivel: z.number().min(NIVEL_ZOOM_MIN).max(NIVEL_ZOOM_MAX).optional() }),
-  z.object({ type: z.literal('destaque'), id: z.string(), estilo: z.enum(ESTILOS_DESTAQUE) }),
-  /** Pede à página um PNG da lousa, enviado de volta por POST /api/exportar/<pedido>. */
+const CommandSchema = z.discriminatedUnion('type', [
+  /** `nivel` = exact zoom (1 = 100%); missing = just zooms to the target. */
+  z.object({ type: z.literal('camera'), alvo: z.string(), nivel: z.number().min(MIN_ZOOM_LEVEL).max(MAX_ZOOM_LEVEL).optional() }),
+  z.object({ type: z.literal('destaque'), id: z.string(), estilo: z.enum(HIGHLIGHT_STYLES) }),
+  /** Asks the page for a PNG of the board, sent back through POST /api/exportar/<request>. */
   z.object({ type: z.literal('exportar_png'), pedido: z.string().regex(/^[a-f0-9]{16}$/) }),
-  /** Círculo temporário num ponto DENTRO de um elemento (x,y de 0 a 1 na caixa dele; raio também relativo). */
+  /** Temporary circle at a point INSIDE an element (x,y from 0 to 1 in its box; radius also relative). */
   z.object({
     type: z.literal('circular'),
     id: z.string(),
@@ -208,41 +208,41 @@ const ComandoSchema = z.discriminatedUnion('type', [
     raio: z.number().min(0.02).max(0.5),
   }),
 ])
-export type Comando = z.infer<typeof ComandoSchema>
+export type Command = z.infer<typeof CommandSchema>
 
-/** Servidor → página: a lousa inteira, ou um comando. */
+/** Server → page: the whole board, or a command. */
 export const SnapshotMsgSchema = z.object({
   type: z.literal('snapshot'),
   version: z.number(),
   board: BoardViewSchema,
-  /** Estado semântico do principal: os relays ADOTAM antes de operar (validado no servidor). A página ignora. */
+  /** The primary's semantic state: relays ADOPT it before operating (validated on the server). The page ignores it. */
   state: z.unknown().optional(),
 })
-export const ServerMsgSchema = z.union([SnapshotMsgSchema, ComandoSchema])
+export const ServerMsgSchema = z.union([SnapshotMsgSchema, CommandSchema])
 export type ServerMsg = z.infer<typeof ServerMsgSchema>
 
-/** Outra instância do servidor (porta ocupada) → servidor principal. */
+/** Another server instance (port taken) → primary server. */
 const PublishMsgSchema = z.object({
   type: z.literal('publish'),
   board: BoardViewSchema,
-  /** Estado semântico do relay (validado no servidor): o principal adota e salva. */
+  /** The relay's semantic state (validated on the server): the primary adopts and saves it. */
   state: z.unknown().optional(),
 })
 export type PublishMsg = z.infer<typeof PublishMsgSchema>
-/** Relay → principal: repassa um comando para as páginas. */
-const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: ComandoSchema })
+/** Relay → primary: forwards a command to the pages. */
+const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), comando: CommandSchema })
 export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
-/** Página → servidor: as marcações atuais do usuário (lista completa, substitui a anterior). */
-const MarcacoesMsgSchema = z.object({
+/** Page → server: the user's current markups (full list, replaces the previous one). */
+const MarkupsMsgSchema = z.object({
   type: z.literal('marcacoes'),
   aulaId: z.string(),
-  itens: z.array(MarcacaoSchema).max(MAX_MARCACOES),
+  itens: z.array(MarkupSchema).max(MAX_MARKUPS),
 })
-export type MarcacoesMsg = z.infer<typeof MarcacoesMsgSchema>
-/** Página → servidor: o usuário apagou elementos da lousa à mão (sem isso, o próximo snapshot os traria de volta). */
-const ApagarMsgSchema = z.object({ type: z.literal('apagar'), aulaId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })
-export type ApagarMsg = z.infer<typeof ApagarMsgSchema>
-export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarcacoesMsgSchema, ApagarMsgSchema])
+export type MarkupsMsg = z.infer<typeof MarkupsMsgSchema>
+/** Page → server: the user deleted board elements by hand (without this, the next snapshot would bring them back). */
+const DeleteMsgSchema = z.object({ type: z.literal('apagar'), aulaId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })
+export type DeleteMsg = z.infer<typeof DeleteMsgSchema>
+export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarkupsMsgSchema, DeleteMsgSchema])
 
 export const WS_PATH = '/ws'
 export const DEFAULT_PORT = 5175

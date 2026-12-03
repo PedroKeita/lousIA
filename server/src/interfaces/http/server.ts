@@ -7,25 +7,25 @@ import {
   SnapshotMsgSchema,
   WS_PATH,
   type BoardView,
-  type Comando,
+  type Command,
   type PublishMsg,
   type RelayCmdMsg,
   type ServerMsg,
 } from '../../../../shared/board.ts'
-import { apagarPeloUsuario, type BoardStore } from '../../application/board-store.ts'
+import { deleteByUser, type BoardStore } from '../../application/board-store.ts'
 import { log } from '../../infrastructure/log.ts'
-import { tratarApi, type OpcoesApi } from './api.ts'
-import { MCP_PATH, criarRotaMcp } from './mcp-http.ts'
+import { handleApi, type ApiOptions } from './api.ts'
+import { MCP_PATH, createMcpRoute } from './mcp-http.ts'
 import type { Deck } from '../../infrastructure/flashcards/deck.ts'
 import { BoardStateSchema } from '../../domain/board/schema.ts'
-import { NOME_CACHE, pastaCache } from '../../infrastructure/images/cache.ts'
-import { FORMATOS, type Ext } from '../../infrastructure/images/image-type.ts'
+import { CACHE_FILE_NAME, cacheDir } from '../../infrastructure/images/cache.ts'
+import { FORMATS, type Ext } from '../../infrastructure/images/image-type.ts'
 
 const HOST = '127.0.0.1'
-/** Quanto o relay espera o eco da própria publicação antes de voltar a seguir o principal. */
-const ECO_MAX_MS = 3000
-/** Depois de tentar (sem sucesso) assumir a porta, quanto esperar para reconectar como relay. */
-const ASSUMIR_RETRY_MS = 500
+/** How long the relay waits for the echo of its own publication before following the primary again. */
+const MAX_ECHO_MS = 3000
+/** After failing to take over the port, how long to wait before reconnecting as a relay. */
+const TAKEOVER_RETRY_MS = 500
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -42,50 +42,50 @@ const MIME: Record<string, string> = {
 export type BoardServerMode = { mode: 'principal'; url: string } | { mode: 'relay'; url: string }
 
 /**
- * Sobe HTTP (página) + WebSocket (atualizações) em 127.0.0.1:port.
- * Se a porta já estiver ocupada por outra instância da LousIA, vira "relay":
- * publica a lousa desta instância no servidor principal, que repassa para a página.
+ * Starts HTTP (page) + WebSocket (updates) on 127.0.0.1:port.
+ * If the port is already taken by another LousIA instance, becomes a "relay":
+ * publishes this instance's board to the primary server, which forwards it to the page.
  */
 export async function startBoardServer(
   store: BoardStore,
   port: number,
   staticDir: string | null,
   deck: Deck | null = null,
-  opcoes: OpcoesApi = { pastaExportes: null },
-  /** Chamado se esta instância começar como relay e depois assumir a porta (o principal fechou). */
-  aoVirarPrincipal: () => void = () => {},
+  options: ApiOptions = { pastaExportes: null },
+  /** Called if this instance started as a relay and later took over the port (the primary closed). */
+  onBecomePrimary: () => void = () => {},
 ): Promise<BoardServerMode> {
   const url = `http://localhost:${port}`
   try {
-    await listenPrincipal(store, port, staticDir, deck, opcoes)
+    await listenAsPrimary(store, port, staticDir, deck, options)
     log(`lousa em ${url}`)
     return { mode: 'principal', url }
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err
     log(`porta ${port} ocupada: outra instância já serve a lousa; esta vai publicar nela (relay)`)
-    // se o principal fechar, este relay tenta ASSUMIR a porta (senão a lousa ficaria fora do ar)
-    const assumir = async (): Promise<boolean> => {
+    // if the primary closes, this relay tries to TAKE OVER the port (otherwise the board would go down)
+    const take = async (): Promise<boolean> => {
       try {
-        await listenPrincipal(store, port, staticDir, deck, opcoes)
+        await listenAsPrimary(store, port, staticDir, deck, options)
       } catch {
         return false // outro relay assumiu primeiro: continua como relay dele
       }
       log(`o principal fechou: esta instância assumiu a lousa em ${url}`)
-      aoVirarPrincipal()
+      onBecomePrimary()
       return true
     }
-    startRelay(store, port, HOST, assumir)
+    startRelay(store, port, HOST, take)
     return { mode: 'relay', url }
   }
 }
 
-function listenPrincipal(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null, opcoes: OpcoesApi): Promise<void> {
-  const tratarMcp = opcoes.criarMcp ? criarRotaMcp(opcoes.criarMcp) : null
+function listenAsPrimary(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null, options: ApiOptions): Promise<void> {
+  const handleMcp = options.criarMcp ? createMcpRoute(options.criarMcp) : null
   const http = createServer((req, res) => {
     const handler = async () => {
-      if (tratarMcp && (req.url ?? '').split('?')[0] === MCP_PATH) return tratarMcp(req, res)
-      if (await tratarApi(req, res, deck, port, opcoes)) return
-      return (req.url ?? '').startsWith(IMAGENS_PREFIX) ? serveImagem(req, res) : serveStatic(req, res, staticDir)
+      if (handleMcp && (req.url ?? '').split('?')[0] === MCP_PATH) return handleMcp(req, res)
+      if (await handleApi(req, res, deck, port, options)) return
+      return (req.url ?? '').startsWith(IMAGES_PREFIX) ? serveImage(req, res) : serveStatic(req, res, staticDir)
     }
     handler().catch((err) => {
       log('erro servindo arquivo', err)
@@ -114,57 +114,57 @@ function listenPrincipal(store: BoardStore, port: number, staticDir: string | nu
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
       if (parsed.data.type === 'relay') return sendAll(parsed.data.comando)
-      if (parsed.data.type === 'marcacoes') return void store.definirMarcacoes(parsed.data.aulaId, parsed.data.itens)
-      if (parsed.data.type === 'apagar') return void apagarPeloUsuario(store, parsed.data.aulaId, parsed.data.ids)
-      // o principal ADOTA o estado do relay (fonte da verdade única, salva em disco); sem estado, só repassa a vista
-      const estado = BoardStateSchema.safeParse(parsed.data.state)
-      if (estado.success) void store.replace(estado.data)
+      if (parsed.data.type === 'marcacoes') return void store.replaceMarkups(parsed.data.aulaId, parsed.data.itens)
+      if (parsed.data.type === 'apagar') return void deleteByUser(store, parsed.data.aulaId, parsed.data.ids)
+      // the primary ADOPTS the relay's state (single source of truth, saved to disk); without state, it only forwards the view
+      const state = BoardStateSchema.safeParse(parsed.data.state)
+      if (state.success) void store.replace(state.data)
       else broadcast(parsed.data.board)
     })
   })
 
   return new Promise((resolveListen, reject) => {
     http.once('error', reject)
-    wss.once('error', () => {}) // o erro real chega pelo http
+    wss.once('error', () => {}) // the real error arrives through http
     http.listen(port, HOST, () => {
       http.off('error', reject)
       http.on('error', (err) => log('erro HTTP', err))
-      // só depois de conseguir a porta: tentativas frustradas (relay tentando assumir) não deixam ouvintes sobrando
+      // only after getting the port: failed attempts (a relay trying to take over) leave no listeners behind
       latest = store.getView()
       store.subscribe(broadcast)
-      store.onComando(sendAll)
+      store.onCommand(sendAll)
       resolveListen()
     })
   })
 }
 
 /**
- * Relay: o PRINCIPAL é a fonte da verdade. O relay adota o estado de cada snapshot do principal
- * (inclusive as marcações do usuário) e só publica o que ELE mudou depois disso.
- * Assim um relay iniciado com uma lousa velha nunca atropela a aula mais nova do principal.
+ * Relay: the PRIMARY is the source of truth. The relay adopts the state of every snapshot from the primary
+ * (including the user's markups) and only publishes what IT changed after that.
+ * So a relay started with an old board never overwrites the primary's newer lesson.
  */
-export function startRelay(store: BoardStore, port: number, host = HOST, assumir: () => Promise<boolean> = async () => false): () => void {
+export function startRelay(store: BoardStore, port: number, host = HOST, take: () => Promise<boolean> = async () => false): () => void {
   let socket: WebSocket | null = null
-  let parado = false
-  /** Último estado recebido do principal: igual a ele = nada novo para publicar. */
-  let recebido: string | null = null
+  let stopped = false
+  /** Last state received from the primary: equal to it = nothing new to publish. */
+  let received: string | null = null
   /**
-   * Depois de publicar, o principal ainda pode mandar snapshots ATRASADOS (de estados anteriores).
-   * Até o eco da nossa última publicação chegar, esses snapshots são ignorados — senão o relay
-   * voltaria a um estado velho e perderia o que acabou de fazer.
+   * After publishing, the primary may still send LATE snapshots (of earlier states).
+   * Until the echo of our last publication arrives, those snapshots are ignored — otherwise the relay
+   * would go back to an old state and lose what it just did.
    */
-  let aguardandoEco: { json: string; desde: number } | null = null
-  /** Principal de uma versão antiga (não manda o estado): publica como antes, sem esperar eco. */
-  let principalLegado = false
+  let awaitingEcho: { json: string; desde: number } | null = null
+  /** Primary from an old version (does not send the state): publish as before, without waiting for an echo. */
+  let legacyPrimary = false
 
-  /** JSON canônico (mesma ordem de chaves do schema) para comparar estados de forma estável. */
-  const canonico = (estado: unknown) => JSON.stringify(BoardStateSchema.parse(estado))
+  /** Canonical JSON (same key order as the schema) to compare states reliably. */
+  const canonical = (state: unknown) => JSON.stringify(BoardStateSchema.parse(state))
 
   const publish = (board: BoardView) => {
-    const estado = canonico(store.getState())
-    if (recebido === null || estado === recebido) return // ainda não sincronizou, ou a mudança veio do principal
+    const state = canonical(store.getState())
+    if (received === null || state === received) return // not synced yet, or the change came from the primary
     if (socket?.readyState !== WebSocket.OPEN) return
-    if (!principalLegado) aguardandoEco = { json: estado, desde: Date.now() }
+    if (!legacyPrimary) awaitingEcho = { json: state, desde: Date.now() }
     socket.send(JSON.stringify({ type: 'publish', board, state: store.getState() } satisfies PublishMsg))
   }
 
@@ -175,81 +175,81 @@ export function startRelay(store: BoardStore, port: number, host = HOST, assumir
       const msg = SnapshotMsgSchema.safeParse(safeJson(String(data)))
       if (!msg.success) return
       if (msg.data.state === undefined) {
-        // principal antigo: não dá para sincronizar o estado, mas publicar ainda funciona
-        if (!principalLegado) log('o principal é de uma versão antiga da LousIA; reinicie-o para sincronizar tudo')
-        principalLegado = true
-        recebido ??= 'principal-legado'
+        // old primary: the state cannot be synced, but publishing still works
+        if (!legacyPrimary) log('o principal é de uma versão antiga da LousIA; reinicie-o para sincronizar tudo')
+        legacyPrimary = true
+        received ??= 'principal-legado'
         return
       }
-      principalLegado = false
-      const estado = BoardStateSchema.safeParse(msg.data.state)
-      if (!estado.success) return
-      const json = JSON.stringify(estado.data)
-      if (aguardandoEco) {
-        if (json === aguardandoEco.json) {
-          // eco da nossa publicação: o principal está em dia. NÃO adota: o relay já está nesse estado
-          // ou num mais novo (uma operação local pode estar no meio do layout).
-          aguardandoEco = null
-          recebido = json
+      legacyPrimary = false
+      const state = BoardStateSchema.safeParse(msg.data.state)
+      if (!state.success) return
+      const json = JSON.stringify(state.data)
+      if (awaitingEcho) {
+        if (json === awaitingEcho.json) {
+          // echo of our publication: the primary is up to date. Do NOT adopt: the relay is already in this state
+          // or a newer one (a local operation may be in the middle of the layout).
+          awaitingEcho = null
+          received = json
           return
         }
-        if (Date.now() - aguardandoEco.desde < ECO_MAX_MS) return // eco atrasado de um estado anterior
-        aguardandoEco = null // o principal mudou por outra fonte: ele é a fonte da verdade
+        if (Date.now() - awaitingEcho.desde < MAX_ECHO_MS) return // late echo of an earlier state
+        awaitingEcho = null // the primary changed through another source: it is the source of truth
       }
-      if (json === recebido) return
-      recebido = json
-      if (json !== canonico(store.getState())) void store.replace(estado.data)
+      if (json === received) return
+      received = json
+      if (json !== canonical(store.getState())) void store.replace(state.data)
     })
     socket.on('close', () => {
-      aguardandoEco = null
-      recebido = null // reconectando: espera o estado do principal de novo antes de publicar
-      if (parado) return
-      void assumir().then((virou) => {
-        if (virou) encerrar()
-        else if (!parado) setTimeout(connect, ASSUMIR_RETRY_MS)
+      awaitingEcho = null
+      received = null // reconnecting: wait for the primary's state again before publishing
+      if (stopped) return
+      void take().then((became) => {
+        if (became) shutdown()
+        else if (!stopped) setTimeout(connect, TAKEOVER_RETRY_MS)
       })
     })
     socket.on('error', () => {}) // 'close' vem em seguida e reconecta
   }
 
-  const relayComando = (comando: Comando) => {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'relay', comando } satisfies RelayCmdMsg))
+  const relayCommand = (command: Command) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'relay', comando: command } satisfies RelayCmdMsg))
   }
 
-  // as ferramentas só respondem depois que o principal confirmou (eco) a mudança — assim nada se perde
-  // se esta instância for encerrada logo depois, e o Claude só segue quando a lousa já mostra a mudança
-  store.definirEsperaPublicacao(async () => {
-    const fim = Date.now() + ECO_MAX_MS / 2
-    while (aguardandoEco && socket?.readyState === WebSocket.OPEN && Date.now() < fim) await new Promise((r) => setTimeout(r, 20))
+  // tools only answer after the primary confirmed (echoed) the change — so nothing is lost
+  // if this instance is shut down right after, and Claude only moves on once the board shows the change
+  store.setPublishWait(async () => {
+    const end = Date.now() + MAX_ECHO_MS / 2
+    while (awaitingEcho && socket?.readyState === WebSocket.OPEN && Date.now() < end) await new Promise((r) => setTimeout(r, 20))
   })
-  const soltar = store.subscribe(publish)
-  const soltarComando = store.onComando(relayComando)
-  const encerrar = () => {
-    parado = true
-    soltar()
-    soltarComando()
-    store.definirEsperaPublicacao(async () => {})
+  const unsubscribe = store.subscribe(publish)
+  const unsubscribeCommands = store.onCommand(relayCommand)
+  const shutdown = () => {
+    stopped = true
+    unsubscribe()
+    unsubscribeCommands()
+    store.setPublishWait(async () => {})
     socket?.close()
   }
   connect()
-  return encerrar
+  return shutdown
 }
 
-const IMAGENS_PREFIX = '/imagens/'
+const IMAGES_PREFIX = '/imagens/'
 
-/** Serve SÓ arquivos do cache, por nome exato sha256.ext. SVG vai com CSP que bloqueia tudo. */
-async function serveImagem(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const nome = (req.url ?? '').slice(IMAGENS_PREFIX.length).split('?')[0]
-  if (!NOME_CACHE.test(nome)) {
+/** Serves ONLY cache files, by the exact name sha256.ext. SVG goes out with a CSP that blocks everything. */
+async function serveImage(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const name = (req.url ?? '').slice(IMAGES_PREFIX.length).split('?')[0]
+  if (!CACHE_FILE_NAME.test(name)) {
     res.writeHead(404).end()
     return
   }
   try {
-    const body = await readFile(join(pastaCache(), nome))
-    const ext = extname(nome).slice(1) as Ext
+    const body = await readFile(join(cacheDir(), name))
+    const ext = extname(name).slice(1) as Ext
     res
       .writeHead(200, {
-        'Content-Type': FORMATOS[ext],
+        'Content-Type': FORMATS[ext],
         'Cache-Control': 'public, max-age=31536000, immutable',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",

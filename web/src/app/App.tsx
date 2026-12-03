@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Tldraw, type Editor } from 'tldraw'
 import 'tldraw/tldraw.css'
-import type { BoardView, Comando, Marcacao } from '../../../shared/board.ts'
+import type { BoardView, Command, Markup } from '../../../shared/board.ts'
 import { BoardRenderer } from '../board/renderer.ts'
-import { BoardCamera, pausarAoInteragir } from '../interaction/camera.ts'
-import { vigiarExclusoes } from '../interaction/deletions.ts'
-import { circularEm, destacar } from '../interaction/highlight.ts'
-import { exportarPng } from '../board/export-png.ts'
-import { marcacoesNaFrente, reclassificar, restaurarMarcacoes, vigiarMarcacoes } from '../interaction/markups.ts'
+import { BoardCamera, pauseOnInteraction } from '../interaction/camera.ts'
+import { watchDeletions } from '../interaction/deletions.ts'
+import { circleAt, highlight } from '../interaction/highlight.ts'
+import { exportPng } from '../board/export-png.ts'
+import { bringMarkupsToFront, reclassify, restoreMarkups, watchMarkups } from '../interaction/markups.ts'
 import { connectBoard, type ConnectionStatus } from '../sync/connection.ts'
-import { Revisao } from '../review/Review.tsx'
+import { Review } from '../review/Review.tsx'
 import './app.css'
 
 const TLDRAW_COMPONENTS = { StylePanel: null }
-/** Reempilha as anotações mais uma vez depois de cada snapshot (fonte que chega atrasada). */
-const REEMPILHAR_SEGURANCA_MS = 800
+/** Restacks the notes once more after each snapshot (a font that arrives late). */
+const RESTACK_FALLBACK_MS = 800
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = {
   conectando: 'conectando…',
@@ -22,12 +22,12 @@ const STATUS_LABEL: Record<ConnectionStatus, string> = {
   desconectado: 'servidor desligado: reconectando…',
 }
 
-/** Um erro ao desenhar não pode derrubar a página: registra e espera a próxima mensagem. */
-function seguro(rotulo: string, fn: () => void): void {
+/** An error while drawing must not bring the page down: log it and wait for the next message. */
+function safely(label: string, fn: () => void): void {
   try {
     fn()
   } catch (err) {
-    console.error(`[lousa] falha ao ${rotulo}; aguardando a próxima mensagem`, err)
+    console.error(`[lousa] falha ao ${label}; aguardando a próxima mensagem`, err)
   }
 }
 
@@ -40,94 +40,94 @@ export function App() {
     if (!editor || !containerRef.current) return
     const renderer = new BoardRenderer(editor)
     const camera = new BoardCamera(editor)
-    const soltarGestos = pausarAoInteragir(containerRef.current, editor, camera)
+    const detachGestures = pauseOnInteraction(containerRef.current, editor, camera)
 
-    let aulaId: string | null = null
-    let ultimo: BoardView | null = null
-    /** Últimas marcações conhecidas (do servidor ou enviadas): preservam âncora e horário de criação. */
-    let marcacoes: readonly Marcacao[] = []
-    let conexao: ReturnType<typeof connectBoard> | null = null
-    const enviarMarcacoes = (itens: Marcacao[]) => {
-      marcacoes = itens
-      if (aulaId !== null) conexao?.enviar({ type: 'marcacoes', aulaId, itens })
+    let lessonId: string | null = null
+    let last: BoardView | null = null
+    /** Last known markups (from the server or sent): they keep the anchor and the creation time. */
+    let markups: readonly Markup[] = []
+    let connection: ReturnType<typeof connectBoard> | null = null
+    const sendMarkups = (items: Markup[]) => {
+      markups = items
+      if (lessonId !== null) connection?.enviar({ type: 'marcacoes', aulaId: lessonId, itens: items })
     }
 
-    const desenhar = (board: BoardView, animar: boolean) => {
-      // o que vem do servidor entra como "remote": assim o vigia de exclusões só vê o que o USUÁRIO apaga
-      editor.store.mergeRemoteChanges(() => renderer.render(board, animar))
-      restaurarMarcacoes(editor, board.marcacoes)
-      marcacoesNaFrente(editor) // traços do usuário sempre acima de nós/imagens recém-criados
-      // o layout pode ter movido os elementos: reclassifica mantendo a âncora
-      const novas = reclassificar(editor, marcacoes)
-      if (novas) enviarMarcacoes(novas)
+    const draw = (board: BoardView, animate: boolean) => {
+      // what comes from the server enters as "remote": so the deletion watcher only sees what the USER deletes
+      editor.store.mergeRemoteChanges(() => renderer.render(board, animate))
+      restoreMarkups(editor, board.marcacoes)
+      bringMarkupsToFront(editor) // user strokes always above newly created nodes/images
+      // the layout may have moved the elements: reclassify keeping the anchor
+      const fresh = reclassify(editor, markups)
+      if (fresh) sendMarkups(fresh)
     }
 
-    const onSnapshot = (board: BoardView, primeiro: boolean) =>
-      seguro('desenhar o snapshot', () => {
-        aulaId = board.aulaId
-        ultimo = board
-        marcacoes = board.marcacoes
-        desenhar(board, !primeiro)
-        camera.aposSnapshot(board, !primeiro)
-        reempilharQuandoFontesProntas()
+    const onSnapshot = (board: BoardView, first: boolean) =>
+      safely('desenhar o snapshot', () => {
+        lessonId = board.aulaId
+        last = board
+        markups = board.marcacoes
+        draw(board, !first)
+        camera.afterSnapshot(board, !first)
+        restackWhenFontsReady()
       })
 
-    // As anotações são empilhadas medindo a altura real do texto: quando a fonte manuscrita termina
-    // de carregar, as alturas mudam. Redesenha (sem animar) para reempilhar sem sobreposição.
-    const reempilhar = () =>
-      seguro('reempilhar após carregar as fontes', () => {
-        if (!ultimo) return
-        renderer.remedirTextos() // o tldraw não remede sozinho quando a fonte chega
-        desenhar(ultimo, false)
+    // Notes are stacked by measuring the text's real height: when the handwriting font finishes
+    // loading, the heights change. Redraws (without animating) to restack without overlap.
+    const restack = () =>
+      safely('reempilhar após carregar as fontes', () => {
+        if (!last) return
+        renderer.remeasureTexts() // tldraw does not re-measure on its own when the font arrives
+        draw(last, false)
       })
     /**
-     * Depois de cada snapshot: espera o tldraw carregar as fontes usadas NA PÁGINA (a manuscrita só é
-     * pedida quando o primeiro texto aparece) e reempilha. Um reempilhamento de segurança cobre o resto.
+     * After each snapshot: waits for tldraw to load the fonts used ON THE PAGE (the handwriting one is only
+     * requested when the first text appears) and restacks. A fallback restack covers the rest.
      */
-    let seguranca: ReturnType<typeof setTimeout> | undefined
-    const reempilharQuandoFontesProntas = () => {
-      void editor.fonts.loadRequiredFontsForCurrentPage().then(reempilhar, reempilhar)
-      clearTimeout(seguranca)
-      seguranca = setTimeout(reempilhar, REEMPILHAR_SEGURANCA_MS)
+    let safety: ReturnType<typeof setTimeout> | undefined
+    const restackWhenFontsReady = () => {
+      void editor.fonts.loadRequiredFontsForCurrentPage().then(restack, restack)
+      clearTimeout(safety)
+      safety = setTimeout(restack, RESTACK_FALLBACK_MS)
     }
-    document.fonts?.addEventListener('loadingdone', reempilhar)
+    document.fonts?.addEventListener('loadingdone', restack)
 
-    const onComando = (c: Comando) =>
-      seguro(`executar o comando ${c.type}`, () => {
+    const onCommand = (c: Command) =>
+      safely(`executar o comando ${c.type}`, () => {
         if (c.type === 'exportar_png') {
-          exportarPng(editor, c.pedido).catch((err) => console.error('[lousa] falha ao exportar o PNG da lousa', err))
+          exportPng(editor, c.pedido).catch((err) => console.error('[lousa] falha ao exportar o PNG da lousa', err))
           return
         }
-        const alvo = c.type === 'camera' ? c.alvo : c.id
+        const target = c.type === 'camera' ? c.alvo : c.id
         const ok =
           c.type === 'camera'
-            ? camera.irPara(c.alvo, renderer.shapeIdsFor(c.alvo), c.nivel)
+            ? camera.goTo(c.alvo, renderer.shapeIdsFor(c.alvo), c.nivel)
             : c.type === 'circular'
-              ? circularEm(editor, renderer.shapeIdsFor(c.id), c.x, c.y, c.raio)
-              : destacar(editor, renderer.shapeIdsFor(c.id), c.estilo)
-        if (!ok) console.warn(`[lousa] elemento '${alvo}' não está na lousa`)
+              ? circleAt(editor, renderer.shapeIdsFor(c.id), c.x, c.y, c.raio)
+              : highlight(editor, renderer.shapeIdsFor(c.id), c.estilo)
+        if (!ok) console.warn(`[lousa] elemento '${target}' não está na lousa`)
       })
 
-    conexao = connectBoard({ onSnapshot, onComando, onStatus: setStatus })
-    const pararDeVigiar = vigiarMarcacoes(editor, enviarMarcacoes, () => marcacoes)
-    // o usuário apagou um elemento da aula à mão: o servidor tira do estado (senão o snapshot o recria)
-    const pararExclusoes = vigiarExclusoes(editor, (ids) => {
-      if (aulaId !== null) conexao?.enviar({ type: 'apagar', aulaId, ids })
+    connection = connectBoard({ onSnapshot, onComando: onCommand, onStatus: setStatus })
+    const stopWatching = watchMarkups(editor, sendMarkups, () => markups)
+    // the user deleted a lesson element by hand: the server removes it from the state (otherwise the snapshot recreates it)
+    const stopDeletions = watchDeletions(editor, (ids) => {
+      if (lessonId !== null) connection?.enviar({ type: 'apagar', aulaId: lessonId, ids })
     })
     return () => {
-      pararExclusoes()
-      document.fonts?.removeEventListener('loadingdone', reempilhar)
-      clearTimeout(seguranca)
-      pararDeVigiar()
-      conexao?.fechar()
-      soltarGestos()
+      stopDeletions()
+      document.fonts?.removeEventListener('loadingdone', restack)
+      clearTimeout(safety)
+      stopWatching()
+      connection?.fechar()
+      detachGestures()
     }
   }, [editor])
 
   return (
     <div className="app" ref={containerRef}>
       <Tldraw onMount={setEditor} components={TLDRAW_COMPONENTS} />
-      <Revisao />
+      <Review />
       <div className={`status status-${status}`} role="status">
         <span className="dot" aria-hidden /> LousIA · {STATUS_LABEL[status]}
       </div>

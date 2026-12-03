@@ -1,22 +1,22 @@
 import { z } from 'zod'
 import {
-  MAX_TABELAS,
-  TabelaSchema,
-  CorrecaoSchema,
-  VocabularioSchema,
-  CORES,
-  ESTILOS_NOTA,
-  ImagemSchema,
-  MAX_MARCACOES,
-  MarcacaoSchema,
-  TAMANHOS_TEXTO,
-  TIPOS_NO_VIEW,
+  MAX_TABLES,
+  TableSchema,
+  CorrectionSchema,
+  VocabularySchema,
+  COLORS,
+  NOTE_STYLES,
+  ImageSchema,
+  MAX_MARKUPS,
+  MarkupSchema,
+  TEXT_SIZES,
+  VIEW_NODE_TYPES,
 } from '../../../../shared/board.ts'
 import type { BoardState } from './lesson.ts'
 
 /**
- * Schema do estado semântico (o que vai para o disco e o que um relay publica).
- * Validar na entrada garante que um arquivo corrompido ou uma mensagem estranha nunca vira estado.
+ * Schema of the semantic state (what goes to disk and what a relay publishes).
+ * Validating on input guarantees a corrupted file or a strange message never becomes state.
  */
 export const BoardStateSchema = z.object({
   aulaId: z.string().max(32),
@@ -26,9 +26,9 @@ export const BoardStateSchema = z.object({
       z.object({
         id: z.string().max(32),
         rotulo: z.string().max(200),
-        tipo: z.enum(TIPOS_NO_VIEW),
-        imagem: ImagemSchema.optional(),
-        cor: z.enum(CORES).optional(),
+        tipo: z.enum(VIEW_NODE_TYPES),
+        imagem: ImageSchema.optional(),
+        cor: z.enum(COLORS).optional(),
       }),
     )
     .max(50),
@@ -38,16 +38,16 @@ export const BoardStateSchema = z.object({
       z.object({
         id: z.string().max(32),
         texto: z.string().max(400),
-        estilo: z.enum(ESTILOS_NOTA),
-        tamanho: z.enum(TAMANHOS_TEXTO).default('medio'),
-        cor: z.enum(CORES).optional(),
+        estilo: z.enum(NOTE_STYLES),
+        tamanho: z.enum(TEXT_SIZES).default('medio'),
+        cor: z.enum(COLORS).optional(),
       }),
     )
     .max(100),
-  correcoes: z.array(CorrecaoSchema).max(50).default([]),
-  vocabulario: z.array(VocabularioSchema).max(50).default([]),
+  correcoes: z.array(CorrectionSchema).max(50).default([]),
+  vocabulario: z.array(VocabularySchema).max(50).default([]),
   ocultos: z.array(z.string().max(32)).max(200).default([]),
-  marcacoes: z.array(MarcacaoSchema).max(MAX_MARCACOES).default([]),
+  marcacoes: z.array(MarkupSchema).max(MAX_MARKUPS).default([]),
   posicoes: z.record(z.string().max(32), z.object({ x: z.number().finite(), y: z.number().finite() })).default({}),
-  tabelas: z.array(TabelaSchema).max(MAX_TABELAS).default([]),
+  tabelas: z.array(TableSchema).max(MAX_TABLES).default([]),
 }) satisfies z.ZodType<BoardState, unknown>

@@ -7,14 +7,14 @@ import { DEFAULT_PORT } from '../../shared/board.ts'
 import { BoardStore } from './application/board-store.ts'
 import { startBoardServer } from './interfaces/http/server.ts'
 import { registerTools } from './interfaces/mcp/tools.ts'
-import { MODOS, instrucoes, lerModos } from './interfaces/mcp/instructions.ts'
+import { MODES, instructions, parseModes } from './interfaces/mcp/instructions.ts'
 import { log, protectStdout } from './infrastructure/log.ts'
-import { Persistencia } from './infrastructure/storage/persistence.ts'
+import { Storage } from './infrastructure/storage/persistence.ts'
 import { Deck } from './infrastructure/flashcards/deck.ts'
 import { lookup } from 'node:dns'
-import { executarPuente } from './interfaces/bridge/bridge.ts'
+import { runBridge } from './interfaces/bridge/bridge.ts'
 
-const HOSTS_IMAGENS_RECOMENDADOS = ['upload.wikimedia.org', 'commons.wikimedia.org'] // imagens e busca da Wikimedia
+const RECOMMENDED_IMAGE_HOSTS = ['upload.wikimedia.org', 'commons.wikimedia.org'] // Wikimedia images and search
 
 protectStdout()
 
@@ -24,7 +24,7 @@ if (!Number.isInteger(port) || port <= 0 || port > 65535) {
   process.exit(1)
 }
 
-/** Página compilada: <raiz>/web/dist (funciona tanto de dist/server.js quanto de server/src/index.ts). */
+/** Built page: <root>/web/dist (works both from dist/server.js and from server/src/main.ts). */
 function findStaticDir(): string | null {
   const here = dirname(fileURLToPath(import.meta.url))
   for (const candidate of [join(here, '..', 'web', 'dist'), join(here, '..', '..', 'web', 'dist')]) {
@@ -34,73 +34,73 @@ function findStaticDir(): string | null {
 }
 
 /**
- * Este processo é iniciado pelo Claude Desktop (sem LOUSA_KEEPALIVE): só faz a ponte para a lousa principal.
- * Como o Desktop encerra e relança este processo a cada conversa, a lousa principal roda em segundo plano
- * (processo separado, com LOUSA_KEEPALIVE=1) e sobrevive a isso.
+ * This process is started by Claude Desktop (without LOUSA_KEEPALIVE): it only bridges to the primary board.
+ * Since Desktop stops and relaunches this process for every conversation, the primary board runs in the background
+ * (a separate process, with LOUSA_KEEPALIVE=1) and survives that.
  */
 async function main(): Promise<void> {
-  if (process.env.LOUSA_KEEPALIVE !== '1') return executarPuente()
+  if (process.env.LOUSA_KEEPALIVE !== '1') return runBridge()
   const store = new BoardStore()
-  const persistencia = new Persistencia()
-  const salvo = await persistencia.carregar()
-  if (salvo) {
-    await store.replace(salvo)
-    log(`lousa restaurada de ${persistencia.arquivo}`)
+  const storage = new Storage()
+  const saved = await storage.load()
+  if (saved) {
+    await store.replace(saved)
+    log(`lousa restaurada de ${storage.file}`)
   }
-  // o manual do professor vai UMA vez nas instruções do servidor (não em cada descrição de ferramenta)
-  const { modos, invalidos } = lerModos(process.env.LOUSA_MODOS)
-  if (invalidos.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalidos.join(', ')}). Válidos: ${MODOS.join(', ')}, tudo`)
+  // the teacher's manual goes ONCE in the server instructions (not in every tool description)
+  const { modos, invalidos } = parseModes(process.env.LOUSA_MODOS)
+  if (invalidos.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalidos.join(', ')}). Válidos: ${MODES.join(', ')}, tudo`)
   log(`modos ligados: ${[...modos].join(', ')}`)
   let boardUrl = `http://localhost:${port}`
-  const deck = new Deck(persistencia.pasta)
-  const pastaExportes = join(persistencia.pasta, 'exportes')
-  // uma fábrica: o stdio (Desktop, direto) e o endpoint /mcp (puente) usam as mesmas ferramentas e o mesmo estado
-  const criarMcp = () => {
-    const servidor = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instrucoes(modos) })
+  const deck = new Deck(storage.dir)
+  const exportsDir = join(storage.dir, 'exportes')
+  // a factory: stdio (Desktop, direct) and the /mcp endpoint (bridge) use the same tools and the same state
+  const createMcp = () => {
+    const server = new McpServer({ name: 'lousia', version: '0.1.0' }, { instructions: instructions(modos) })
     registerTools(
-      servidor,
+      server,
       store,
       () => boardUrl,
       undefined,
-      (s) => persistencia.arquivar(s),
+      (s) => storage.archiveLesson(s),
       deck,
-      { pastaExportes, modos },
+      { pastaExportes: exportsDir, modos },
       {
-        listar: () => persistencia.listarHistorico(),
-        apagar: (nome) => persistencia.apagarHistorico(nome),
-        apagarTudo: () => persistencia.apagarTodoHistorico(),
+        listar: () => storage.listArchive(),
+        apagar: (fileName) => storage.deleteArchived(fileName),
+        apagarTudo: () => storage.deleteAllArchived(),
       },
     )
-    return servidor
+    return server
   }
-  const mcp = criarMcp()
+  const mcp = createMcp()
 
-  // MCP primeiro: o Claude não pode esperar pela lousa para listar as ferramentas.
+  // MCP first: Claude must not wait for the board to list the tools.
   await mcp.connect(new StdioServerTransport())
   log('MCP conectado via stdio')
 
-  // Quando o Claude fecha, o stdin fecha: encerra para não deixar a porta presa.
-  // Em `npm run dev` não há cliente MCP no stdin, então LOUSA_KEEPALIVE=1 mantém a lousa no ar.
+  // When Claude closes, stdin closes: shut down so the port is not left taken.
+  // In `npm run dev` there is no MCP client on stdin, so LOUSA_KEEPALIVE=1 keeps the board up.
   if (process.env.LOUSA_KEEPALIVE !== '1') {
     process.stdin.on('close', () => {
       log('cliente MCP desconectou; encerrando')
-      void Promise.all([store.publicado(), persistencia.flush()]).finally(() => process.exit(0))
+      void Promise.all([store.whenPublished(), storage.flush()]).finally(() => process.exit(0))
     })
   }
 
-  // Em algumas máquinas a PRIMEIRA resolução DNS de um processo leva vários segundos (depois o SO guarda em cache).
-  // Pré-aquece a fonte de imagens recomendada para a primeira lousa_imagem não estourar o prazo de 10 s.
-  for (const host of HOSTS_IMAGENS_RECOMENDADOS) lookup(host, { all: true }, () => {})
+  // On some machines a process's FIRST DNS lookup takes several seconds (afterwards the OS caches it).
+  // Warms up the recommended image source so the first lousa_imagem does not run past its 10 s limit.
+  for (const host of RECOMMENDED_IMAGE_HOSTS) lookup(host, { all: true }, () => {})
 
   try {
-    // só o principal grava o arquivo: o relay publica o estado e o principal o adota
-    const gravarEmDisco = () => {
-      store.subscribe(() => persistencia.salvar(store.getState()))
-      persistencia.salvar(store.getState())
+    // only the primary writes the file: the relay publishes the state and the primary adopts it
+    const saveToDisk = () => {
+      store.subscribe(() => storage.save(store.getState()))
+      storage.save(store.getState())
     }
-    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes, criarMcp }, gravarEmDisco)
+    const mode = await startBoardServer(store, port, findStaticDir(), deck, { pastaExportes: exportsDir, criarMcp: createMcp }, saveToDisk)
     boardUrl = mode.url
-    if (mode.mode === 'principal') store.subscribe(() => persistencia.salvar(store.getState()))
+    if (mode.mode === 'principal') store.subscribe(() => storage.save(store.getState()))
   } catch (err) {
     log('não foi possível subir a lousa (as ferramentas seguem funcionando)', err)
   }

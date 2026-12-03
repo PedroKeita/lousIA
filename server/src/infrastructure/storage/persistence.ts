@@ -7,26 +7,26 @@ import { BoardStateSchema } from '../../domain/board/schema.ts'
 import type { BoardState } from '../../domain/board/lesson.ts'
 
 const DEBOUNCE_MS = 500
-const VERSAO_ARQUIVO = 1
+const FILE_VERSION = 1
 
-const ArquivoSchema = z.object({ versao: z.literal(VERSAO_ARQUIVO), salvoEm: z.string(), estado: BoardStateSchema })
+const StorageFileSchema = z.object({ versao: z.literal(FILE_VERSION), salvoEm: z.string(), estado: BoardStateSchema })
 
 /**
- * Pasta de dados da lousa: LOUSA_DADOS_DIR ou <raiz do projeto>/.lousa-cache.
- * Mesma regra do cache de imagens: dev (server/src) e build (dist) apontam para a MESMA pasta.
+ * Board data folder: LOUSA_DADOS_DIR or <project root>/.lousa-cache.
+ * Same rule as the image cache: dev (server/src) and build (dist) point to the SAME folder.
  */
-export function pastaDados(): string {
+export function dataDir(): string {
   if (process.env.LOUSA_DADOS_DIR) return resolve(process.env.LOUSA_DADOS_DIR)
-  const raiz = projectRoot()
-  return join(raiz, '.lousa-cache')
+  const root = projectRoot()
+  return join(root, '.lousa-cache')
 }
 
-const temConteudo = (s: BoardState) =>
+const hasContent = (s: BoardState) =>
   s.titulo !== null || s.nos.length > 0 || s.notas.length > 0 || s.correcoes.length > 0 || s.vocabulario.length > 0 || s.tabelas.length > 0
 
 /** "Como funciona uma API REST!" → "como-funciona-uma-api-rest" */
-export function slug(texto: string): string {
-  const s = texto
+export function slug(text: string): string {
+  const s = text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
@@ -36,139 +36,139 @@ export function slug(texto: string): string {
   return s || 'sem-titulo'
 }
 
-const doisDigitos = (n: number) => String(n).padStart(2, '0')
-const carimbo = (d: Date) =>
-  `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}_${doisDigitos(d.getHours())}${doisDigitos(d.getMinutes())}${doisDigitos(d.getSeconds())}`
+const twoDigits = (n: number) => String(n).padStart(2, '0')
+const stamp = (d: Date) =>
+  `${d.getFullYear()}-${twoDigits(d.getMonth() + 1)}-${twoDigits(d.getDate())}_${twoDigits(d.getHours())}${twoDigits(d.getMinutes())}${twoDigits(d.getSeconds())}`
 
-async function escreverAtomico(arquivo: string, conteudo: string): Promise<void> {
-  await mkdir(dirname(arquivo), { recursive: true })
-  const tmp = `${arquivo}.${process.pid}.tmp`
-  await writeFile(tmp, conteudo, 'utf8')
-  await rename(tmp, arquivo)
+async function writeAtomically(file: string, content: string): Promise<void> {
+  await mkdir(dirname(file), { recursive: true })
+  const tmp = `${file}.${process.pid}.tmp`
+  await writeFile(tmp, content, 'utf8')
+  await rename(tmp, file)
 }
 
 /**
- * Salva a lousa em <dados>/lousa.json (com debounce e escrita atômica), carrega ao iniciar
- * e arquiva aulas em <dados>/historico/ antes de lousa_limpar.
+ * Saves the board to <data>/lousa.json (debounced, atomic write), loads it on start
+ * and archives lessons into <data>/historico/ before lousa_limpar.
  */
-export class Persistencia {
+export class Storage {
   private timer: ReturnType<typeof setTimeout> | undefined
-  private pendente: BoardState | null = null
-  private gravando: Promise<void> = Promise.resolve()
+  private pending: BoardState | null = null
+  private writing: Promise<void> = Promise.resolve()
 
   constructor(
-    readonly pasta: string = pastaDados(),
+    readonly dir: string = dataDir(),
     private readonly debounceMs = DEBOUNCE_MS,
-    private readonly agora: () => Date = () => new Date(),
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
-  get arquivo(): string {
-    return join(this.pasta, 'lousa.json')
+  get file(): string {
+    return join(this.dir, 'lousa.json')
   }
 
-  /** Lê e valida. Arquivo ausente → null. Corrompido → renomeia para .bad, registra no stderr e devolve null. */
-  async carregar(): Promise<BoardState | null> {
-    let texto: string
+  /** Reads and validates. Missing file → null. Corrupted → renamed to .bad, logged to stderr, returns null. */
+  async load(): Promise<BoardState | null> {
+    let text: string
     try {
-      texto = await readFile(this.arquivo, 'utf8')
+      text = await readFile(this.file, 'utf8')
     } catch {
       return null
     }
     let json: unknown = null
     try {
-      json = JSON.parse(texto)
+      json = JSON.parse(text)
     } catch {
-      /* cai na validação abaixo */
+      /* falls through to the validation below */
     }
-    const parsed = ArquivoSchema.safeParse(json)
+    const parsed = StorageFileSchema.safeParse(json)
     if (parsed.success) return parsed.data.estado
-    const ruim = `${this.arquivo}.bad`
-    log(`lousa.json inválido; começando vazia. O arquivo foi guardado em ${ruim}`)
-    await rename(this.arquivo, ruim).catch((err) => log('não consegui renomear o arquivo inválido', err))
+    const bad = `${this.file}.bad`
+    log(`lousa.json inválido; começando vazia. O arquivo foi guardado em ${bad}`)
+    await rename(this.file, bad).catch((err) => log('não consegui renomear o arquivo inválido', err))
     return null
   }
 
-  /** Agenda a gravação (debounce). Várias mudanças seguidas viram uma escrita só. */
-  salvar(state: BoardState): void {
-    this.pendente = state
+  /** Schedules the write (debounce). Several changes in a row become a single write. */
+  save(state: BoardState): void {
+    this.pending = state
     clearTimeout(this.timer)
     this.timer = setTimeout(() => void this.flush(), this.debounceMs)
   }
 
-  /** Grava agora o que estiver pendente (também usado ao encerrar). */
+  /** Writes whatever is pending right now (also used on shutdown). */
   async flush(): Promise<void> {
     clearTimeout(this.timer)
-    const state = this.pendente
-    this.pendente = null
-    if (!state) return this.gravando
-    const conteudo = JSON.stringify({ versao: VERSAO_ARQUIVO, salvoEm: this.agora().toISOString(), estado: state }, null, 2)
-    this.gravando = this.gravando.then(() => escreverAtomico(this.arquivo, conteudo)).catch((err) => log('falha ao salvar lousa.json', err))
-    return this.gravando
+    const state = this.pending
+    this.pending = null
+    if (!state) return this.writing
+    const content = JSON.stringify({ versao: FILE_VERSION, salvoEm: this.now().toISOString(), estado: state }, null, 2)
+    this.writing = this.writing.then(() => writeAtomically(this.file, content)).catch((err) => log('falha ao salvar lousa.json', err))
+    return this.writing
   }
 
-  /** Arquiva a aula em historico/<data>_<titulo>.json. Aula vazia não é arquivada. Devolve o caminho. */
-  async arquivar(state: BoardState): Promise<string | null> {
-    if (!temConteudo(state)) return null
-    const nome = `${carimbo(this.agora())}_${slug(state.titulo ?? 'sem-titulo')}.json`
-    const arquivo = join(this.pasta, 'historico', nome)
-    await escreverAtomico(arquivo, JSON.stringify({ versao: VERSAO_ARQUIVO, salvoEm: this.agora().toISOString(), estado: state }, null, 2))
-    return arquivo
+  /** Archives the lesson into historico/<date>_<title>.json. An empty lesson is not archived. Returns the path. */
+  async archiveLesson(state: BoardState): Promise<string | null> {
+    if (!hasContent(state)) return null
+    const name = `${stamp(this.now())}_${slug(state.titulo ?? 'sem-titulo')}.json`
+    const file = join(this.dir, 'historico', name)
+    await writeAtomically(file, JSON.stringify({ versao: FILE_VERSION, salvoEm: this.now().toISOString(), estado: state }, null, 2))
+    return file
   }
 
-  private get pastaHistorico(): string {
-    return join(this.pasta, 'historico')
+  private get archiveDir(): string {
+    return join(this.dir, 'historico')
   }
 
-  /** Aulas arquivadas, da mais recente para a mais antiga. Arquivo ilegível é ignorado. */
-  async listarHistorico(): Promise<ItemHistorico[]> {
-    let nomes: string[]
+  /** Archived lessons, newest first. Unreadable files are skipped. */
+  async listArchive(): Promise<ArchiveItem[]> {
+    let names: string[]
     try {
-      nomes = await readdir(this.pastaHistorico)
+      names = await readdir(this.archiveDir)
     } catch {
       return []
     }
-    const itens = await Promise.all(nomes.filter(nomeValido).map((nome) => lerItemHistorico(join(this.pastaHistorico, nome), nome)))
-    return itens.filter((i): i is ItemHistorico => i !== null).sort((a, b) => b.nome.localeCompare(a.nome))
+    const items = await Promise.all(names.filter(isValidName).map((fileName) => readArchiveItem(join(this.archiveDir, fileName), fileName)))
+    return items.filter((i): i is ArchiveItem => i !== null).sort((a, b) => b.nome.localeCompare(a.nome))
   }
 
-  /** Apaga UMA aula arquivada pelo nome exato da listagem. Nome com caminho é recusado. */
-  async apagarHistorico(nome: string): Promise<boolean> {
-    if (!nomeValido(nome)) return false
+  /** Deletes ONE archived lesson by the exact name from the listing. A name with a path is refused. */
+  async deleteArchived(fileName: string): Promise<boolean> {
+    if (!isValidName(fileName)) return false
     try {
-      await rm(join(this.pastaHistorico, nome))
+      await rm(join(this.archiveDir, fileName))
       return true
     } catch (err) {
-      // só "não existe" vira false; arquivo travado (EBUSY/EPERM no Windows) sobe como erro de verdade
+      // only "does not exist" becomes false; a locked file (EBUSY/EPERM on Windows) surfaces as a real error
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false
       throw err
     }
   }
 
-  /** Apaga todo o histórico. Devolve quantas aulas foram apagadas. */
-  async apagarTodoHistorico(): Promise<number> {
-    let apagadas = 0
-    for (const item of await this.listarHistorico()) {
-      if (await this.apagarHistorico(item.nome)) apagadas++
+  /** Deletes the whole archive. Returns how many lessons were deleted. */
+  async deleteAllArchived(): Promise<number> {
+    let deleted = 0
+    for (const item of await this.listArchive()) {
+      if (await this.deleteArchived(item.nome)) deleted++
     }
-    return apagadas
+    return deleted
   }
 }
 
-export interface ItemHistorico {
+export interface ArchiveItem {
   nome: string
   titulo: string | null
   salvoEm: string
 }
 
-/** Só nomes simples de arquivo .json (sem barras, sem "..") saem da pasta do histórico. */
-const NOME_ARQUIVO = /^[a-z0-9_.-]+\.json$/i
-const nomeValido = (nome: string): boolean => NOME_ARQUIVO.test(nome) && !nome.includes('..')
+/** Only plain .json file names (no slashes, no "..") leave the archive folder. */
+const ARCHIVE_FILE_NAME = /^[a-z0-9_.-]+\.json$/i
+const isValidName = (fileName: string): boolean => ARCHIVE_FILE_NAME.test(fileName) && !fileName.includes('..')
 
-async function lerItemHistorico(arquivo: string, nome: string): Promise<ItemHistorico | null> {
+async function readArchiveItem(file: string, fileName: string): Promise<ArchiveItem | null> {
   try {
-    const parsed = ArquivoSchema.safeParse(JSON.parse(await readFile(arquivo, 'utf8')))
+    const parsed = StorageFileSchema.safeParse(JSON.parse(await readFile(file, 'utf8')))
     if (!parsed.success) return null
-    return { nome, titulo: parsed.data.estado.titulo, salvoEm: parsed.data.salvoEm }
+    return { nome: fileName, titulo: parsed.data.estado.titulo, salvoEm: parsed.data.salvoEm }
   } catch {
     return null
   }

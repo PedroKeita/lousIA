@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const LOUSA_PORT = Number(process.env.LOUSA_PORT ?? 5175)
+const BOARD_PORT = Number(process.env.LOUSA_PORT ?? 5175)
 
 export default defineConfig({
   root: 'web',
@@ -10,10 +10,10 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/ws': { target: `ws://127.0.0.1:${LOUSA_PORT}`, ws: true },
-      '/imagens': { target: `http://127.0.0.1:${LOUSA_PORT}` },
-      // a página de dev (5173) fala com a API do servidor; o Origin original é preservado
-      '/api': { target: `http://127.0.0.1:${LOUSA_PORT}` },
+      '/ws': { target: `ws://127.0.0.1:${BOARD_PORT}`, ws: true },
+      '/imagens': { target: `http://127.0.0.1:${BOARD_PORT}` },
+      // the dev page (5173) talks to the server API; the original Origin is preserved
+      '/api': { target: `http://127.0.0.1:${BOARD_PORT}` },
     },
   },
   test: { root: '.', include: ['**/*.test.ts'], exclude: ['node_modules/**', 'dist/**'] },

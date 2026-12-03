@@ -5,72 +5,72 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { log } from '../../infrastructure/log.ts'
 
 export const MCP_PATH = '/mcp'
-const MAX_CORPO = 1024 * 1024
+const MAX_BODY = 1024 * 1024
 
-/** Lê o corpo JSON de um pedido MCP (limitado). */
-async function lerJson(req: IncomingMessage): Promise<unknown> {
+/** Reads the JSON body of an MCP request (size-capped). */
+async function readJson(req: IncomingMessage): Promise<unknown> {
   let total = 0
-  const partes: Buffer[] = []
+  const parts: Buffer[] = []
   for await (const chunk of req) {
     total += (chunk as Buffer).length
-    if (total > MAX_CORPO) throw new Error('corpo grande demais')
-    partes.push(chunk as Buffer)
+    if (total > MAX_BODY) throw new Error('corpo grande demais')
+    parts.push(chunk as Buffer)
   }
-  return partes.length ? JSON.parse(Buffer.concat(partes).toString('utf8')) : undefined
+  return parts.length ? JSON.parse(Buffer.concat(parts).toString('utf8')) : undefined
 }
 
 /**
- * Endpoint MCP (Streamable HTTP) na própria lousa principal.
- * Cada conexão de cliente ganha sessão própria, mas TODAS compartilham o mesmo estado da lousa:
- * por isso o `criar` monta as ferramentas sobre a mesma store/persistência.
- * Desta forma, um chat novo que se conecta pelo puente não depende do processo que o Desktop iniciou.
+ * MCP endpoint (Streamable HTTP) on the primary board itself.
+ * Each client connection gets its own session, but ALL share the same board state:
+ * that is why `create` builds the tools on top of the same store/storage.
+ * This way a new chat connecting through the bridge does not depend on the process Desktop started.
  */
-export function criarRotaMcp(criar: () => McpServer) {
-  const sessoes = new Map<string, StreamableHTTPServerTransport>()
+export function createMcpRoute(create: () => McpServer) {
+  const sessions = new Map<string, StreamableHTTPServerTransport>()
 
   return async function tratar(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const sessaoId = req.headers['mcp-session-id']
-    const existente = typeof sessaoId === 'string' ? sessoes.get(sessaoId) : undefined
+    const sessionId = req.headers['mcp-session-id']
+    const existing = typeof sessionId === 'string' ? sessions.get(sessionId) : undefined
 
-    if (req.method === 'DELETE' && existente) {
-      sessoes.delete(sessaoId as string)
-      await existente.close()
+    if (req.method === 'DELETE' && existing) {
+      sessions.delete(sessionId as string)
+      await existing.close()
       res.writeHead(200).end()
       return
     }
 
-    // corpo: lido uma vez e passado ao transporte (já parseado)
-    const corpo = req.method === 'POST' ? await lerJson(req) : undefined
+    // body: read once and handed to the transport (already parsed)
+    const body = req.method === 'POST' ? await readJson(req) : undefined
 
-    if (existente) {
-      await existente.handleRequest(req, res, corpo)
+    if (existing) {
+      await existing.handleRequest(req, res, body)
       return
     }
-    // sem sessão válida: só um "initialize" abre uma sessão nova
-    const ehInicio = (corpo as { method?: string } | undefined)?.method === 'initialize'
-    if (!ehInicio) {
-      res.writeHead(sessaoId ? 404 : 400, { 'Content-Type': 'application/json' }).end(
+    // no valid session: only an "initialize" opens a new one
+    const isStart = (body as { method?: string } | undefined)?.method === 'initialize'
+    if (!isStart) {
+      res.writeHead(sessionId ? 404 : 400, { 'Content-Type': 'application/json' }).end(
         JSON.stringify({
           jsonrpc: '2.0',
-          error: { code: -32000, message: sessaoId ? 'Sessão expirada; refaça a conexão.' : 'Envie initialize primeiro.' },
+          error: { code: -32000, message: sessionId ? 'Sessão expirada; refaça a conexão.' : 'Envie initialize primeiro.' },
           id: null,
         }),
       )
       return
     }
 
-    const transporte = new StreamableHTTPServerTransport({
+    const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
-      enableJsonResponse: true, // respostas em JSON simples (o puente não precisa de streaming)
+      enableJsonResponse: true, // plain JSON answers (the bridge does not need streaming)
       onsessioninitialized: (id) => {
-        sessoes.set(id, transporte)
-        log(`cliente MCP conectado por HTTP (sessão ${id.slice(0, 8)}; ${sessoes.size} ativa(s))`)
+        sessions.set(id, transport)
+        log(`cliente MCP conectado por HTTP (sessão ${id.slice(0, 8)}; ${sessions.size} ativa(s))`)
       },
     })
-    transporte.onclose = () => {
-      if (transporte.sessionId) sessoes.delete(transporte.sessionId)
+    transport.onclose = () => {
+      if (transport.sessionId) sessions.delete(transport.sessionId)
     }
-    await criar().connect(transporte)
-    await transporte.handleRequest(req, res, corpo)
+    await create().connect(transport)
+    await transport.handleRequest(req, res, body)
   }
 }

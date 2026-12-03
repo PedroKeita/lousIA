@@ -2,45 +2,45 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdtemp, rm, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Persistencia } from '../../../../server/src/infrastructure/storage/persistence.ts'
+import { Storage } from '../../../../server/src/infrastructure/storage/persistence.ts'
 import { EMPTY_BOARD, type BoardState } from '../../../../server/src/domain/board/lesson.ts'
 
-const aula = (aulaId: string, titulo: string): BoardState => ({ ...EMPTY_BOARD, aulaId, titulo })
+const lesson = (lessonId: string, title: string): BoardState => ({ ...EMPTY_BOARD, aulaId: lessonId, titulo: title })
 
-describe('histórico de aulas arquivadas', () => {
-  let pasta: string
-  let p: Persistencia
+describe('archive of lessons', () => {
+  let dir: string
+  let p: Storage
 
   beforeEach(async () => {
-    pasta = await mkdtemp(join(tmpdir(), 'lousa-hist-'))
-    p = new Persistencia(pasta, 0, () => new Date(2026, 11, 1, 10, 0, 0))
-    await p.arquivar(aula('1', 'Fotossíntese'))
-    await p.arquivar(aula('2', 'Revolução Russa'))
+    dir = await mkdtemp(join(tmpdir(), 'lousa-hist-'))
+    p = new Storage(dir, 0, () => new Date(2026, 11, 1, 10, 0, 0))
+    await p.archiveLesson(lesson('1', 'Fotossíntese'))
+    await p.archiveLesson(lesson('2', 'Revolução Russa'))
   })
-  afterEach(() => rm(pasta, { recursive: true, force: true }))
+  afterEach(() => rm(dir, { recursive: true, force: true }))
 
-  it('lista as aulas arquivadas com título e nome do arquivo', async () => {
-    const itens = await p.listarHistorico()
-    expect(itens.map((i) => i.titulo).sort()).toEqual(['Fotossíntese', 'Revolução Russa'])
-    expect(itens.every((i) => i.nome.endsWith('.json'))).toBe(true)
-  })
-
-  it('apaga uma aula arquivada pelo nome e não toca nas outras', async () => {
-    const [primeira] = await p.listarHistorico()
-    expect(await p.apagarHistorico(primeira.nome)).toBe(true)
-    expect(await p.listarHistorico()).toHaveLength(1)
-    expect(await p.apagarHistorico(primeira.nome)).toBe(false)
+  it('lists the archived lessons with title and file name', async () => {
+    const items = await p.listArchive()
+    expect(items.map((i) => i.titulo).sort()).toEqual(['Fotossíntese', 'Revolução Russa'])
+    expect(items.every((i) => i.nome.endsWith('.json'))).toBe(true)
   })
 
-  it('apaga tudo o que está arquivado', async () => {
-    expect(await p.apagarTodoHistorico()).toBe(2)
-    expect(await p.listarHistorico()).toEqual([])
-    expect(await readdir(join(pasta, 'historico'))).toEqual([])
+  it('deletes one archived lesson by name and leaves the others alone', async () => {
+    const [first] = await p.listArchive()
+    expect(await p.deleteArchived(first.nome)).toBe(true)
+    expect(await p.listArchive()).toHaveLength(1)
+    expect(await p.deleteArchived(first.nome)).toBe(false)
   })
 
-  it('recusa nome com caminho: nunca apaga fora da pasta do histórico', async () => {
-    expect(await p.apagarHistorico('../lousa.json')).toBe(false)
-    expect(await p.apagarHistorico(String.raw`..\lousa.json`)).toBe(false)
-    expect(await p.apagarHistorico('sub/../../x.json')).toBe(false)
+  it('deletes everything that is archived', async () => {
+    expect(await p.deleteAllArchived()).toBe(2)
+    expect(await p.listArchive()).toEqual([])
+    expect(await readdir(join(dir, 'historico'))).toEqual([])
+  })
+
+  it('refuses a name with a path: never deletes outside the archive folder', async () => {
+    expect(await p.deleteArchived('../lousa.json')).toBe(false)
+    expect(await p.deleteArchived(String.raw`..\lousa.json`)).toBe(false)
+    expect(await p.deleteArchived('sub/../../x.json')).toBe(false)
   })
 })

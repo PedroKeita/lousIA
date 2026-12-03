@@ -1,10 +1,10 @@
 import { AssetRecordType, toRichText, type TLShapeId, type TLShapePartial } from 'tldraw'
-import type { BoardView, Imagem } from '../../../shared/board.ts'
-import { deleteMissing, exibir, type RenderContext } from './render-context.ts'
-import { PREFIX, captionShapeId, nodeId, provaShapeId } from './shape-ids.ts'
-import { CAPTION_GAP, MOVE_MS, PERGUNTA, TIPO_STYLE } from './styles.ts'
+import type { BoardView, ImageAsset } from '../../../shared/board.ts'
+import { deleteMissing, display, type RenderContext } from './render-context.ts'
+import { PREFIX, captionShapeId, nodeId, examCardShapeId } from './shape-ids.ts'
+import { CAPTION_GAP, MOVE_MS, QUESTION, NODE_TYPE_STYLE } from './styles.ts'
 
-type NoView = BoardView['nos'][number]
+type NodeView = BoardView['nos'][number]
 
 /** Diagram nodes (geo shapes) and image nodes; moves are animated together at the end. */
 export function renderNodes(ctx: RenderContext, board: BoardView): void {
@@ -22,14 +22,14 @@ export function renderNodes(ctx: RenderContext, board: BoardView): void {
   if (moves.length) editor.animateShapes(moves, { animation: { duration: MOVE_MS } })
 }
 
-function upsertGeoNode(ctx: RenderContext, n: NoView): TLShapePartial[] {
+function upsertGeoNode(ctx: RenderContext, n: NodeView): TLShapePartial[] {
   if (n.tipo === 'imagem') return []
   const { editor } = ctx
   const id = nodeId(n.id)
   const existing = editor.getShape(id)
-  const style = { ...TIPO_STYLE[n.tipo], ...(n.cor ? { color: n.cor } : {}) }
-  const rotulo = exibir(ctx, n.id, n.rotulo)
-  const aplicado = `${rotulo}|${style.color}|${n.w}x${n.h}`
+  const style = { ...NODE_TYPE_STYLE[n.tipo], ...(n.cor ? { color: n.cor } : {}) }
+  const label = display(ctx, n.id, n.rotulo)
+  const applied = `${label}|${style.color}|${n.w}x${n.h}`
   const moves: TLShapePartial[] = []
   if (!existing) {
     editor.createShape({
@@ -37,18 +37,18 @@ function upsertGeoNode(ctx: RenderContext, n: NoView): TLShapePartial[] {
       type: 'geo',
       x: n.x,
       y: n.y,
-      props: { ...style, w: n.w, h: n.h, fill: 'semi', size: 'm', font: 'draw', richText: toRichText(rotulo) },
+      props: { ...style, w: n.w, h: n.h, fill: 'semi', size: 'm', font: 'draw', richText: toRichText(label) },
     })
-    ctx.novos.push({ id, type: 'geo', texto: rotulo })
+    ctx.novos.push({ id, type: 'geo', texto: label })
   } else {
     // label/colour edited (lousa_editar) or box resized by the layout
-    if (ctx.nosAplicados.get(id) !== aplicado) {
+    if (ctx.nosAplicados.get(id) !== applied) {
       ctx.textoMudou(id)
-      editor.updateShape({ id, type: 'geo', props: { color: style.color, w: n.w, h: n.h, richText: toRichText(rotulo) } })
+      editor.updateShape({ id, type: 'geo', props: { color: style.color, w: n.w, h: n.h, richText: toRichText(label) } })
     }
     if (existing.x !== n.x || existing.y !== n.y) moves.push({ id, type: 'geo', x: n.x, y: n.y })
   }
-  ctx.nosAplicados.set(id, aplicado)
+  ctx.nosAplicados.set(id, applied)
   return moves
 }
 
@@ -56,13 +56,13 @@ function upsertGeoNode(ctx: RenderContext, n: NoView): TLShapePartial[] {
  * Image node: asset (stable id from the hash) + `image` shape centred in the node box + caption below.
  * The image shape uses the SAME node id, so arrows bind to it as usual.
  */
-function upsertImageNode(ctx: RenderContext, n: NoView, img: Imagem, wanted: Set<TLShapeId>): TLShapePartial[] {
+function upsertImageNode(ctx: RenderContext, n: NodeView, img: ImageAsset, wanted: Set<TLShapeId>): TLShapePartial[] {
   const { editor } = ctx
   const assetId = ensureAsset(ctx, img)
   const id = nodeId(n.id)
   const captionId = captionShapeId(n.id)
-  const escondida = ctx.ocultos.has(n.id)
-  const legenda = exibir(ctx, n.id, n.rotulo)
+  const hidden = ctx.ocultos.has(n.id)
+  const captionText = display(ctx, n.id, n.rotulo)
   wanted.add(captionId)
   const imgPos = { x: n.x + (n.w - img.w) / 2, y: n.y }
   const capPos = { x: n.x, y: n.y + img.h + CAPTION_GAP }
@@ -81,21 +81,21 @@ function upsertImageNode(ctx: RenderContext, n: NoView, img: Imagem, wanted: Set
       id: captionId,
       type: 'text',
       ...capPos,
-      props: { richText: toRichText(legenda), size: 's', color: 'black', font: 'draw', textAlign: 'middle', autoSize: false, w: n.w },
+      props: { richText: toRichText(captionText), size: 's', color: 'black', font: 'draw', textAlign: 'middle', autoSize: false, w: n.w },
     })
-    ctx.novos.push({ id: captionId, type: 'text', texto: legenda })
+    ctx.novos.push({ id: captionId, type: 'text', texto: captionText })
   } else {
-    if (ctx.nosAplicados.get(captionId) !== legenda) {
+    if (ctx.nosAplicados.get(captionId) !== captionText) {
       ctx.textoMudou(captionId)
-      editor.updateShape({ id: captionId, type: 'text', props: { richText: toRichText(legenda), w: n.w } })
+      editor.updateShape({ id: captionId, type: 'text', props: { richText: toRichText(captionText), w: n.w } })
     }
     if (caption.x !== capPos.x || caption.y !== capPos.y) moves.push({ id: captionId, type: 'text', ...capPos })
   }
-  ctx.nosAplicados.set(captionId, legenda)
-  return [...moves, ...examCard(ctx, n, img, imgPos, escondida, wanted)]
+  ctx.nosAplicados.set(captionId, captionText)
+  return [...moves, ...examCard(ctx, n, img, imgPos, hidden, wanted)]
 }
 
-function ensureAsset({ editor }: RenderContext, img: Imagem): ReturnType<typeof AssetRecordType.createId> {
+function ensureAsset({ editor }: RenderContext, img: ImageAsset): ReturnType<typeof AssetRecordType.createId> {
   const hash = img.src.slice(img.src.lastIndexOf('/') + 1)
   const assetId = AssetRecordType.createId(hash)
   if (!editor.getAsset(assetId)) {
@@ -122,21 +122,21 @@ function ensureAsset({ editor }: RenderContext, img: Imagem): ReturnType<typeof 
 /** Exam mode: the image fades out and a "?" card takes its place. */
 function examCard(
   { editor }: RenderContext,
-  n: NoView,
-  img: Imagem,
+  n: NodeView,
+  img: ImageAsset,
   imgPos: { x: number; y: number },
-  escondida: boolean,
+  hidden: boolean,
   wanted: Set<TLShapeId>,
 ): TLShapePartial[] {
   const id = nodeId(n.id)
-  const imagem = editor.getShape(id)
-  if (imagem && imagem.opacity !== (escondida ? 0 : 1)) editor.updateShape({ id, type: 'image', opacity: escondida ? 0 : 1 })
-  if (!escondida) return []
-  const cartaoId = provaShapeId(n.id)
-  wanted.add(cartaoId)
-  if (editor.getShape(cartaoId)) return [{ id: cartaoId, type: 'geo', x: imgPos.x, y: imgPos.y }]
+  const image = editor.getShape(id)
+  if (image && image.opacity !== (hidden ? 0 : 1)) editor.updateShape({ id, type: 'image', opacity: hidden ? 0 : 1 })
+  if (!hidden) return []
+  const cardShapeId = examCardShapeId(n.id)
+  wanted.add(cardShapeId)
+  if (editor.getShape(cardShapeId)) return [{ id: cardShapeId, type: 'geo', x: imgPos.x, y: imgPos.y }]
   editor.createShape({
-    id: cartaoId,
+    id: cardShapeId,
     type: 'geo',
     ...imgPos,
     props: {
@@ -148,7 +148,7 @@ function examCard(
       dash: 'solid',
       size: 'xl',
       font: 'draw',
-      richText: toRichText(PERGUNTA),
+      richText: toRichText(QUESTION),
     },
   })
   return []

@@ -1,7 +1,7 @@
 /**
- * Faz o papel do Claude: sobe a LousIA via stdio (como o Claude Desktop/Code faria)
- * e dá uma aula de API REST em partes pequenas, com pausas.
- * Use com `npm run dev` aberto: esta instância publica na lousa que já está no ar.
+ * Plays Claude's part: starts LousIA over stdio (as Claude Desktop/Code would)
+ * and teaches a REST API lesson in small parts, with pauses.
+ * Use with `npm run dev` running: this instance publishes to the board that is already up.
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -19,7 +19,7 @@ const JSON_SVG = `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
   <text x="26" y="126" font-family="monospace" font-size="22" fill="#e8590c">}</text>
 </svg>`
 
-const AULA: Call[] = [
+const LESSON: Call[] = [
   ['lousa_limpar', { titulo: 'Como funciona uma API REST' }],
   [
     'lousa_diagrama',
@@ -32,7 +32,7 @@ const AULA: Call[] = [
     },
   ],
   ['lousa_escrever', { texto: 'HTTP', estilo: 'palavra-chave' }],
-  // imagem real (Wikimedia Commons). Sem internet, a ferramenta devolve erro e a demo segue.
+  // real image (Wikimedia Commons). Offline, the tool returns an error and the demo goes on.
   [
     'lousa_imagem',
     {
@@ -43,7 +43,7 @@ const AULA: Call[] = [
     },
   ],
   ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'modelo', para: 'cliente', rotulo: 'exemplo' }] }],
-  // lousa_passo: uma ideia inteira (nó + ligação + anotação + destaque) numa chamada só — menos tokens
+  // lousa_passo: a whole idea (node + edge + note + highlight) in one call — fewer tokens
   [
     'lousa_passo',
     {
@@ -67,28 +67,28 @@ const AULA: Call[] = [
       ],
     },
   ],
-  // ilustração em SVG feita "pelo Claude" (não precisa de internet)
+  // SVG illustration made "by Claude" (needs no internet)
   ['lousa_ilustracao', { id: 'json_icone', legenda: 'Corpo em JSON', tamanho: 'pequena', svg: JSON_SVG }],
   ['lousa_diagrama', { nos: [], ligacoes: [{ de: 'json', para: 'json_icone', rotulo: 'formato' }] }],
   ['lousa_escrever', { id: 'status', texto: '2xx = sucesso, 4xx = erro', estilo: 'formula' }],
-  // destaque e zoom: o professor aponta para o que está explicando
+  // highlight and zoom: the teacher points at what is being explained
   ['lousa_destacar', { id: 'rotas', estilo: 'circular' }],
   ['lousa_zoom', { alvo: 'rotas' }],
   ['lousa_escrever', { id: 'stateless', texto: 'Sem estado (stateless)', estilo: 'palavra-chave', tamanho: 'grande', cor: 'red' }],
   ['lousa_destacar', { id: 'stateless', estilo: 'sublinhar' }],
-  // editar em vez de apagar e recriar
+  // edit instead of deleting and recreating
   ['lousa_editar', { id: 'status', texto: '2xx = sucesso, 4xx = erro do cliente, 5xx = erro do servidor' }],
   ['lousa_editar', { id: 'banco', cor: 'red' }],
-  // apagar o que não serve mais (a imagem leva a ligação dela junto)
+  // delete what is no longer useful (the image takes its edge with it)
   ['lousa_apagar', { ids: ['modelo'] }],
   ['lousa_zoom', { alvo: 'tudo' }],
   ['lousa_destacar', { id: 'json', estilo: 'piscar' }],
   ['lousa_ler', {}],
-  // modo prova: esconde 2 partes, o usuário tenta completar, depois revela
+  // exam mode: hides 2 parts, the user tries to fill them in, then reveals
   ['lousa_prova', { ids: ['rotas', 'status'] }],
   ['lousa_revelar', { ids: ['rotas'] }],
   ['lousa_revelar', { ids: 'tudo' }],
-  // modo idiomas: o usuário pratica inglês; cada erro vira correção, cada palavra nova vira vocabulário
+  // languages mode: the user practises English; each mistake becomes a correction, each new word becomes vocabulary
   ['lousa_limpar', { titulo: 'English practice: talking about yourself' }],
   [
     'lousa_correcao',
@@ -107,7 +107,7 @@ const AULA: Call[] = [
     { palavra: 'to look forward to', traducao: 'estar ansioso por', exemplo: 'I look forward to our next class.', idioma: 'en' },
   ],
   ['lousa_destacar', { id: 'correcao_1', estilo: 'circular' }],
-  // fim da aula: vira flashcards (revisão com repetição espaçada no botão "Revisar" da página)
+  // end of the lesson: becomes flashcards (spaced repetition behind the page's "Revisar" button)
   ['lousa_flashcards', { extras: [{ frente: 'Como dizer a idade em inglês?', verso: 'I am 20 (years old) — com "to be".' }] }],
 ]
 
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ['--import', 'tsx', 'server/src/main.ts'],
-    // o demo usa ferramentas de todos os modos (inclusive as avulsas)
+    // the demo uses tools from every mode (including the loose ones)
     env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'tudo' } as Record<string, string>,
     stderr: 'inherit',
   })
@@ -125,7 +125,7 @@ async function main(): Promise<void> {
   const { tools } = await client.listTools()
   process.stdout.write(`ferramentas: ${tools.map((t) => t.name).join(', ')}\n`)
 
-  for (const [name, args] of AULA) {
+  for (const [name, args] of LESSON) {
     const res = await client.callTool({ name, arguments: args })
     const text = (res.content as { type: string; text?: string }[]).map((c) => c.text ?? '').join(' ')
     process.stdout.write(`${res.isError ? '✗' : '✓'} ${name}: ${text}\n`)

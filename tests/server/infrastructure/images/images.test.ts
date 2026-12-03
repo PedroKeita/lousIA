@@ -2,21 +2,21 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { sanitizarSvg } from '../../../../server/src/infrastructure/images/svg.ts'
-import { detectarImagem } from '../../../../server/src/infrastructure/images/image-type.ts'
-import { lerArquivoLocal } from '../../../../server/src/infrastructure/images/local-files.ts'
-import { carregarIlustracao, carregarImagem, tamanhoExibicao } from '../../../../server/src/infrastructure/images/load.ts'
-import { NOME_CACHE, salvarNoCache } from '../../../../server/src/infrastructure/images/cache.ts'
+import { sanitizeSvg } from '../../../../server/src/infrastructure/images/svg.ts'
+import { detectImage } from '../../../../server/src/infrastructure/images/image-type.ts'
+import { readLocalFile } from '../../../../server/src/infrastructure/images/local-files.ts'
+import { loadIllustration, loadImage, displaySize } from '../../../../server/src/infrastructure/images/load.ts'
+import { CACHE_FILE_NAME, saveToCache } from '../../../../server/src/infrastructure/images/cache.ts'
 import { pngHeader } from '../../../fixtures/images.ts'
 
 describe('sanitizarSvg', () => {
   const ok = (svg: string) => {
-    const r = sanitizarSvg(svg)
+    const r = sanitizeSvg(svg)
     if (!r.ok) throw new Error(r.error)
     return r.value
   }
 
-  it('remove script, eventos on*, foreignObject e href externo; mantém âncora interna', () => {
+  it('removes script, on* events, foreignObject and external href; keeps internal anchors', () => {
     const out = ok(`<svg viewBox="0 0 10 10" onload="alert(1)">
       <script>alert(1)</script>
       <foreignObject><div>x</div></foreignObject>
@@ -35,7 +35,7 @@ describe('sanitizarSvg', () => {
     expect(ok('<svg viewBox="0 0 1 1"><a href="javascript:alert(1)"><rect/></a></svg>')).not.toMatch(/javascript/i)
   })
 
-  it('mantém <use> apontando para dentro do próprio SVG e as cores em style', () => {
+  it('keeps <use> pointing inside the SVG itself and colours in style', () => {
     const out = ok(
       '<svg viewBox="0 0 10 10"><defs><circle id="c" r="2"/></defs><use href="#c"/><rect style="fill:red" width="5" height="5"/></svg>',
     )
@@ -43,110 +43,110 @@ describe('sanitizarSvg', () => {
     expect(out).toMatch(/style="fill:red"/)
   })
 
-  it('recusa url() externa dentro de style (não é só âncora interna)', () => {
-    expect(
-      sanitizarSvg('<svg viewBox="0 0 1 1"><rect style="fill:url(https://evil.example/x.svg#a)" width="1" height="1"/></svg>').ok,
-    ).toBe(false)
+  it('refuses an external url() inside style (not only an internal anchor)', () => {
+    expect(sanitizeSvg('<svg viewBox="0 0 1 1"><rect style="fill:url(https://evil.example/x.svg#a)" width="1" height="1"/></svg>').ok).toBe(
+      false,
+    )
   })
 
-  it('SVG sem viewBox nem width/height ganha viewBox padrão (não é recusado)', () => {
+  it('gives an SVG without viewBox or width/height a default viewBox (not refused)', () => {
     expect(ok('<svg><rect width="5" height="5"/></svg>')).toMatch(/viewBox="0 0 512 512"/)
   })
 
-  it('recusa acima de 20 KB e o que não é SVG', () => {
-    expect(sanitizarSvg(`<svg>${'x'.repeat(21 * 1024)}</svg>`).ok).toBe(false)
-    expect(sanitizarSvg('<html><body/></html>').ok).toBe(false)
+  it('refuses anything over 20 KB and anything that is not SVG', () => {
+    expect(sanitizeSvg(`<svg>${'x'.repeat(21 * 1024)}</svg>`).ok).toBe(false)
+    expect(sanitizeSvg('<html><body/></html>').ok).toBe(false)
   })
 })
 
 describe('detectarImagem', () => {
-  it('detecta pelo conteúdo, não pela extensão', () => {
-    const r = detectarImagem(pngHeader(400, 200))
+  it('detects by content, not by extension', () => {
+    const r = detectImage(pngHeader(400, 200))
     expect(r).toEqual({ ok: true, value: { ext: 'png', mime: 'image/png', w: 400, h: 200 } })
   })
 
-  it('recusa o que não é imagem (tipo errado)', () => {
-    const r = detectarImagem(new TextEncoder().encode('%PDF-1.7 não sou imagem'))
+  it('refuses what is not an image (wrong type)', () => {
+    const r = detectImage(new TextEncoder().encode('%PDF-1.7 não sou imagem'))
     expect(r.ok).toBe(false)
   })
 
-  it('recusa maior que 5 MB', () => {
-    const r = detectarImagem(new Uint8Array(5 * 1024 * 1024 + 1))
+  it('refuses anything over 5 MB', () => {
+    const r = detectImage(new Uint8Array(5 * 1024 * 1024 + 1))
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toMatch(/limite 5 MB/)
   })
 })
 
 describe('arquivo local + cache', () => {
-  let raiz: string
-  let liberada: string
-  let fora: string
+  let root: string
+  let allowed: string
+  let outside: string
 
   beforeAll(async () => {
-    raiz = await mkdtemp(join(tmpdir(), 'lousa-'))
-    liberada = join(raiz, 'liberada')
-    fora = join(raiz, 'fora')
-    await mkdir(liberada)
-    await mkdir(fora)
-    await writeFile(join(liberada, 'mapa.png'), pngHeader(300, 600))
-    await writeFile(join(fora, 'segredo.png'), pngHeader(10, 10))
-    await writeFile(join(liberada, 'grande.png'), Buffer.alloc(5 * 1024 * 1024 + 10))
+    root = await mkdtemp(join(tmpdir(), 'lousa-'))
+    allowed = join(root, 'liberada')
+    outside = join(root, 'fora')
+    await mkdir(allowed)
+    await mkdir(outside)
+    await writeFile(join(allowed, 'mapa.png'), pngHeader(300, 600))
+    await writeFile(join(outside, 'segredo.png'), pngHeader(10, 10))
+    await writeFile(join(allowed, 'grande.png'), Buffer.alloc(5 * 1024 * 1024 + 10))
   })
-  afterAll(() => rm(raiz, { recursive: true, force: true }))
+  afterAll(() => rm(root, { recursive: true, force: true }))
 
-  it('lê arquivo dentro da pasta liberada', async () => {
-    expect((await lerArquivoLocal(join(liberada, 'mapa.png'), [liberada])).ok).toBe(true)
-  })
-
-  it('recusa fora da pasta, inclusive com ..', async () => {
-    expect((await lerArquivoLocal(join(fora, 'segredo.png'), [liberada])).ok).toBe(false)
-    expect((await lerArquivoLocal(join(liberada, '..', 'fora', 'segredo.png'), [liberada])).ok).toBe(false)
+  it('reads a file inside the allowed folder', async () => {
+    expect((await readLocalFile(join(allowed, 'mapa.png'), [allowed])).ok).toBe(true)
   })
 
-  it('recusa quando nenhuma pasta foi liberada', async () => {
-    const r = await lerArquivoLocal(join(liberada, 'mapa.png'), [])
+  it('refuses outside the folder, including with ..', async () => {
+    expect((await readLocalFile(join(outside, 'segredo.png'), [allowed])).ok).toBe(false)
+    expect((await readLocalFile(join(allowed, '..', 'fora', 'segredo.png'), [allowed])).ok).toBe(false)
+  })
+
+  it('refuses when no folder was allowed', async () => {
+    const r = await readLocalFile(join(allowed, 'mapa.png'), [])
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toMatch(/LOUSA_PASTAS_IMAGENS/)
   })
 
-  it('recusa arquivo local maior que 5 MB', async () => {
-    expect((await lerArquivoLocal(join(liberada, 'grande.png'), [liberada])).ok).toBe(false)
+  it('refuses a local file over 5 MB', async () => {
+    expect((await readLocalFile(join(allowed, 'grande.png'), [allowed])).ok).toBe(false)
   })
 
-  it('cache por hash: mesmo conteúdo → mesmo arquivo', async () => {
-    const pasta = join(raiz, 'cache')
-    const a = await salvarNoCache(pngHeader(1, 1), 'png', pasta)
-    const b = await salvarNoCache(pngHeader(1, 1), 'png', pasta)
+  it('caches by hash: same content → same file', async () => {
+    const dir = join(root, 'cache')
+    const a = await saveToCache(pngHeader(1, 1), 'png', dir)
+    const b = await saveToCache(pngHeader(1, 1), 'png', dir)
     expect(a).toBe(b)
-    expect(a).toMatch(NOME_CACHE)
-    expect((await readFile(join(pasta, a))).byteLength).toBeGreaterThan(0)
+    expect(a).toMatch(CACHE_FILE_NAME)
+    expect((await readFile(join(dir, a))).byteLength).toBeGreaterThan(0)
   })
 
-  it('carregarImagem mantém a proporção no tamanho de exibição', async () => {
-    const pasta = join(raiz, 'cache2')
-    const r = await carregarImagem(join(liberada, 'mapa.png'), 'media', {
+  it('loadImage keeps the aspect ratio in the display size', async () => {
+    const dir = join(root, 'cache2')
+    const r = await loadImage(join(allowed, 'mapa.png'), 'media', {
       baixar: async () => ({ ok: false, error: 'sem rede' }),
-      lerLocal: (c) => lerArquivoLocal(c, [liberada]),
-      salvar: (bytes, ext) => salvarNoCache(bytes, ext, pasta),
+      lerLocal: (c) => readLocalFile(c, [allowed]),
+      salvar: (bytes, ext) => saveToCache(bytes, ext, dir),
     })
     expect(r.ok && { w: r.value.w, h: r.value.h }).toEqual({ w: 130, h: 260 })
     expect(r.ok && r.value.src).toMatch(/^\/imagens\/[a-f0-9]{64}\.png$/)
   })
 
   it('carregarIlustracao sanitiza e salva como svg', async () => {
-    const pasta = join(raiz, 'cache3')
-    const r = await carregarIlustracao('<svg viewBox="0 0 200 100"><script>x</script><circle cx="50" cy="50" r="40"/></svg>', 'grande', {
-      salvar: (bytes, ext) => salvarNoCache(bytes, ext, pasta),
+    const dir = join(root, 'cache3')
+    const r = await loadIllustration('<svg viewBox="0 0 200 100"><script>x</script><circle cx="50" cy="50" r="40"/></svg>', 'grande', {
+      salvar: (bytes, ext) => saveToCache(bytes, ext, dir),
     })
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.value).toMatchObject({ mime: 'image/svg+xml', w: 380, h: 190 })
-    const salvo = await readFile(join(pasta, r.value.src.split('/').pop()!), 'utf8')
-    expect(salvo).not.toMatch(/script/)
+    const saved = await readFile(join(dir, r.value.src.split('/').pop()!), 'utf8')
+    expect(saved).not.toMatch(/script/)
   })
 
   it('tamanhoExibicao: lado maior por tamanho', () => {
-    expect(tamanhoExibicao(1000, 500, 'pequena')).toEqual({ w: 160, h: 80 })
-    expect(tamanhoExibicao(500, 1000, 'grande')).toEqual({ w: 190, h: 380 })
+    expect(displaySize(1000, 500, 'pequena')).toEqual({ w: 160, h: 80 })
+    expect(displaySize(500, 1000, 'grande')).toEqual({ w: 190, h: 380 })
   })
 })

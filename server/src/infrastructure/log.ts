@@ -1,11 +1,11 @@
 /**
- * Logs SEMPRE em stderr: no transporte stdio, stdout é o canal do protocolo MCP.
+ * Logs ALWAYS go to stderr: on the stdio transport, stdout is the MCP protocol channel.
  */
 export function log(...args: unknown[]): void {
   process.stderr.write(`[lousia] ${args.map((a) => (a instanceof Error ? (a.stack ?? a.message) : String(a))).join(' ')}\n`)
 }
 
-/** Rede de segurança: qualquer console.log acidental (nosso ou de dependências) vai para stderr. */
+/** Safety net: any accidental console.log (ours or from dependencies) goes to stderr. */
 export function protectStdout(): void {
   console.log = (...args: unknown[]) => log(...args)
   console.info = (...args: unknown[]) => log(...args)

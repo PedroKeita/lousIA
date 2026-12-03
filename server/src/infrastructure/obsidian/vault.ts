@@ -2,15 +2,15 @@ import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/pr
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { Result } from '../../domain/board/lesson.ts'
 
-const MAX_ARQUIVOS = 5000
-const MAX_BYTES_NOTA = 1024 * 1024
-const MAX_RESULTADOS = 5
-const TRECHO = 300
-const IGNORAR = new Set(['.obsidian', '.trash', '.git', 'node_modules'])
-const PASTA_LOUSIA = 'LousIA'
+const MAX_FILES = 5000
+const MAX_NOTE_BYTES = 1024 * 1024
+const MAX_RESULTS = 5
+const EXCERPT = 300
+const IGNORE = new Set(['.obsidian', '.trash', '.git', 'node_modules'])
+const LOUSIA_DIR = 'LousIA'
 
-/** Caminho do cofre (LOUSA_OBSIDIAN), resolvido. Erro claro se não configurado ou inexistente. */
-export async function abrirCofre(env = process.env.LOUSA_OBSIDIAN): Promise<Result<string>> {
+/** Vault path (LOUSA_OBSIDIAN), resolved. Clear error when not configured or missing. */
+export async function openVault(env = process.env.LOUSA_OBSIDIAN): Promise<Result<string>> {
   if (!env?.trim()) {
     return {
       ok: false,
@@ -19,158 +19,158 @@ export async function abrirCofre(env = process.env.LOUSA_OBSIDIAN): Promise<Resu
     }
   }
   try {
-    const raiz = await realpath(resolve(env.trim()))
-    if (!(await lstat(raiz)).isDirectory()) return { ok: false, error: `LOUSA_OBSIDIAN não é uma pasta: ${env}` }
-    return { ok: true, value: raiz }
+    const root = await realpath(resolve(env.trim()))
+    if (!(await lstat(root)).isDirectory()) return { ok: false, error: `LOUSA_OBSIDIAN não é uma pasta: ${env}` }
+    return { ok: true, value: root }
   } catch {
     return { ok: false, error: `Não encontrei o cofre em "${env}". Confira LOUSA_OBSIDIAN.` }
   }
 }
 
-/** `alvo` (já resolvido com realpath) está dentro de `raiz`? */
-function dentro(raiz: string, alvo: string): boolean {
-  const rel = relative(raiz, alvo)
+/** Is `target` (already resolved with realpath) inside `root`? */
+function isInside(root: string, target: string): boolean {
+  const rel = relative(root, target)
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
 }
 
-/** "Fotossíntese, ação!" → ["fotossintese", "acao"] (sem acentos, minúsculas, palavras ≥ 2 letras). */
-export function termos(texto: string): string[] {
-  return normalizar(texto)
+/** "Fotossíntese, ação!" → ["fotossintese", "acao"] (no accents, lower case, words ≥ 2 letters). */
+export function terms(text: string): string[] {
+  return normalize(text)
     .split(/[^a-z0-9]+/)
     .filter((t) => t.length >= 2)
 }
-const normalizar = (t: string) =>
+const normalize = (t: string) =>
   t
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-/** Lista as notas .md do cofre, sem seguir symlinks nem entrar em pastas ignoradas. */
-async function listarNotas(raiz: string): Promise<string[]> {
-  const notas: string[] = []
-  const pilha = [raiz]
-  while (pilha.length && notas.length < MAX_ARQUIVOS) {
-    const pasta = pilha.pop()!
-    let itens
+/** Lists the vault's .md notes, without following symlinks or entering ignored folders. */
+async function listNotes(root: string): Promise<string[]> {
+  const notes: string[] = []
+  const stack = [root]
+  while (stack.length && notes.length < MAX_FILES) {
+    const dir = stack.pop()!
+    let items
     try {
-      itens = await readdir(pasta, { withFileTypes: true })
+      items = await readdir(dir, { withFileTypes: true })
     } catch {
       continue
     }
-    for (const item of itens) {
-      if (item.isSymbolicLink()) continue // nunca segue links (poderiam apontar para fora do cofre)
-      const caminho = join(pasta, item.name)
+    for (const item of items) {
+      if (item.isSymbolicLink()) continue // never follows links (they could point outside the vault)
+      const path = join(dir, item.name)
       if (item.isDirectory()) {
-        if (!IGNORAR.has(item.name) && !item.name.startsWith('.')) pilha.push(caminho)
+        if (!IGNORE.has(item.name) && !item.name.startsWith('.')) stack.push(path)
       } else if (item.isFile() && extname(item.name).toLowerCase() === '.md') {
-        notas.push(caminho)
-        if (notas.length >= MAX_ARQUIVOS) break
+        notes.push(path)
+        if (notes.length >= MAX_FILES) break
       }
     }
   }
-  return notas
+  return notes
 }
 
-export interface Achado {
+export interface VaultMatch {
   nota: string
   caminho: string
   pontos: number
   trechos: string[]
 }
 
-/** Trechos ao redor das ocorrências (até 2 por nota). */
-function trechos(conteudo: string, ts: readonly string[]): string[] {
-  const norm = normalizar(conteudo)
-  const posicoes = ts
+/** Excerpts around the matches (up to 2 per note). */
+function excerpts(content: string, ts: readonly string[]): string[] {
+  const norm = normalize(content)
+  const positions = ts
     .map((t) => norm.indexOf(t))
     .filter((p) => p >= 0)
     .sort((a, b) => a - b)
   const out: string[] = []
-  let fimAnterior = -1
-  for (const p of posicoes) {
-    if (out.length >= 2 || p < fimAnterior) continue
-    const ini = Math.max(0, p - TRECHO / 3)
-    const fim = Math.min(conteudo.length, ini + TRECHO)
-    out.push(`${ini > 0 ? '…' : ''}${conteudo.slice(ini, fim).replace(/\s+/g, ' ').trim()}${fim < conteudo.length ? '…' : ''}`)
-    fimAnterior = fim
+  let previousEnd = -1
+  for (const p of positions) {
+    if (out.length >= 2 || p < previousEnd) continue
+    const ini = Math.max(0, p - EXCERPT / 3)
+    const end = Math.min(content.length, ini + EXCERPT)
+    out.push(`${ini > 0 ? '…' : ''}${content.slice(ini, end).replace(/\s+/g, ' ').trim()}${end < content.length ? '…' : ''}`)
+    previousEnd = end
   }
   return out
 }
 
-/** Busca por título (peso 3) e conteúdo; devolve as melhores notas com trechos. Só lê dentro do cofre. */
-export async function buscar(raiz: string, consulta: string): Promise<Achado[]> {
-  const ts = termos(consulta)
+/** Searches by title (weight 3) and content; returns the best notes with excerpts. Reads only inside the vault. */
+export async function searchVault(root: string, query: string): Promise<VaultMatch[]> {
+  const ts = terms(query)
   if (ts.length === 0) return []
-  const achados: Achado[] = []
-  for (const arquivo of await listarNotas(raiz)) {
+  const matches: VaultMatch[] = []
+  for (const file of await listNotes(root)) {
     try {
-      const real = await realpath(arquivo)
-      if (!dentro(raiz, real)) continue
-      if ((await lstat(real)).size > MAX_BYTES_NOTA) continue
-      const conteudo = await readFile(real, 'utf8')
-      const titulo = normalizar(basename(arquivo, '.md'))
-      const corpo = normalizar(conteudo)
-      let pontos = 0
+      const real = await realpath(file)
+      if (!isInside(root, real)) continue
+      if ((await lstat(real)).size > MAX_NOTE_BYTES) continue
+      const content = await readFile(real, 'utf8')
+      const title = normalize(basename(file, '.md'))
+      const body = normalize(content)
+      let points = 0
       for (const t of ts) {
-        if (titulo.includes(t)) pontos += 3
-        pontos += Math.min(5, corpo.split(t).length - 1)
+        if (title.includes(t)) points += 3
+        points += Math.min(5, body.split(t).length - 1)
       }
-      if (pontos > 0)
-        achados.push({
-          nota: basename(arquivo, '.md'),
-          caminho: relative(raiz, real).split(sep).join('/'),
-          pontos,
-          trechos: trechos(conteudo, ts),
+      if (points > 0)
+        matches.push({
+          nota: basename(file, '.md'),
+          caminho: relative(root, real).split(sep).join('/'),
+          pontos: points,
+          trechos: excerpts(content, ts),
         })
     } catch {
-      /* arquivo sumiu ou sem permissão: ignora */
+      /* file disappeared or no permission: skip it */
     }
   }
-  return achados.sort((a, b) => b.pontos - a.pontos || a.nota.localeCompare(b.nota)).slice(0, MAX_RESULTADOS)
+  return matches.sort((a, b) => b.pontos - a.pontos || a.nota.localeCompare(b.nota)).slice(0, MAX_RESULTS)
 }
 
-/** Nome de arquivo seguro (Windows/macOS/Linux). */
-export function nomeSeguro(texto: string): string {
-  const limpo = texto
-    // caracteres de controle são inválidos em nomes de arquivo: removê-los é o objetivo
+/** Safe file name (Windows/macOS/Linux). */
+export function safeFileName(text: string): string {
+  const clean = text
+    // control characters are invalid in file names: removing them is the point
     // oxlint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[. ]+$/, '')
     .slice(0, 80)
-  return limpo || 'Aula'
+  return clean || 'Aula'
 }
 
 /**
- * Grava a nota (e o PNG, se houver) em <cofre>/LousIA/, sem sobrescrever nada.
- * Recusa se a pasta LousIA (ou anexos) resolver para fora do cofre (ex.: symlink).
+ * Writes the note (and the PNG, if any) to <vault>/LousIA/, never overwriting anything.
+ * Refuses if the LousIA folder (or attachments) resolves outside the vault (e.g. a symlink).
  */
-export async function salvarNoCofre(
-  raiz: string,
-  nomeBase: string,
-  montar: (anexo: string | null) => string,
+export async function saveToVault(
+  root: string,
+  baseName: string,
+  setup: (attachment: string | null) => string,
   png: Uint8Array | null,
 ): Promise<Result<{ nota: string; anexo: string | null }>> {
-  const pasta = join(raiz, PASTA_LOUSIA)
-  const anexos = join(pasta, 'anexos')
-  await mkdir(png ? anexos : pasta, { recursive: true })
-  for (const p of png ? [pasta, anexos] : [pasta]) {
-    if (!dentro(raiz, await realpath(p))) return { ok: false, error: `A pasta ${p} aponta para fora do cofre; não vou gravar nela.` }
+  const dir = join(root, LOUSIA_DIR)
+  const attachments = join(dir, 'anexos')
+  await mkdir(png ? attachments : dir, { recursive: true })
+  for (const p of png ? [dir, attachments] : [dir]) {
+    if (!isInside(root, await realpath(p))) return { ok: false, error: `A pasta ${p} aponta para fora do cofre; não vou gravar nela.` }
   }
-  const base = nomeSeguro(nomeBase)
-  let nome = base
-  for (let i = 2; await existe(join(pasta, `${nome}.md`)); i++) nome = `${base} (${i})`
-  let anexo: string | null = null
+  const base = safeFileName(baseName)
+  let noteName = base
+  for (let i = 2; await fileExists(join(dir, `${noteName}.md`)); i++) noteName = `${base} (${i})`
+  let attachment: string | null = null
   if (png) {
-    anexo = `${nome}.png`
-    await writeFile(join(anexos, anexo), png, { flag: 'wx' })
+    attachment = `${noteName}.png`
+    await writeFile(join(attachments, attachment), png, { flag: 'wx' })
   }
-  await writeFile(join(pasta, `${nome}.md`), montar(anexo), { encoding: 'utf8', flag: 'wx' }) // wx: nunca sobrescreve
-  return { ok: true, value: { nota: `${PASTA_LOUSIA}/${nome}.md`, anexo: anexo ? `${PASTA_LOUSIA}/anexos/${anexo}` : null } }
+  await writeFile(join(dir, `${noteName}.md`), setup(attachment), { encoding: 'utf8', flag: 'wx' }) // wx: nunca sobrescreve
+  return { ok: true, value: { nota: `${LOUSIA_DIR}/${noteName}.md`, anexo: attachment ? `${LOUSIA_DIR}/anexos/${attachment}` : null } }
 }
 
-async function existe(p: string): Promise<boolean> {
+async function fileExists(p: string): Promise<boolean> {
   try {
     await lstat(p)
     return true

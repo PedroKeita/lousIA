@@ -6,15 +6,15 @@ import { BoardStore } from '../../../../server/src/application/board-store.ts'
 import { registerTools } from '../../../../server/src/interfaces/mcp/tools.ts'
 import type { BoardView } from '../../../../shared/board.ts'
 import { createHash } from 'node:crypto'
-import type { Dependencias } from '../../../../server/src/infrastructure/images/load.ts'
-import { LEMBRETE, MODOS, instrucoes } from '../../../../server/src/interfaces/mcp/instructions.ts'
+import type { ImageDependencies } from '../../../../server/src/infrastructure/images/load.ts'
+import { REMINDER, MODES, instructions } from '../../../../server/src/interfaces/mcp/instructions.ts'
 import { pngHeader } from '../../../fixtures/images.ts'
 
-/** Rede e disco falsos: a ferramenta roda de verdade, mas sem internet e sem gravar no projeto. */
-const baixadas: string[] = []
-const fakeImagens: Dependencias = {
+/** Fake network and disk: the tool really runs, but without internet and without writing into the project. */
+const downloaded: string[] = []
+const fakeImages: ImageDependencies = {
   baixar: async (url) => {
-    baixadas.push(url)
+    downloaded.push(url)
     return url.includes('nao-imagem') ? { ok: true, value: new TextEncoder().encode('<html>') } : { ok: true, value: pngHeader(800, 400) }
   },
   lerLocal: async () => ({ ok: false, error: 'Arquivos locais estão desativados. Defina LOUSA_PASTAS_IMAGENS.' }),
@@ -24,7 +24,7 @@ const fakeImagens: Dependencias = {
 type ToolResult = { isError?: boolean; content: { type: string; text?: string }[] }
 const text = (r: ToolResult) => r.content.map((c) => c.text ?? '').join(' ')
 
-describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
+describe('MCP tools (real client ↔ in-memory server)', () => {
   let client: Client
   let store: BoardStore
   let views: BoardView[]
@@ -33,8 +33,8 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     store = new BoardStore()
     views = []
     store.subscribe((v) => views.push(v))
-    const server = new McpServer({ name: 'lousia-test', version: '0' }, { instructions: instrucoes(new Set(MODOS)) })
-    registerTools(server, store, () => 'http://localhost:5175', fakeImagens)
+    const server = new McpServer({ name: 'lousia-test', version: '0' }, { instructions: instructions(new Set(MODES)) })
+    registerTools(server, store, () => 'http://localhost:5175', fakeImages)
     const [a, b] = InMemoryTransport.createLinkedPair()
     client = new Client({ name: 't', version: '0' })
     await Promise.all([server.connect(a), client.connect(b)])
@@ -42,7 +42,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
   const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args }) as Promise<ToolResult>
 
-  it('o manual do professor vem UMA vez nas instruções do servidor', async () => {
+  it('the teacher manual comes ONCE in the server instructions', async () => {
     const manual = client.getInstructions()!
     expect(manual).toMatch(/A cada pergunta, atualize a lousa JUNTO com a resposta/)
     expect(manual).toMatch(/NUNCA passa coordenadas/)
@@ -56,7 +56,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(manual).toMatch(/OBSIDIAN.*obsidian_buscar/s)
   })
 
-  it('lista as ferramentas, com descrições CURTAS (o custo de tokens fica sob controle)', async () => {
+  it('lists the tools, with SHORT descriptions (keeps the token cost under control)', async () => {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
@@ -85,17 +85,17 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       ].sort(),
     )
     for (const t of tools) expect(t.description!.length, t.name).toBeLessThanOrEqual(220)
-    // orçamento: a lista inteira (todos os modos) cabe em ~3.300 tokens (inclui busca e círculo) (≈ 3,5 caracteres/token)
+    // budget: the whole list (every mode) fits in ~3,600 tokens (≈ 3.5 characters/token)
     expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3600 * 3.5)
     expect(JSON.stringify(tools.find((t) => t.name === 'lousa_diagrama')!.inputSchema)).not.toMatch(/"x"|"y"/)
   })
 
-  it('o primeiro lousa_limpar traz um lembrete curto do manual; os seguintes não', async () => {
-    expect(text(await call('lousa_limpar', { titulo: 'A' }))).toContain(LEMBRETE)
-    expect(text(await call('lousa_limpar', { titulo: 'B' }))).not.toContain(LEMBRETE)
+  it('the first lousa_limpar brings a short reminder of the manual; the next ones do not', async () => {
+    expect(text(await call('lousa_limpar', { titulo: 'A' }))).toContain(REMINDER)
+    expect(text(await call('lousa_limpar', { titulo: 'B' }))).not.toContain(REMINDER)
   })
 
-  it('aula em partes: cada chamada publica a lousa inteira posicionada', async () => {
+  it('lesson in parts: each call publishes the whole board, positioned', async () => {
     await call('lousa_limpar', { titulo: 'API REST' })
     await call('lousa_diagrama', {
       nos: [
@@ -112,7 +112,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
 
     expect(r.isError).toBeFalsy()
     expect(text(r)).toContain('3/12 nós')
-    expect(text(r)).not.toContain('http://localhost:5175') // respostas curtas: o endereço só vem no lousa_limpar
+    expect(text(r)).not.toContain('http://localhost:5175') // short answers: the address only comes with lousa_limpar
     const last = views.at(-1)!
     expect(last.titulo).toBe('API REST')
     expect(last.nos).toHaveLength(3)
@@ -121,7 +121,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     expect(views).toHaveLength(4)
   })
 
-  it('respostas listam os ids criados; lousa_escrever aceita id ou gera um', async () => {
+  it('responses list the created ids; lousa_escrever accepts an id or generates one', async () => {
     const d = await call('lousa_diagrama', {
       nos: [
         { id: 'cliente', rotulo: 'Cliente', tipo: 'ator' },
@@ -138,7 +138,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   })
 
   describe('lousa_escrever: tamanho e cor', () => {
-    it('guarda tamanho e cor; padrão é "medio" sem cor', async () => {
+    it('keeps size and colour; the default is "medio" without colour', async () => {
       await call('lousa_escrever', { id: 'a', texto: 'Normal', estilo: 'lista' })
       await call('lousa_escrever', { id: 'b', texto: 'Atenção!', estilo: 'palavra-chave', tamanho: 'grande', cor: 'red' })
       expect(views.at(-1)!.notas).toEqual([
@@ -147,12 +147,12 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       ])
     })
 
-    it('recusa cor fora da paleta (nada de hex) e tamanho inválido', async () => {
+    it('refuses a colour outside the palette (no hex) and an invalid size', async () => {
       expect((await call('lousa_escrever', { texto: 'x', estilo: 'lista', cor: '#ff0000' })).isError).toBe(true)
       expect((await call('lousa_escrever', { texto: 'x', estilo: 'lista', tamanho: 'enorme' })).isError).toBe(true)
     })
 
-    it('segundo "titulo" na mesma aula gera aviso (sem recusar)', async () => {
+    it('a second "titulo" in the same lesson gives a warning (without refusing)', async () => {
       const r1 = await call('lousa_escrever', { texto: 'Resumo', estilo: 'palavra-chave', tamanho: 'titulo' })
       expect(text(r1)).not.toMatch(/Aviso/)
       const r2 = await call('lousa_escrever', { texto: 'Outro', estilo: 'palavra-chave', tamanho: 'titulo' })
@@ -186,13 +186,13 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(v.notas).toEqual([])
     })
 
-    it('só ids inexistentes: não é erro', async () => {
+    it('only unknown ids: not an error', async () => {
       const r = await call('lousa_apagar', { ids: ['x'] })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toMatch(/Nada foi apagado\. Aviso/)
     })
 
-    it('depois de apagar, o id pode ser reutilizado', async () => {
+    it('after deleting, the id can be reused', async () => {
       await call('lousa_escrever', { id: 'tmp', texto: 'a', estilo: 'lista' })
       await call('lousa_apagar', { ids: ['tmp'] })
       expect((await call('lousa_diagrama', { nos: [{ id: 'tmp', rotulo: 'Tmp', tipo: 'conceito' }] })).isError).toBeFalsy()
@@ -206,18 +206,18 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       await call('lousa_ilustracao', { id: 'fig', svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>', legenda: 'Figura' })
     })
 
-    it('edita anotação: texto, tamanho e cor', async () => {
+    it('edits a note: text, size and colour', async () => {
       const r = await call('lousa_editar', { id: 'dica', texto: 'Use GET para ler', tamanho: 'grande', cor: 'green' })
       expect(r.isError).toBeFalsy()
       expect(views.at(-1)!.notas[0]).toEqual({ id: 'dica', texto: 'Use GET para ler', estilo: 'lista', tamanho: 'grande', cor: 'green' })
     })
 
-    it('edita rótulo e cor de nó (layout recalculado), sem apagar nada', async () => {
-      const antes = views.at(-1)!.nos.find((n) => n.id === 'api')!
+    it('edits a node label and colour (layout recomputed), deleting nothing', async () => {
+      const before = views.at(-1)!.nos.find((n) => n.id === 'api')!
       await call('lousa_editar', { id: 'api', texto: 'Servidor da API REST', cor: 'red' })
-      const depois = views.at(-1)!.nos.find((n) => n.id === 'api')!
-      expect(depois).toMatchObject({ rotulo: 'Servidor da API REST', cor: 'red' })
-      expect(depois.w).toBeGreaterThan(antes.w)
+      const after = views.at(-1)!.nos.find((n) => n.id === 'api')!
+      expect(after).toMatchObject({ rotulo: 'Servidor da API REST', cor: 'red' })
+      expect(after.w).toBeGreaterThan(before.w)
       expect(views.at(-1)!.nos).toHaveLength(2)
     })
 
@@ -227,7 +227,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(views.at(-1)!.nos.find((n) => n.id === 'fig')!.rotulo).toBe('Nova legenda')
     })
 
-    it('erros claros: id inexistente, nada para mudar, rótulo de nó longo', async () => {
+    it('clear errors: unknown id, nothing to change, long node label', async () => {
       expect(text(await call('lousa_editar', { id: 'xyz', texto: 'a' }))).toMatch(/'xyz' não está na lousa/)
       expect(text(await call('lousa_editar', { id: 'api' }))).toMatch(/ao menos um de/)
       expect(text(await call('lousa_editar', { id: 'api', texto: 'um dois três quatro cinco' }))).toMatch(/4 palavras/)
@@ -235,49 +235,49 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   })
 
   describe('lousa_destacar', () => {
-    it('manda comando de destaque (padrão "circular") sem mudar o estado', async () => {
-      const comandos: unknown[] = []
-      store.onComando((c) => comandos.push(c))
+    it('sends a highlight command (default "circular") without changing the state', async () => {
+      const commands: unknown[] = []
+      store.onCommand((c) => commands.push(c))
       await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
       expect((await call('lousa_destacar', { id: 'http' })).isError).toBeFalsy()
       expect((await call('lousa_destacar', { id: 'http', estilo: 'piscar' })).isError).toBeFalsy()
-      expect(comandos).toEqual([
+      expect(commands).toEqual([
         { type: 'destaque', id: 'http', estilo: 'circular' },
         { type: 'destaque', id: 'http', estilo: 'piscar' },
       ])
       expect(views).toHaveLength(1)
     })
 
-    it('id inexistente ou estilo inválido voltam com isError', async () => {
+    it('an unknown id or an invalid style come back with isError', async () => {
       expect((await call('lousa_destacar', { id: 'nada' })).isError).toBe(true)
       expect((await call('lousa_destacar', { id: 'nada', estilo: 'girar' })).isError).toBe(true)
     })
   })
 
-  describe('lousa_ler + marcações do usuário', () => {
-    const marca = (
+  describe('lousa_ler + user markups', () => {
+    const mark = (
       id: string,
-      cobre: string[],
-      toca: string[] = [],
-      texto?: string,
+      covers: string[],
+      touches: string[] = [],
+      body?: string,
       extra: { perto?: string[]; ancora?: string[]; criadaEm?: number } = {},
     ) => ({
       id: `shape:${id}`,
-      tipo: texto ? ('texto' as const) : ('desenho' as const),
-      ...(texto ? { texto } : {}),
-      cobre,
-      toca,
+      tipo: body ? ('texto' as const) : ('desenho' as const),
+      ...(body ? { texto: body } : {}),
+      cobre: covers,
+      toca: touches,
       perto: extra.perto ?? [],
-      ancora: extra.ancora ?? [...cobre, ...toca],
+      ancora: extra.ancora ?? [...covers, ...touches],
       criadaEm: extra.criadaEm ?? 0,
-      shape: { id: `shape:${id}`, type: texto ? 'text' : 'draw' },
+      shape: { id: `shape:${id}`, type: body ? 'text' : 'draw' },
     })
 
-    it('lousa vazia diz que está vazia', async () => {
+    it('an empty board says it is empty', async () => {
       expect(text(await call('lousa_ler', {}))).toMatch(/vazia/)
     })
 
-    it('resume título, elementos, ligações, anotações e o que cada marcação cobre/toca', async () => {
+    it('summarizes title, elements, edges, notes and what each markup covers/touches', async () => {
       await call('lousa_limpar', { titulo: 'API REST' })
       await call('lousa_diagrama', {
         nos: [
@@ -287,9 +287,9 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
         ligacoes: [{ de: 'cliente', para: 'api', rotulo: 'pede' }],
       })
       await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
-      const aulaId = store.getState().aulaId
-      // a página manda o que o usuário circulou (inclui um id que não existe: é descartado)
-      await store.definirMarcacoes(aulaId, [marca('c1', ['api'], ['cliente', 'fantasma']), marca('t1', [], [], 'isso aqui?')])
+      const lessonId = store.getState().aulaId
+      // the page sends what the user circled (includes an id that does not exist: it is dropped)
+      await store.replaceMarkups(lessonId, [mark('c1', ['api'], ['cliente', 'fantasma']), mark('t1', [], [], 'isso aqui?')])
 
       const r = text(await call('lousa_ler', { detalhe: 'completo' }))
       expect(r).toMatch(/Título: API REST/)
@@ -301,7 +301,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(r).toMatch(/texto escrito; com o texto "isso aqui\?"; cobre: —; toca: —; perto: —; não está sobre nenhum elemento/)
     })
 
-    it('lista a MAIS RECENTE primeiro, com perto e a âncora de quando foi desenhada', async () => {
+    it('lists the NEWEST first, with near and the anchor from when it was drawn', async () => {
       await call('lousa_limpar', { titulo: 'Retratos' })
       await call('lousa_diagrama', {
         nos: [
@@ -309,37 +309,37 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
           { id: 'outro', rotulo: 'Outro', tipo: 'conceito' },
         ],
       })
-      const aulaId = store.getState().aulaId
-      await store.definirMarcacoes(aulaId, [
-        marca('antiga', ['outro'], [], undefined, { criadaEm: 1000 }),
-        // relayout: o traço não cobre mais nada, mas foi desenhado em volta de "jesus"
-        marca('nova', [], [], undefined, { criadaEm: 2000, perto: ['outro'], ancora: ['jesus'] }),
+      const lessonId = store.getState().aulaId
+      await store.replaceMarkups(lessonId, [
+        mark('antiga', ['outro'], [], undefined, { criadaEm: 1000 }),
+        // relayout: the stroke no longer covers anything, but it was drawn around "jesus"
+        mark('nova', [], [], undefined, { criadaEm: 2000, perto: ['outro'], ancora: ['jesus'] }),
       ])
-      const linhas = text(await call('lousa_ler', {}))
+      const lines = text(await call('lousa_ler', {}))
         .split(/\r?\n/)
         .filter((l) => l.startsWith('- ') && l.includes('perto:'))
-      expect(linhas[0]).toMatch(/^- \(MAIS RECENTE\) desenho à mão; cobre: —; toca: —; perto: outro; quando foi desenhada marcava: jesus$/)
-      expect(linhas[1]).toMatch(/^- desenho à mão; cobre: outro; toca: —; perto: —$/)
+      expect(lines[0]).toMatch(/^- \(MAIS RECENTE\) desenho à mão; cobre: —; toca: —; perto: outro; quando foi desenhada marcava: jesus$/)
+      expect(lines[1]).toMatch(/^- desenho à mão; cobre: outro; toca: —; perto: —$/)
     })
 
-    it('id que esta instância ainda não conhece NÃO é descartado (aparece quando o elemento chega)', async () => {
+    it('an id this instance does not know yet is NOT dropped (it shows up when the element arrives)', async () => {
       await call('lousa_limpar', { titulo: 'Relay' })
-      await store.definirMarcacoes(store.getState().aulaId, [marca('c', ['jesus'])])
+      await store.replaceMarkups(store.getState().aulaId, [mark('c', ['jesus'])])
       expect(store.getState().marcacoes[0].cobre).toEqual(['jesus'])
       expect(text(await call('lousa_ler', {}))).not.toMatch(/jesus/)
       await call('lousa_diagrama', { nos: [{ id: 'jesus', rotulo: 'Retrato', tipo: 'conceito' }] })
       expect(text(await call('lousa_ler', {}))).toMatch(/cobre: jesus/)
     })
 
-    it('marcações entram no snapshot, ignoram outra aula e não republicam se nada mudou', async () => {
+    it('markups go into the snapshot, ignore another lesson and do not republish when nothing changed', async () => {
       await call('lousa_limpar', { titulo: 'A' })
-      const aulaId = store.getState().aulaId
+      const lessonId = store.getState().aulaId
       const n = views.length
-      await store.definirMarcacoes(aulaId, [marca('c1', [])])
+      await store.replaceMarkups(lessonId, [mark('c1', [])])
       expect(views).toHaveLength(n + 1)
       expect(views.at(-1)!.marcacoes).toHaveLength(1)
-      await store.definirMarcacoes(aulaId, [marca('c1', [])])
-      await store.definirMarcacoes('outra-aula', [])
+      await store.replaceMarkups(lessonId, [mark('c1', [])])
+      await store.replaceMarkups('outra-aula', [])
       expect(views).toHaveLength(n + 1)
       await call('lousa_limpar', { titulo: 'B' })
       expect(views.at(-1)!.marcacoes).toEqual([])
@@ -347,7 +347,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
   })
 
   describe('modo idiomas', () => {
-    it('lousa_correcao: guarda errado/certo/explicação, gera id e cria a coluna "Correções"', async () => {
+    it('lousa_correcao: keeps errado/certo/explicação, generates an id and creates the "Correções" column', async () => {
       await call('lousa_limpar', { titulo: 'English practice' })
       expect(views.at(-1)!.areas.correcoes).toBeUndefined()
       const r = await call('lousa_correcao', {
@@ -371,7 +371,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(v.areas.correcoes!.x).toBeGreaterThan(v.areas.notas.x + v.areas.notas.w)
     })
 
-    it('lousa_vocabulario: cartão na aula; palavra repetida no mesmo idioma é recusada', async () => {
+    it('lousa_vocabulario: card in the lesson; a repeated word in the same language is refused', async () => {
       const r = await call('lousa_vocabulario', {
         palavra: 'however',
         traducao: 'porém',
@@ -385,17 +385,17 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect((await call('lousa_vocabulario', { palavra: 'however', traducao: '?', exemplo: 'x', idioma: 'es' })).isError).toBeFalsy()
     })
 
-    it('erros claros: errado igual ao certo, idioma inválido', async () => {
+    it('clear errors: errado equal to certo, invalid language', async () => {
       expect(text(await call('lousa_correcao', { errado: 'Hola', certo: 'Hola', idioma: 'es' }))).toMatch(/são iguais/)
       expect((await call('lousa_correcao', { errado: 'a', certo: 'b', idioma: 'fr' })).isError).toBe(true)
     })
 
-    it('correções e vocabulário entram no lousa_ler, podem ser apagados e destacados', async () => {
+    it('corrections and vocabulary show up in lousa_ler, can be deleted and highlighted', async () => {
       await call('lousa_correcao', { id: 'c1', errado: 'Yo soy 20 años', certo: 'Tengo 20 años', idioma: 'es' })
       await call('lousa_vocabulario', { id: 'v1', palavra: 'sin embargo', traducao: 'porém', exemplo: 'Sin embargo, vino.', idioma: 'es' })
-      const ler = text(await call('lousa_ler', { detalhe: 'completo' }))
-      expect(ler).toMatch(/- c1 \[es\]: "Yo soy 20 años" → "Tengo 20 años"/)
-      expect(ler).toMatch(/- v1 \[es\]: sin embargo = porém/)
+      const read = text(await call('lousa_ler', { detalhe: 'completo' }))
+      expect(read).toMatch(/- c1 \[es\]: "Yo soy 20 años" → "Tengo 20 años"/)
+      expect(read).toMatch(/- v1 \[es\]: sin embargo = porém/)
       expect((await call('lousa_destacar', { id: 'c1' })).isError).toBeFalsy()
       expect(text(await call('lousa_apagar', { ids: ['c1', 'v1'] }))).toMatch(/Apagados: c1, v1/)
       expect(views.at(-1)!.correcoes).toEqual([])
@@ -421,23 +421,23 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
     })
 
-    it('esconde sem mudar o layout; inexistentes viram aviso; revela por id e "tudo"', async () => {
-      const antes = views.at(-1)!
+    it('hides without changing the layout; unknown ids become a warning; reveals by id and "tudo"', async () => {
+      const before = views.at(-1)!
       const r = await call('lousa_prova', { ids: ['api', 'http', 'fantasma'] })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toMatch(/Esconder: api, http\. Aviso: estes ids não existem na lousa: fantasma\. Escondidos agora: api, http\./)
-      const depois = views.at(-1)!
-      expect(depois.ocultos).toEqual(['api', 'http'])
-      // layout idêntico: o "?" ocupa o lugar do conteúdo real
-      expect(depois.nos.map((n) => [n.id, n.x, n.y, n.w, n.h])).toEqual(antes.nos.map((n) => [n.id, n.x, n.y, n.w, n.h]))
-      expect(depois.nos.find((n) => n.id === 'api')!.rotulo).toBe('Servidor da API') // o servidor guarda o real
+      const after = views.at(-1)!
+      expect(after.ocultos).toEqual(['api', 'http'])
+      // identical layout: the "?" takes the place of the real content
+      expect(after.nos.map((n) => [n.id, n.x, n.y, n.w, n.h])).toEqual(before.nos.map((n) => [n.id, n.x, n.y, n.w, n.h]))
+      expect(after.nos.find((n) => n.id === 'api')!.rotulo).toBe('Servidor da API') // the server keeps the real one
 
       expect(text(await call('lousa_revelar', { ids: ['api'] }))).toMatch(/Revelar: api\. Escondidos agora: http\./)
       expect(text(await call('lousa_revelar', { ids: 'tudo' }))).toMatch(/Escondidos agora: nenhum\./)
       expect(views.at(-1)!.ocultos).toEqual([])
     })
 
-    it('lousa_ler avisa o que está escondido; apagar e limpar removem dos ocultos', async () => {
+    it('lousa_ler warns what is hidden; deleting and clearing remove it from the hidden list', async () => {
       await call('lousa_prova', { ids: ['http'] })
       expect(text(await call('lousa_ler', { detalhe: 'completo' }))).toMatch(/Escondidos na prova \(1\): http — o usuário vê "\?"/)
       await call('lousa_apagar', { ids: ['http'] })
@@ -452,7 +452,7 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
   })
 
-  it('lousa_ler padrão é curto (uma linha por grupo) e mantém as marcações completas', async () => {
+  it('the default lousa_ler is short (one line per group) and keeps the markups complete', async () => {
     await call('lousa_limpar', { titulo: 'API REST' })
     await call('lousa_passo', {
       nos: [
@@ -462,24 +462,24 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       ligacoes: [{ de: 'cliente', para: 'api' }],
       notas: [{ id: 'http', texto: 'HTTP', estilo: 'palavra-chave' }],
     })
-    await store.definirMarcacoes(store.getState().aulaId, [
+    await store.replaceMarkups(store.getState().aulaId, [
       { id: 'shape:m', tipo: 'desenho', cobre: ['api'], toca: [], perto: [], ancora: ['api'], criadaEm: 1, shape: {} },
     ])
-    const curto = text(await call('lousa_ler', {}))
-    const completo = text(await call('lousa_ler', { detalhe: 'completo' }))
-    expect(curto.split(/\r?\n/).slice(0, 3)).toEqual([
+    const short = text(await call('lousa_ler', {}))
+    const full = text(await call('lousa_ler', { detalhe: 'completo' }))
+    expect(short.split(/\r?\n/).slice(0, 3)).toEqual([
       'Título: API REST · 2 nós, 1 ligações',
       'Nós: cliente "Cliente"; api "API"',
       'Anotações: http "HTTP"',
     ])
-    expect(curto).toMatch(/\(MAIS RECENTE\) desenho à mão; cobre: api/)
-    expect(curto.length).toBeLessThan(completo.length)
+    expect(short).toMatch(/\(MAIS RECENTE\) desenho à mão; cobre: api/)
+    expect(short.length).toBeLessThan(full.length)
   })
 
   describe('lousa_passo', () => {
-    it('um passo = nós + ligações + anotações + destaque + zoom, numa operação e um snapshot só', async () => {
-      const comandos: unknown[] = []
-      store.onComando((c) => comandos.push(c))
+    it('one step = nodes + edges + notes + highlight + zoom, in one operation and a single snapshot', async () => {
+      const commands: unknown[] = []
+      store.onCommand((c) => commands.push(c))
       await call('lousa_limpar', { titulo: 'API REST' })
       const n = views.length
       const r = await call('lousa_passo', {
@@ -497,17 +497,17 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toBe('ok · ids: cliente, api, nota_1, verbos · 2/12 nós')
-      expect(views).toHaveLength(n + 1) // um snapshot, um layout
+      expect(views).toHaveLength(n + 1) // one snapshot, one layout
       expect(views.at(-1)!.notas.map((x) => x.id)).toEqual(['nota_1', 'verbos'])
-      expect(comandos).toEqual([
+      expect(commands).toEqual([
         { type: 'camera', alvo: 'tudo' },
         { type: 'destaque', id: 'api', estilo: 'circular' },
       ])
     })
 
-    it('qualquer parte inválida: nada é aplicado e o erro diz qual parte', async () => {
+    it('any invalid part: nothing is applied and the error names the part', async () => {
       await call('lousa_limpar', { titulo: 'X' })
-      const antes = store.getState()
+      const before = store.getState()
       const r1 = await call('lousa_passo', {
         nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }],
         ligacoes: [{ de: 'a', para: 'nao_existe' }],
@@ -521,26 +521,26 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(text(r2)).toMatch(/notas\[0\]: O id 'a' já está em uso/)
       const r3 = await call('lousa_passo', { nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }], destacar: 'b' })
       expect(text(r3)).toMatch(/destacar: o id 'b' não está na lousa/)
-      expect(store.getState()).toBe(antes)
+      expect(store.getState()).toBe(before)
       expect((await call('lousa_passo', {})).isError).toBe(true)
     })
   })
 
   describe('lousa_zoom', () => {
-    it('manda comando de câmera para um id existente ou "tudo"', async () => {
-      const comandos: unknown[] = []
-      store.onComando((c) => comandos.push(c))
+    it('sends a camera command for an existing id or "tudo"', async () => {
+      const commands: unknown[] = []
+      store.onCommand((c) => commands.push(c))
       await call('lousa_diagrama', { nos: [{ id: 'api', rotulo: 'API', tipo: 'processo' }] })
       expect((await call('lousa_zoom', { alvo: 'api' })).isError).toBeFalsy()
       expect((await call('lousa_zoom', { alvo: 'tudo' })).isError).toBeFalsy()
-      expect(comandos).toEqual([
+      expect(commands).toEqual([
         { type: 'camera', alvo: 'api' },
         { type: 'camera', alvo: 'tudo' },
       ])
-      expect(views).toHaveLength(1) // zoom não muda o estado
+      expect(views).toHaveLength(1) // zoom does not change the state
     })
 
-    it('id inexistente volta com isError listando os ids', async () => {
+    it('an unknown id comes back with isError listing the ids', async () => {
       await call('lousa_escrever', { id: 'http', texto: 'HTTP', estilo: 'palavra-chave' })
       const r = await call('lousa_zoom', { alvo: 'banco' })
       expect(r.isError).toBe(true)
@@ -548,21 +548,21 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
   })
 
-  it('erro de regra volta com isError e mensagem para o Claude corrigir', async () => {
+  it('a rule error comes back with isError and a message for Claude to fix it', async () => {
     const r = await call('lousa_diagrama', { nos: [{ id: 'a', rotulo: 'A', tipo: 'conceito' }], ligacoes: [{ de: 'a', para: 'b' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toContain("o id 'b' não existe")
     expect(views).toHaveLength(0)
   })
 
-  it('erro de validação (zod) volta com isError explicando o campo', async () => {
+  it('a validation error (zod) comes back with isError explaining the field', async () => {
     const r = await call('lousa_diagrama', { nos: [{ id: 'Nó Inválido', rotulo: 'um rótulo grande demais aqui', tipo: 'blob' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toMatch(/snake_case/)
   })
 
   describe('imagens', () => {
-    it('lousa_imagem vira um nó com imagem do próprio servidor, e pode ser ligado ao diagrama', async () => {
+    it('lousa_imagem becomes a node with an image served by the server itself, and can be linked to the diagram', async () => {
       await call('lousa_limpar', { titulo: 'Sistema Solar' })
       const r = await call('lousa_imagem', {
         id: 'sol',
@@ -572,18 +572,18 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toMatch(/Imagem 'sol' na lousa \(260×130\)/)
-      const lig = await call('lousa_diagrama', {
+      const edge = await call('lousa_diagrama', {
         nos: [{ id: 'terra', rotulo: 'Terra', tipo: 'conceito' }],
         ligacoes: [{ de: 'terra', para: 'sol', rotulo: 'orbita' }],
       })
-      expect(lig.isError).toBeFalsy()
-      const sol = views.at(-1)!.nos.find((n) => n.id === 'sol')!
-      expect(sol).toMatchObject({ tipo: 'imagem', rotulo: 'O Sol', imagem: { mime: 'image/png', w: 260, h: 130 } })
-      expect(sol.imagem!.src).toMatch(/^\/imagens\/[a-f0-9]{64}\.png$/)
+      expect(edge.isError).toBeFalsy()
+      const sun = views.at(-1)!.nos.find((n) => n.id === 'sol')!
+      expect(sun).toMatchObject({ tipo: 'imagem', rotulo: 'O Sol', imagem: { mime: 'image/png', w: 260, h: 130 } })
+      expect(sun.imagem!.src).toMatch(/^\/imagens\/[a-f0-9]{64}\.png$/)
       expect(views.at(-1)!.ligacoes).toContainEqual(expect.objectContaining({ de: 'terra', para: 'sol' }))
     })
 
-    it('lousa_ilustracao sanitiza o SVG e entra no diagrama', async () => {
+    it('lousa_ilustracao sanitizes the SVG and joins the diagram', async () => {
       const r = await call('lousa_ilustracao', {
         id: 'orbita',
         svg: '<svg viewBox="0 0 200 100" onload="x()"><circle cx="100" cy="50" r="40"/></svg>',
@@ -593,30 +593,30 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
       expect(views.at(-1)!.nos[0]).toMatchObject({ id: 'orbita', imagem: { mime: 'image/svg+xml', w: 260, h: 130 } })
     })
 
-    it('id repetido é recusado ANTES de baixar', async () => {
+    it('a repeated id is refused BEFORE downloading', async () => {
       await call('lousa_diagrama', { nos: [{ id: 'sol', rotulo: 'Sol', tipo: 'conceito' }] })
-      baixadas.length = 0
+      downloaded.length = 0
       const r = await call('lousa_imagem', { id: 'sol', origem: 'https://upload.wikimedia.org/sol.png', legenda: 'Sol' })
       expect(r.isError).toBe(true)
       expect(text(r)).toMatch(/O id 'sol' já está em uso/)
-      expect(baixadas).toHaveLength(0)
+      expect(downloaded).toHaveLength(0)
     })
 
-    it('arquivo que não é imagem volta com isError explicando', async () => {
+    it('a file that is not an image comes back with isError explaining why', async () => {
       const r = await call('lousa_imagem', { id: 'x', origem: 'https://example.com/nao-imagem.png', legenda: 'X' })
       expect(r.isError).toBe(true)
       expect(text(r)).toMatch(/png, jpg, webp, gif ou svg/)
     })
 
-    it('arquivo local sem pasta liberada explica a variável', async () => {
+    it('a local file without an allowed folder explains the variable', async () => {
       const r = await call('lousa_imagem', { id: 'x', origem: 'C:/fotos/a.png', legenda: 'X' })
       expect(r.isError).toBe(true)
       expect(text(r)).toMatch(/LOUSA_PASTAS_IMAGENS/)
     })
 
-    it('imagens contam no limite de 12 nós', async () => {
-      const nos = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, rotulo: `N${i}`, tipo: 'conceito' }))
-      await call('lousa_diagrama', { nos })
+    it('images count towards the 12-node limit', async () => {
+      const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, rotulo: `N${i}`, tipo: 'conceito' }))
+      await call('lousa_diagrama', { nos: nodes })
       const r = await call('lousa_ilustracao', {
         id: 'extra',
         svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
@@ -627,9 +627,9 @@ describe('ferramentas MCP (cliente real ↔ servidor em memória)', () => {
     })
   })
 
-  it('limite de 12 nós devolve erro claro', async () => {
-    const nos = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, rotulo: `N${i}`, tipo: 'conceito' }))
-    expect((await call('lousa_diagrama', { nos })).isError).toBeFalsy()
+  it('the 12-node limit returns a clear error', async () => {
+    const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, rotulo: `N${i}`, tipo: 'conceito' }))
+    expect((await call('lousa_diagrama', { nos: nodes })).isError).toBeFalsy()
     const r = await call('lousa_diagrama', { nos: [{ id: 'extra', rotulo: 'Extra', tipo: 'conceito' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toMatch(/limite 12/)

@@ -1,28 +1,28 @@
-import { todosOsIds, type BoardState } from './lesson.ts'
+import { allIds, type BoardState } from './lesson.ts'
 
-export interface ResultadoProva {
+export interface ExamResult {
   readonly state: BoardState
   readonly alterados: readonly string[]
   readonly inexistentes: readonly string[]
 }
 
-/** Modo prova: esconde elementos (nós, imagens, anotações, correções, vocabulário). Nunca falha. */
-export function esconder(state: BoardState, ids: readonly string[]): ResultadoProva {
-  const existentes = new Set(todosOsIds(state))
-  const ocultos = new Set(state.ocultos)
-  const alterados = [...new Set(ids)].filter((id) => existentes.has(id) && !ocultos.has(id))
-  const inexistentes = [...new Set(ids)].filter((id) => !existentes.has(id))
-  return { state: { ...state, ocultos: [...state.ocultos, ...alterados] }, alterados, inexistentes }
+/** Exam mode: hides elements (nodes, images, notes, corrections, vocabulary). Never fails. */
+export function hideElements(state: BoardState, ids: readonly string[]): ExamResult {
+  const existing = new Set(allIds(state))
+  const hidden = new Set(state.ocultos)
+  const changed = [...new Set(ids)].filter((id) => existing.has(id) && !hidden.has(id))
+  const missing = [...new Set(ids)].filter((id) => !existing.has(id))
+  return { state: { ...state, ocultos: [...state.ocultos, ...changed] }, alterados: changed, inexistentes: missing }
 }
 
-/** Revela elementos escondidos (ou todos). */
-export function revelar(state: BoardState, ids: readonly string[] | 'tudo'): ResultadoProva {
+/** Reveals hidden elements (or all of them). */
+export function revealElements(state: BoardState, ids: readonly string[] | 'tudo'): ExamResult {
   if (ids === 'tudo') return { state: { ...state, ocultos: [] }, alterados: [...state.ocultos], inexistentes: [] }
-  const alvo = new Set(ids)
-  const existentes = new Set(todosOsIds(state))
+  const target = new Set(ids)
+  const existing = new Set(allIds(state))
   return {
-    state: { ...state, ocultos: state.ocultos.filter((id) => !alvo.has(id)) },
-    alterados: state.ocultos.filter((id) => alvo.has(id)),
-    inexistentes: [...alvo].filter((id) => !existentes.has(id)),
+    state: { ...state, ocultos: state.ocultos.filter((id) => !target.has(id)) },
+    alterados: state.ocultos.filter((id) => target.has(id)),
+    inexistentes: [...target].filter((id) => !existing.has(id)),
   }
 }
