@@ -2,7 +2,9 @@ import type { BoardView, Comando, Marcacao } from '../../../shared/board.ts'
 import { layoutDiagram, ligKey, type Direction } from '../domain/layout/elk.ts'
 import { DIAGRAMA_ORIGEM, areas } from '../domain/layout/regions.ts'
 import { GAP_TABELAS, posicionarTabelas } from '../domain/layout/tables.ts'
-import { EMPTY_BOARD, apagar, definirMarcacoes, type BoardState, type Result } from '../domain/board/lesson.ts'
+import { EMPTY_BOARD, type BoardState, type Result } from '../domain/board/lesson.ts'
+import { apagar } from '../domain/board/editing.ts'
+import { definirMarcacoes } from '../domain/board/markups.ts'
 
 export type Listener = (view: BoardView) => void
 export type ComandoListener = (comando: Comando) => void

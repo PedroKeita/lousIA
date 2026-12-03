@@ -1,0 +1,48 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { BoardStore } from '../../../application/board-store.ts'
+import { idsCriados, type BoardState, type Result } from '../../../domain/board/lesson.ts'
+import type { Deck } from '../../../infrastructure/flashcards/deck.ts'
+import type { Dependencias } from '../../../infrastructure/images/load.ts'
+import type { Modo } from '../instructions.ts'
+
+/** Everything a tool group needs: the board, the outside services and the mode-aware registrar. */
+export interface ToolContext {
+  readonly server: McpServer
+  readonly store: BoardStore
+  readonly boardUrl: () => string
+  readonly images: Dependencias
+  /** Archives the lesson before lousa_limpar (returns the file path, or null when nothing was archived). */
+  readonly archive: (s: BoardState) => Promise<string | null>
+  readonly deck: Deck | null
+  /** Folder where the page drops PNG exports; null = screenshots unavailable. */
+  readonly exportsDir: string | null
+  readonly openVault: () => Promise<Result<string>>
+  readonly pngWaitMs?: number
+  readonly now: () => Date
+  /** Registers the tool only when its mode is on (modes that are off cost no tokens). */
+  readonly register: (mode: Modo) => McpServer['registerTool']
+}
+
+export type ToolResponse = { isError?: boolean; content: { type: 'text'; text: string }[] }
+
+export const erro = (text: string): ToolResponse => ({ isError: true, content: [{ type: 'text', text }] })
+// short answers: every response stays in Claude's context
+export const ok = (text: string): ToolResponse => ({ content: [{ type: 'text', text }] })
+
+/** Applies the operation and answers with a summary plus the ids it created (before/after diff). */
+export async function respond(
+  store: BoardStore,
+  op: (s: BoardState) => Result<BoardState>,
+  summary: (s: BoardState) => string,
+): Promise<ToolResponse> {
+  let antes: BoardState = store.getState()
+  const result = await store.apply((s) => {
+    antes = s
+    return op(s)
+  })
+  if (!result.ok) return erro(result.error)
+  await store.publicado()
+  const criados = idsCriados(antes, result.value)
+  const ids = criados.length ? ` Ids criados: ${criados.join(', ')}.` : ''
+  return ok(`${summary(result.value)}${ids}`)
+}
