@@ -7,7 +7,7 @@ import { MAX_NODES } from '../../../../shared/board.ts'
  * The prose is in Portuguese on purpose: it is what Claude reads to teach a Portuguese-speaking user.
  */
 
-export const MODES = ['basic', 'languages', 'exam', 'flashcards', 'obsidian', 'loose'] as const
+export const MODES = ['basic', 'languages', 'exam', 'flashcards', 'obsidian'] as const
 export type Mode = (typeof MODES)[number]
 
 /** Older Portuguese names still accepted in LOUSA_MODOS, so existing configurations keep working. */
@@ -15,7 +15,6 @@ const MODE_ALIASES: Record<string, Mode | 'all'> = {
   basico: 'basic',
   idiomas: 'languages',
   prova: 'exam',
-  avulsas: 'loose',
   tudo: 'all',
 }
 
@@ -28,18 +27,17 @@ COMO DAR AULA:
 - Máximo de ${MAX_NODES} nós por aula (imagens contam). Ids são snake_case e únicos na lousa inteira; reutilize-os em ligações, edição, destaque e apagar.
 - kind do nó: actor (age), process (faz/transforma), data (informação), concept (ideia), external (serviço de fora).
 - Anotações (style): keyword (1–4 palavras), list (um item), formula. size "title" só UMA vez por aula; color só com sentido (red = atenção, green = certo).
-- Comparação ou "tabela": board_table (columns ["", "A", "B"], uma linha por critério).
+- Comparação ou "tabela": tables do board_step (columns ["", "A", "B"], uma linha por critério; mesmo id substitui).
 - Destaque (board_highlight) o que já está na lousa quando falar dele.
 - Apague (board_delete) ou edite (board_edit) o que não serve mais; board_clear só para um assunto novo.
 - "O que é isso?" sobre algo que o usuário marcou: chame board_read.
-IMAGENS: use quando ajudam a entender (mapa, foto de objeto, esquema, gráfico), uma por ideia, junto da explicação. A imagem vira um nó e pode ser ligada pelo id. Qualquer imagem pública serve (uso pessoal e educacional), inclusive com direitos autorais e retratos públicos de figuras públicas/históricas com o nome na legenda; não use fotos de pessoas privadas. Wikimedia Commons (upload.wikimedia.org) tem links estáveis. Sem url da imagem: pesquise com board_search_image, escolha um candidato e use board_image com a url dele (cite a licença). Sem imagem boa: board_illustration (SVG simples com viewBox). CIRCULAR: "circule X" sobre uma imagem pede board_circle no elemento dela; sem place exato, estime x,y de 0 a 1 na caixa. Mapa do Brasil: x=(lon+74)/40, y=(5-lat)/39 (Ceará ≈ 0.86, 0.26). Quando circular, não dê zoom.`
+IMAGENS: use quando ajudam a entender (mapa, foto de objeto, esquema, gráfico), uma por ideia, junto da explicação. A imagem vira um nó e pode ser ligada pelo id. Qualquer imagem pública serve (uso pessoal e educacional), inclusive com direitos autorais e retratos públicos de figuras públicas/históricas com o nome na legenda; não use fotos de pessoas privadas. Wikimedia Commons (upload.wikimedia.org) tem links estáveis. Sem url da imagem: pesquise com board_search_image, escolha um candidato e use board_image com a url dele (cite a licença). Sem imagem boa: board_image com svg (SVG simples com viewBox). CIRCULAR: "circule X" sobre uma imagem pede board_highlight no elemento dela com place ou x,y; sem place exato, estime x,y de 0 a 1 na caixa. Mapa do Brasil: x=(lon+74)/40, y=(5-lat)/39 (Ceará ≈ 0.86, 0.26). Quando circular, não dê zoom.`
 
 const GUIDE: Record<Exclude<Mode, 'basic'>, string> = {
   languages: `MODO IDIOMAS (praticar inglês "en" ou espanhol "es"): converse no idioma praticado. Cada frase DELE com erro vira board_correction (wrong, right, explanation = regra em uma linha em português); não corrija o que está certo. Palavras novas úteis viram board_vocabulary.`,
   exam: `MODO PROVA: depois de explicar, esconda 2–3 partes importantes (board_hide), peça para o usuário completar, confira e revele (board_reveal). Não diga a resposta antes de ele tentar.`,
   flashcards: `FLASHCARDS: no fim da aula (ou quando pedir), chame board_flashcards com 3–6 "extras" (perguntas boas sobre os conceitos, respostas curtas).`,
   obsidian: `OBSIDIAN: antes de explicar, veja o que o usuário já anotou (obsidian_search) e cite como [[Nome da nota]]. No fim, ofereça salvar a aula (obsidian_save_lesson, com um summary curto).`,
-  loose: `FERRAMENTAS AVULSAS: board_diagram (só nós/ligações) e board_write (uma anotação) fazem partes do que board_step faz; prefira board_step.`,
 }
 
 /**
@@ -71,19 +69,15 @@ export const REMINDER =
 
 export const CLEAR_DESC = 'Começa uma aula nova (assunto novo) com este title. Não use para continuar o mesmo assunto.'
 export const STEP_DESC =
-  'Um passo da aula: acrescenta nós, ligações e anotações de UMA ideia, e opcionalmente destaca ou dá zoom, numa chamada só.'
-export const DIAGRAM_DESC = `Acrescenta nós e ligações ao diagrama (layout automático; máx. ${MAX_NODES} nós). Prefira board_step.`
-export const WRITE_DESC = 'Escreve uma anotação na coluna à direita. Prefira board_step.'
-export const TABLE_DESC =
-  'Tabela de verdade (grade com cabeçalho): use para comparar coisas (A × B) ou organizar dados. Mesmo id substitui.'
-export const IMAGE_DESC = 'Coloca uma imagem (URL pública ou arquivo local) com caption, como nó do diagrama. Até 5 MB.'
-export const CIRCLE_DESC = 'Circula à mão um ponto DENTRO de um elemento (ex.: um estado). Dê place (ex.: center) ou x,y de 0 a 1.'
+  'Um passo da aula: acrescenta nós, ligações, anotações e tabelas de UMA ideia, e opcionalmente destaca ou dá zoom, numa chamada só.'
+export const IMAGE_DESC =
+  'Coloca uma imagem como nó do diagrama: source (URL pública ou arquivo local, até 5 MB) ou svg (desenho seu, até 20 KB, com viewBox).'
 export const SEARCH_IMAGE_DESC = 'Pesquisa imagens livres na Wikimedia Commons por term (em inglês); devolve url e licença.'
-export const ILLUSTRATION_DESC = 'Coloca uma ilustração SVG simples feita por você (até 20 KB, com viewBox), como nó do diagrama.'
 export const DELETE_DESC = 'Apaga elementos pelo id (um nó leva as ligações dele). Ids inexistentes viram aviso.'
 export const EDIT_DESC =
   'Altera um elemento: text, size, adjust (increase/decrease), color; move com place, next_to ou below (auto desfaz).'
-export const HIGHLIGHT_DESC = 'Destaca por ~3 s um elemento que você está explicando (circle, underline ou blink).'
+export const HIGHLIGHT_DESC =
+  'Destaca por ~3 s um elemento (circle, underline ou blink). Com place ou x,y (0 a 1) circula à mão um ponto DENTRO dele (ex.: um estado num mapa).'
 export const READ_DESC =
   'Lê a lousa: elementos com ids e as marcações que o usuário desenhou (o que cada uma cobre/toca/está perto). detail "full" traz tudo.'
 export const ARCHIVE_DESC =

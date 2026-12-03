@@ -22,7 +22,7 @@ const JSON_SVG = `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
 const LESSON: Call[] = [
   ['board_clear', { title: 'Como funciona uma API REST' }],
   [
-    'board_diagram',
+    'board_step',
     {
       nodes: [
         { id: 'cliente', label: 'Cliente', kind: 'actor' },
@@ -31,7 +31,7 @@ const LESSON: Call[] = [
       edges: [{ from: 'cliente', to: 'api', label: 'requisição HTTP' }],
     },
   ],
-  ['board_write', { text: 'HTTP', style: 'keyword' }],
+  ['board_step', { notes: [{ text: 'HTTP', style: 'keyword' }] }],
   // real image (Wikimedia Commons). Offline, the tool returns an error and the demo goes on.
   [
     'board_image',
@@ -42,7 +42,7 @@ const LESSON: Call[] = [
       size: 'small',
     },
   ],
-  ['board_diagram', { nodes: [], edges: [{ from: 'modelo', to: 'cliente', label: 'exemplo' }] }],
+  ['board_step', { nodes: [], edges: [{ from: 'modelo', to: 'cliente', label: 'exemplo' }] }],
   // board_step: a whole idea (node + edge + note + highlight) in one call — fewer tokens
   [
     'board_step',
@@ -54,11 +54,11 @@ const LESSON: Call[] = [
     },
   ],
   [
-    'board_diagram',
+    'board_step',
     { nodes: [{ id: 'banco', label: 'Banco de dados', kind: 'data' }], edges: [{ from: 'rotas', to: 'banco', label: 'consulta' }] },
   ],
   [
-    'board_diagram',
+    'board_step',
     {
       nodes: [{ id: 'json', label: 'Resposta JSON', kind: 'data' }],
       edges: [
@@ -67,15 +67,35 @@ const LESSON: Call[] = [
       ],
     },
   ],
-  // SVG illustration made "by Claude" (needs no internet)
-  ['board_illustration', { id: 'json_icone', caption: 'Corpo em JSON', size: 'small', svg: JSON_SVG }],
-  ['board_diagram', { nodes: [], edges: [{ from: 'json', to: 'json_icone', label: 'formato' }] }],
-  ['board_write', { id: 'status', text: '2xx = sucesso, 4xx = erro', style: 'formula' }],
+  // SVG drawn "by Claude" (needs no internet)
+  ['board_image', { id: 'json_icone', caption: 'Corpo em JSON', size: 'small', svg: JSON_SVG }],
+  ['board_step', { nodes: [], edges: [{ from: 'json', to: 'json_icone', label: 'formato' }] }],
+  ['board_step', { notes: [{ id: 'status', text: '2xx = sucesso, 4xx = erro', style: 'formula' }] }],
   // highlight and zoom: the teacher points at what is being explained
   ['board_highlight', { id: 'rotas', style: 'circle' }],
   ['board_zoom', { target: 'rotas' }],
-  ['board_write', { id: 'stateless', text: 'Sem estado (stateless)', style: 'keyword', size: 'large', color: 'red' }],
+  ['board_step', { notes: [{ id: 'stateless', text: 'Sem estado (stateless)', style: 'keyword', size: 'large', color: 'red' }] }],
   ['board_highlight', { id: 'stateless', style: 'underline' }],
+  // a real table: comparisons go in rows and columns, not in loose notes
+  [
+    'board_step',
+    {
+      tables: [
+        {
+          id: 'verbos',
+          title: 'Verbos HTTP',
+          columns: ['', 'Lê', 'Muda'],
+          rows: [
+            ['GET', 'sim', 'não'],
+            ['POST', 'não', 'cria'],
+            ['DELETE', 'não', 'apaga'],
+          ],
+        },
+      ],
+    },
+  ],
+  // circle a point INSIDE an element (on a map it would be a state)
+  ['board_highlight', { id: 'json_icone', place: 'center', radius: 0.3 }],
   // edit instead of deleting and recreating
   ['board_edit', { id: 'status', text: '2xx = sucesso, 4xx = erro do cliente, 5xx = erro do servidor' }],
   ['board_edit', { id: 'banco', color: 'red' }],
@@ -111,7 +131,7 @@ const LESSON: Call[] = [
     'board_vocabulary',
     { word: 'to look forward to', translation: 'estar ansioso por', example: 'I look forward to our next class.', language: 'en' },
   ],
-  ['board_highlight', { id: 'correcao_1', style: 'circle' }],
+  ['board_highlight', { id: 'correction_1', style: 'circle' }],
   // end of the lesson: becomes flashcards (spaced repetition behind the page's "Revisar" button)
   ['board_flashcards', { extras: [{ front: 'Como dizer a idade em inglês?', back: 'I am 20 (years old) — com "to be".' }] }],
 ]
@@ -120,7 +140,7 @@ async function main(): Promise<void> {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ['--import', 'tsx', 'server/src/main.ts'],
-    // the demo uses tools from every mode (including the loose ones)
+    // the demo uses tools from every mode
     env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'all' } as Record<string, string>,
     stderr: 'inherit',
   })

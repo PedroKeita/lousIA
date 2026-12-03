@@ -44,7 +44,7 @@ Regra geral: leia a mensagem, corrija e tente de novo UMA vez, sem contar ao alu
 | Mensagem | Ação |
 |---|---|
 | `Nenhuma imagem livre encontrada` | Outro termo em inglês, mais simples ("heart diagram" em vez de "anatomia do coração humano"). |
-| `Não consegui pesquisar imagens agora` | Tente de novo uma vez; se falhar, use `board_illustration` ou peça um link ao aluno. |
+| `Não consegui pesquisar imagens agora` | Tente de novo uma vez; se falhar, use `board_image` com `svg` ou peça um link ao aluno. |
 | `O servidor respondeu 4xx/5xx` / `Isso não parece ser uma imagem válida` | O link não é direto para o arquivo. Use a `url` exata de `board_search_image` (upload.wikimedia.org). |
 | `A imagem tem X MB (limite 5 MB)` | Use uma miniatura (Wikimedia: `/thumb/…/800px-…`) ou outro candidato. |
 | `Domínio não encontrado` / `A conexão caiu` | Outro candidato da busca. |

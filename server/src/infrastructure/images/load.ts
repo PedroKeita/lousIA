@@ -51,7 +51,7 @@ export async function loadImage(source: string, size: ImageSize, deps: ImageDepe
   return finalize(bytes.value, kind.value, size, deps)
 }
 
-/** board_illustration: SVG written by Claude → sanitized → cache. */
+/** board_image with svg: SVG written by Claude → sanitized → cache. */
 export async function loadIllustration(svg: string, size: ImageSize, deps: Pick<ImageDependencies, 'save'>): Promise<Result<ReadyImage>> {
   const clean = sanitizeSvg(svg)
   if (!clean.ok) return clean

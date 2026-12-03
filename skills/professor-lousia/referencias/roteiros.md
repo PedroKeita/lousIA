@@ -16,7 +16,7 @@ Escolha o roteiro pelo formato da ideia, não pela matéria. Cada roteiro diz o 
 Máx. 6–7 nós; agrupe etapas pequenas.
 
 ## 3. Comparação ("diferença entre A e B", "tabela comparativa")
-1. **`board_table`** com cabeçalho `["", "A", "B"]` e uma linha por critério (o que é, estrutura, quando usar, exemplo, sinais/pistas). É ela que faz a comparação; não use nós nem anotações soltas para isso.
+1. **`tables` no `board_step`** com cabeçalho `["", "A", "B"]` e uma linha por critério (o que é, estrutura, quando usar, exemplo, sinais/pistas). É ela que faz a comparação; não use nós nem anotações soltas para isso.
 2. Explique linha por linha na fala, destacando a tabela (`board_highlight`) quando falar dela.
 3. Se ajudar, um diagrama pequeno ao lado da tabela: A e B como nós `concept` ligados a um nó comum ("ambos") para as semelhanças.
 4. Armadilha clássica numa anotação `red` ("cuidado: com 'yesterday' nunca use present perfect").
@@ -38,7 +38,7 @@ Diagrama só se ajudar (ex.: relação entre conceitos); em contas, as anotaçõ
 
 ## 6. Geografia / mapas / anatomia (algo com lugares)
 1. `board_search_image` (termo em inglês: "Brazil map regions", "human heart diagram") → `board_image`.
-2. Fale do todo; depois aponte as partes com `board_circle` (uma de cada vez, junto da fala).
+2. Fale do todo; depois aponte as partes com `board_highlight` + `place` ou `x,y` (uma de cada vez, junto da fala).
 3. Nós com os nomes das partes ligados à imagem, se for útil fixar.
 4. Checagem: "qual região eu vou circular agora?" e circule.
 

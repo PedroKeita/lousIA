@@ -7,7 +7,7 @@ Comando do aluno tem prioridade: faça exatamente o que ele pediu, com uma chama
 | O aluno diz… | Faça | Observações |
 |---|---|---|
 | "circula X", "marca o X" (X é um elemento da lousa) | `board_highlight {id, style: "circle"}` | Some sozinho em ~3 s. |
-| "circula o Ceará" / um ponto DENTRO de uma imagem | `board_circle {id: <id da imagem>, x, y}` ou `{id, place}` | Estime x,y de 0 a 1 na imagem. Mapa do Brasil: x=(lon+74)/40, y=(5−lat)/39. Não dê zoom junto. Se ele disser que errou, ajuste ("mais à direita" = x maior; "mais pra cima" = y menor) e circule de novo. |
+| "circula o Ceará" / um ponto DENTRO de uma imagem | `board_highlight {id: <id da imagem>, x, y}` ou `{id, place}` | Estime x,y de 0 a 1 na imagem. Mapa do Brasil: x=(lon+74)/40, y=(5−lat)/39. Não dê zoom junto. Se ele disser que errou, ajuste ("mais à direita" = x maior; "mais pra cima" = y menor) e circule de novo. |
 | "sublinha", "pisca" | `board_highlight` com `underline` / `blink` | |
 | "dá zoom em X", "aproxima X" | `board_zoom {target: id}` | Volta sozinho em ~15 s. |
 | "tira o zoom", "mostra tudo", "volta", "afasta" | `board_zoom {target: "all"}` | Nunca ignore: é o comando mais frequente. |
@@ -23,12 +23,12 @@ Comando do aluno tem prioridade: faça exatamente o que ele pediu, com uma chama
 | "apaga X", "tira isso" | `board_delete {ids: [X]}` | Apagar nó leva as setas dele. |
 | "apaga tudo", "começa de novo" | `board_clear {title}` | Com o histórico ligado, a aula anterior fica guardada. |
 | "apaga as aulas antigas / o histórico" | `board_archive {action: "list"}`, confirme quais, depois `{action: "delete", file}` ou `{all: true}` | Só existe com o histórico ligado (LOUSA_ARCHIVE=1). Não tem volta: confirme com o aluno ANTES de apagar. |
-| "faz uma tabela", "tabela comparativa", "compara em tabela", "põe num quadro" | `board_table {id, title, columns: ["", "A", "B"], rows: [[critério, a, b], …]}` | NUNCA monte tabela com nós ou anotações. |
-| "acrescenta uma linha / corrige a tabela" | `board_table` de novo, com o MESMO id e todas as linhas | Mesmo id substitui. |
+| "faz uma tabela", "tabela comparativa", "compara em tabela", "põe num quadro" | `board_step {tables: [{id, title, columns: ["", "A", "B"], rows: [[critério, a, b], …]}]}` | NUNCA monte tabela com nós ou anotações. |
+| "acrescenta uma linha / corrige a tabela" | `board_step {tables: [...]}` de novo, com o MESMO id e todas as linhas | Mesmo id substitui. |
 | "o que é isso que eu marquei?", "o que eu circulei?" | `board_read` | Responda sobre o elemento que a marcação cobre/toca/está perto. |
 | "olha a lousa", "tá bagunçado", "tá sobrepondo" | `board_view` | Depois corrija com `board_edit` (posição) ou `board_delete`. |
-| "coloca uma imagem de X" | `board_search_image {term em inglês}` → escolha → `board_image {id, source: url, caption}` | Cite a licença na fala. Sem resultado bom: tente outro termo, ou `board_illustration`. |
-| "desenha X" (algo simples) | `board_illustration {id, svg, caption}` | SVG simples com viewBox, até 20 KB. |
+| "coloca uma imagem de X" | `board_search_image {term em inglês}` → escolha → `board_image {id, source: url, caption}` | Cite a licença na fala. Sem resultado bom: tente outro termo, ou `board_image` com `svg`. |
+| "desenha X" (algo simples) | `board_image {id, svg, caption}` | SVG simples com viewBox, até 20 KB. |
 | "faz uma prova / me testa" | `board_hide` (esconde) e depois `board_reveal` | Se a ferramenta não existir, o modo prova está desligado: faça perguntas no chat. |
 | "cria flashcards" | `board_flashcards` | Idem: pode estar desligado. |
 | "salva no Obsidian" | `obsidian_save_lesson` | Idem. |

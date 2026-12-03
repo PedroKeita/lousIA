@@ -114,8 +114,8 @@ describe('Persistencia', () => {
 
     const first = await setup()
     await first.client.callTool({ name: 'board_clear', arguments: { title: 'Sistema Solar' } })
-    await first.client.callTool({ name: 'board_diagram', arguments: { nodes: [{ id: 'sol', label: 'Sol', kind: 'concept' }] } })
-    await first.client.callTool({ name: 'board_write', arguments: { id: 'dica', text: 'Estrela', style: 'list' } })
+    await first.client.callTool({ name: 'board_step', arguments: { nodes: [{ id: 'sol', label: 'Sol', kind: 'concept' }] } })
+    await first.client.callTool({ name: 'board_step', arguments: { notes: [{ id: 'dica', text: 'Estrela', style: 'list' }] } })
     await first.persistencia.flush()
     const before = first.store.getState()
 

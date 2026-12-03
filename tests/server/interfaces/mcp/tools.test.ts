@@ -61,22 +61,17 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
         'board_delete',
-        'board_circle',
         'board_correction',
         'board_highlight',
-        'board_diagram',
         'board_edit',
-        'board_write',
         'board_flashcards',
         'board_search_image',
-        'board_illustration',
         'board_image',
         'board_read',
         'board_clear',
         'board_step',
         'board_hide',
         'board_reveal',
-        'board_table',
         'board_vocabulary',
         'board_view',
         'board_zoom',
@@ -85,9 +80,9 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       ].sort(),
     )
     for (const t of tools) expect(t.description!.length, t.name).toBeLessThanOrEqual(220)
-    // budget: the whole list (every mode) fits in ~3,600 tokens (≈ 3.5 characters/token)
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3600 * 3.5)
-    expect(JSON.stringify(tools.find((t) => t.name === 'board_diagram')!.inputSchema)).not.toMatch(/"x"|"y"/)
+    // budget: the whole list (every mode) fits in ~3,000 tokens (≈ 3.5 characters/token)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(3000 * 3.5)
+    expect(JSON.stringify(tools.find((t) => t.name === 'board_step')!.inputSchema)).not.toMatch(/"x"|"y"/)
   })
 
   it('the first board_clear brings a short reminder of the manual; the next ones do not', async () => {
@@ -97,18 +92,18 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
   it('lesson in parts: each call publishes the whole board, positioned', async () => {
     await call('board_clear', { title: 'API REST' })
-    await call('board_diagram', {
+    await call('board_step', {
       nodes: [
         { id: 'cliente', label: 'Cliente', kind: 'actor' },
         { id: 'api', label: 'API', kind: 'process' },
       ],
       edges: [{ from: 'cliente', to: 'api' }],
     })
-    const r = await call('board_diagram', {
+    const r = await call('board_step', {
       nodes: [{ id: 'banco', label: 'Banco', kind: 'data' }],
       edges: [{ from: 'api', to: 'banco', label: 'consulta' }],
     })
-    await call('board_write', { text: 'HTTP', style: 'keyword' })
+    await call('board_step', { notes: [{ text: 'HTTP', style: 'keyword' }] })
 
     expect(r.isError).toBeFalsy()
     expect(text(r)).toContain('3/12 nós')
@@ -121,26 +116,26 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     expect(views).toHaveLength(4)
   })
 
-  it('responses list the created ids; board_write accepts an id or generates one', async () => {
-    const d = await call('board_diagram', {
+  it('responses list the created ids; a note accepts an id or gets one generated', async () => {
+    const d = await call('board_step', {
       nodes: [
         { id: 'cliente', label: 'Cliente', kind: 'actor' },
         { id: 'api', label: 'API', kind: 'process' },
       ],
     })
-    expect(text(d)).toContain('Ids criados: cliente, api.')
-    const e1 = await call('board_write', { text: 'HTTP', style: 'keyword' })
-    expect(text(e1)).toContain('Ids criados: note_1.')
-    const e2 = await call('board_write', { id: 'verbos', text: 'GET, POST', style: 'list' })
-    expect(text(e2)).toContain('Ids criados: verbos.')
-    const dup = await call('board_write', { id: 'api', text: 'x', style: 'list' })
+    expect(text(d)).toContain('ids: cliente, api')
+    const e1 = await call('board_step', { notes: [{ text: 'HTTP', style: 'keyword' }] })
+    expect(text(e1)).toContain('ids: note_1')
+    const e2 = await call('board_step', { notes: [{ id: 'verbos', text: 'GET, POST', style: 'list' }] })
+    expect(text(e2)).toContain('ids: verbos')
+    const dup = await call('board_step', { notes: [{ id: 'api', text: 'x', style: 'list' }] })
     expect(dup.isError).toBe(true)
   })
 
-  describe('board_write: tamanho e cor', () => {
+  describe('notes: size and colour', () => {
     it('keeps size and colour; the default is "medium" without colour', async () => {
-      await call('board_write', { id: 'a', text: 'Normal', style: 'list' })
-      await call('board_write', { id: 'b', text: 'Atenção!', style: 'keyword', size: 'large', color: 'red' })
+      await call('board_step', { notes: [{ id: 'a', text: 'Normal', style: 'list' }] })
+      await call('board_step', { notes: [{ id: 'b', text: 'Atenção!', style: 'keyword', size: 'large', color: 'red' }] })
       expect(views.at(-1)!.notes).toEqual([
         { id: 'a', text: 'Normal', style: 'list', size: 'medium' },
         { id: 'b', text: 'Atenção!', style: 'keyword', size: 'large', color: 'red' },
@@ -148,14 +143,14 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     })
 
     it('refuses a colour outside the palette (no hex) and an invalid size', async () => {
-      expect((await call('board_write', { text: 'x', style: 'list', color: '#ff0000' })).isError).toBe(true)
-      expect((await call('board_write', { text: 'x', style: 'list', size: 'enorme' })).isError).toBe(true)
+      expect((await call('board_step', { notes: [{ text: 'x', style: 'list', color: '#ff0000' }] })).isError).toBe(true)
+      expect((await call('board_step', { notes: [{ text: 'x', style: 'list', size: 'enorme' }] })).isError).toBe(true)
     })
 
     it('a second "title" in the same lesson gives a warning (without refusing)', async () => {
-      const r1 = await call('board_write', { text: 'Resumo', style: 'keyword', size: 'title' })
+      const r1 = await call('board_step', { notes: [{ text: 'Resumo', style: 'keyword', size: 'title' }] })
       expect(text(r1)).not.toMatch(/Aviso/)
-      const r2 = await call('board_write', { text: 'Outro', style: 'keyword', size: 'title' })
+      const r2 = await call('board_step', { notes: [{ text: 'Outro', style: 'keyword', size: 'title' }] })
       expect(r2.isError).toBeFalsy()
       expect(text(r2)).toMatch(/Aviso: já existe um texto "title"/)
     })
@@ -163,7 +158,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
   describe('board_delete', () => {
     it('apaga, recalcula o layout e avisa ids inexistentes', async () => {
-      await call('board_diagram', {
+      await call('board_step', {
         nodes: [
           { id: 'cliente', label: 'Cliente', kind: 'actor' },
           { id: 'api', label: 'API', kind: 'process' },
@@ -174,7 +169,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
           { from: 'api', to: 'banco' },
         ],
       })
-      await call('board_write', { id: 'http', text: 'HTTP', style: 'keyword' })
+      await call('board_step', { notes: [{ id: 'http', text: 'HTTP', style: 'keyword' }] })
       const r = await call('board_delete', { ids: ['banco', 'http', 'nao_existe'] })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toMatch(
@@ -193,17 +188,17 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     })
 
     it('after deleting, the id can be reused', async () => {
-      await call('board_write', { id: 'tmp', text: 'a', style: 'list' })
+      await call('board_step', { notes: [{ id: 'tmp', text: 'a', style: 'list' }] })
       await call('board_delete', { ids: ['tmp'] })
-      expect((await call('board_diagram', { nodes: [{ id: 'tmp', label: 'Tmp', kind: 'concept' }] })).isError).toBeFalsy()
+      expect((await call('board_step', { nodes: [{ id: 'tmp', label: 'Tmp', kind: 'concept' }] })).isError).toBeFalsy()
     })
   })
 
   describe('board_edit', () => {
     beforeEach(async () => {
-      await call('board_diagram', { nodes: [{ id: 'api', label: 'API', kind: 'process' }] })
-      await call('board_write', { id: 'dica', text: 'Use GET', style: 'list' })
-      await call('board_illustration', { id: 'fig', svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>', caption: 'Figura' })
+      await call('board_step', { nodes: [{ id: 'api', label: 'API', kind: 'process' }] })
+      await call('board_step', { notes: [{ id: 'dica', text: 'Use GET', style: 'list' }] })
+      await call('board_image', { id: 'fig', svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>', caption: 'Figura' })
     })
 
     it('edits a note: text, size and colour', async () => {
@@ -238,7 +233,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     it('sends a highlight command (default "circle") without changing the state', async () => {
       const commands: unknown[] = []
       store.onCommand((c) => commands.push(c))
-      await call('board_write', { id: 'http', text: 'HTTP', style: 'keyword' })
+      await call('board_step', { notes: [{ id: 'http', text: 'HTTP', style: 'keyword' }] })
       expect((await call('board_highlight', { id: 'http' })).isError).toBeFalsy()
       expect((await call('board_highlight', { id: 'http', style: 'blink' })).isError).toBeFalsy()
       expect(commands).toEqual([
@@ -279,14 +274,14 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
     it('summarizes title, elements, edges, notes and what each markup covers/touches', async () => {
       await call('board_clear', { title: 'API REST' })
-      await call('board_diagram', {
+      await call('board_step', {
         nodes: [
           { id: 'cliente', label: 'Cliente', kind: 'actor' },
           { id: 'api', label: 'API', kind: 'process' },
         ],
         edges: [{ from: 'cliente', to: 'api', label: 'pede' }],
       })
-      await call('board_write', { id: 'http', text: 'HTTP', style: 'keyword' })
+      await call('board_step', { notes: [{ id: 'http', text: 'HTTP', style: 'keyword' }] })
       const lessonId = store.getState().lessonId
       // the page sends what the user circled (includes an id that does not exist: it is dropped)
       await store.replaceMarkups(lessonId, [mark('c1', ['api'], ['cliente', 'fantasma']), mark('t1', [], [], 'isso aqui?')])
@@ -303,7 +298,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
     it('lists the NEWEST first, with near and the anchor from when it was drawn', async () => {
       await call('board_clear', { title: 'Retratos' })
-      await call('board_diagram', {
+      await call('board_step', {
         nodes: [
           { id: 'jesus', label: 'Retrato', kind: 'concept' },
           { id: 'other', label: 'Outro', kind: 'concept' },
@@ -327,7 +322,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       await store.replaceMarkups(store.getState().lessonId, [mark('c', ['jesus'])])
       expect(store.getState().markups[0].covers).toEqual(['jesus'])
       expect(text(await call('board_read', {}))).not.toMatch(/jesus/)
-      await call('board_diagram', { nodes: [{ id: 'jesus', label: 'Retrato', kind: 'concept' }] })
+      await call('board_step', { nodes: [{ id: 'jesus', label: 'Retrato', kind: 'concept' }] })
       expect(text(await call('board_read', {}))).toMatch(/cobre: jesus/)
     })
 
@@ -411,14 +406,14 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
   describe('modo prova', () => {
     beforeEach(async () => {
       await call('board_clear', { title: 'Prova' })
-      await call('board_diagram', {
+      await call('board_step', {
         nodes: [
           { id: 'cliente', label: 'Cliente', kind: 'actor' },
           { id: 'api', label: 'Servidor da API', kind: 'process' },
         ],
         edges: [{ from: 'cliente', to: 'api' }],
       })
-      await call('board_write', { id: 'http', text: 'HTTP', style: 'keyword' })
+      await call('board_step', { notes: [{ id: 'http', text: 'HTTP', style: 'keyword' }] })
     })
 
     it('hides without changing the layout; unknown ids become a warning; reveals by id and "all"', async () => {
@@ -530,7 +525,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     it('sends a camera command for an existing id or "all"', async () => {
       const commands: unknown[] = []
       store.onCommand((c) => commands.push(c))
-      await call('board_diagram', { nodes: [{ id: 'api', label: 'API', kind: 'process' }] })
+      await call('board_step', { nodes: [{ id: 'api', label: 'API', kind: 'process' }] })
       expect((await call('board_zoom', { target: 'api' })).isError).toBeFalsy()
       expect((await call('board_zoom', { target: 'all' })).isError).toBeFalsy()
       expect(commands).toEqual([
@@ -541,7 +536,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     })
 
     it('an unknown id comes back with isError listing the ids', async () => {
-      await call('board_write', { id: 'http', text: 'HTTP', style: 'keyword' })
+      await call('board_step', { notes: [{ id: 'http', text: 'HTTP', style: 'keyword' }] })
       const r = await call('board_zoom', { target: 'banco' })
       expect(r.isError).toBe(true)
       expect(text(r)).toMatch(/'banco' não está na lousa. Ids existentes: http/)
@@ -549,14 +544,14 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
   })
 
   it('a rule error comes back with isError and a message for Claude to fix it', async () => {
-    const r = await call('board_diagram', { nodes: [{ id: 'a', label: 'A', kind: 'concept' }], edges: [{ from: 'a', to: 'b' }] })
+    const r = await call('board_step', { nodes: [{ id: 'a', label: 'A', kind: 'concept' }], edges: [{ from: 'a', to: 'b' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toContain("o id 'b' não existe")
     expect(views).toHaveLength(0)
   })
 
   it('a validation error (zod) comes back with isError explaining the field', async () => {
-    const r = await call('board_diagram', { nodes: [{ id: 'Nó Inválido', label: 'um rótulo grande demais aqui', kind: 'blob' }] })
+    const r = await call('board_step', { nodes: [{ id: 'Nó Inválido', label: 'um rótulo grande demais aqui', kind: 'blob' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toMatch(/snake_case/)
   })
@@ -572,7 +567,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       })
       expect(r.isError).toBeFalsy()
       expect(text(r)).toMatch(/Imagem 'sol' na lousa \(260×130\)/)
-      const edge = await call('board_diagram', {
+      const edge = await call('board_step', {
         nodes: [{ id: 'terra', label: 'Terra', kind: 'concept' }],
         edges: [{ from: 'terra', to: 'sol', label: 'orbita' }],
       })
@@ -583,8 +578,8 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       expect(views.at(-1)!.edges).toContainEqual(expect.objectContaining({ from: 'terra', to: 'sol' }))
     })
 
-    it('board_illustration sanitizes the SVG and joins the diagram', async () => {
-      const r = await call('board_illustration', {
+    it('board_image with svg sanitizes the SVG and joins the diagram', async () => {
+      const r = await call('board_image', {
         id: 'orbita',
         svg: '<svg viewBox="0 0 200 100" onload="x()"><circle cx="100" cy="50" r="40"/></svg>',
         caption: 'Órbita',
@@ -594,7 +589,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     })
 
     it('a repeated id is refused BEFORE downloading', async () => {
-      await call('board_diagram', { nodes: [{ id: 'sol', label: 'Sol', kind: 'concept' }] })
+      await call('board_step', { nodes: [{ id: 'sol', label: 'Sol', kind: 'concept' }] })
       downloaded.length = 0
       const r = await call('board_image', { id: 'sol', source: 'https://upload.wikimedia.org/sol.png', caption: 'Sol' })
       expect(r.isError).toBe(true)
@@ -616,8 +611,8 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
     it('images count towards the 12-node limit', async () => {
       const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, label: `N${i}`, kind: 'concept' }))
-      await call('board_diagram', { nodes })
-      const r = await call('board_illustration', {
+      await call('board_step', { nodes })
+      const r = await call('board_image', {
         id: 'extra',
         svg: '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
         caption: 'Extra',
@@ -629,8 +624,8 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
   it('the 12-node limit returns a clear error', async () => {
     const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, label: `N${i}`, kind: 'concept' }))
-    expect((await call('board_diagram', { nodes })).isError).toBeFalsy()
-    const r = await call('board_diagram', { nodes: [{ id: 'extra', label: 'Extra', kind: 'concept' }] })
+    expect((await call('board_step', { nodes })).isError).toBeFalsy()
+    const r = await call('board_step', { nodes: [{ id: 'extra', label: 'Extra', kind: 'concept' }] })
     expect(r.isError).toBe(true)
     expect(text(r)).toMatch(/limite 12/)
   })

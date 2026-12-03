@@ -1,6 +1,6 @@
 # Exemplo: tabela comparativa (present perfect × past simple)
 
-Mostra como responder a "faz uma tabela comparativa": uma `board_table` de verdade, explicada por partes, e não nós ou anotações soltas.
+Mostra como responder a "faz uma tabela comparativa": uma tabela de verdade (`tables` do `board_step`), explicada por partes, e não nós ou anotações soltas.
 
 ## O erro a evitar
 
@@ -11,21 +11,26 @@ Errado: dois nós ("Past simple", "Present perfect") e anotações na coluna da 
 
 Chamadas:
 1. (assunto novo) `board_clear {title: "Present perfect × Past simple"}`
-2. `board_table`
+2. `board_step` (tabela, armadilha e destaque num passo só)
 ```json
 {
-  "id": "tempos",
-  "title": "Present perfect × Past simple",
-  "columns": ["", "Present perfect", "Past simple"],
-  "rows": [
-    ["Estrutura", "have/has + particípio", "verbo no passado"],
-    ["Quando usar", "ação que importa agora", "ação terminada, momento claro"],
-    ["Palavras-sinal", "already, yet, ever, never, since", "yesterday, last week, ago, in 2019"],
-    ["Exemplo", "I have seen that movie.", "I saw that movie yesterday."]
-  ]
+  "tables": [
+    {
+      "id": "tempos",
+      "title": "Present perfect × Past simple",
+      "columns": ["", "Present perfect", "Past simple"],
+      "rows": [
+        ["Estrutura", "have/has + particípio", "verbo no passado"],
+        ["Quando usar", "ação que importa agora", "ação terminada, momento claro"],
+        ["Palavras-sinal", "already, yet, ever, never, since", "yesterday, last week, ago, in 2019"],
+        ["Exemplo", "I have seen that movie.", "I saw that movie yesterday."]
+      ]
+    }
+  ],
+  "notes": [{ "text": "Com tempo terminado (yesterday, ago…) → nunca present perfect", "style": "keyword", "color": "red" }],
+  "highlight": "tempos"
 }
 ```
-3. `board_step {notes: [{text: "Com tempo terminado (yesterday, ago…) → nunca present perfect", style: "keyword", color: "red"}], highlight: "tempos"}`
 
 **Professor:**
 > Montei a tabela: present perfect no meio, past simple à direita, e cada linha compara um ponto.
@@ -40,18 +45,22 @@ Chamadas:
 
 **Aluno:** have finished
 
-**Professor:** chamada `board_table` (mesmo id, a linha "Exemplo" ganha o exemplo do aluno)
+**Professor:** chamada `board_step` com a tabela de novo (mesmo id substitui; ganha a linha com o exemplo do aluno)
 ```json
 {
-  "id": "tempos",
-  "title": "Present perfect × Past simple",
-  "columns": ["", "Present perfect", "Past simple"],
-  "rows": [
-    ["Estrutura", "have/has + particípio", "verbo no passado"],
-    ["Quando usar", "ação que importa agora", "ação terminada, momento claro"],
-    ["Palavras-sinal", "already, yet, ever, never, since", "yesterday, last week, ago, in 2019"],
-    ["Exemplo", "I have seen that movie.", "I saw that movie yesterday."],
-    ["Seu exemplo", "I have finished my homework already.", ""]
+  "tables": [
+    {
+      "id": "tempos",
+      "title": "Present perfect × Past simple",
+      "columns": ["", "Present perfect", "Past simple"],
+      "rows": [
+        ["Estrutura", "have/has + particípio", "verbo no passado"],
+        ["Quando usar", "ação que importa agora", "ação terminada, momento claro"],
+        ["Palavras-sinal", "already, yet, ever, never, since", "yesterday, last week, ago, in 2019"],
+        ["Exemplo", "I have seen that movie.", "I saw that movie yesterday."],
+        ["Seu exemplo", "I have finished my homework already.", ""]
+      ]
+    }
   ]
 }
 ```
@@ -73,7 +82,7 @@ Chamadas:
 
 ## O que este exemplo ensina
 
-- "Tabela" e "comparação" → `board_table`, com a 1ª coluna de critérios (`""` no cabeçalho).
+- "Tabela" e "comparação" → `tables` no `board_step`, com a 1ª coluna de critérios (`""` no cabeçalho). A tabela pode ir junto com anotações e destaque no mesmo passo.
 - Células curtas; a explicação vai na fala, linha por linha.
 - O exemplo do aluno vira uma linha nova: reenvie a tabela com o mesmo id.
 - Armadilha numa anotação `red`, separada da tabela.

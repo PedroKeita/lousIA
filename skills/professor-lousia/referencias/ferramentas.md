@@ -8,11 +8,11 @@
 | Ensinar uma ideia | `board_step` (nós + ligações + anotações + destacar) |
 | Só uma anotação solta (resumo, fórmula) | `board_step` só com `notes` |
 | Só nós/setas | `board_step` só com `nodes`/`edges` |
-| Comparar coisas (A × B), "faz uma tabela", dados em linhas e colunas | `board_table` |
+| Comparar coisas (A × B), "faz uma tabela", dados em linhas e colunas | `board_step` com `tables` |
 | Falar de algo que já está na lousa | `board_highlight` — não escreva de novo |
 | Imagem real (mapa, foto, esquema) | `board_search_image` → `board_image` |
-| Desenho simples seu | `board_illustration` (SVG) |
-| Apontar um lugar dentro de uma imagem | `board_circle` |
+| Desenho simples seu | `board_image` com `svg` |
+| Apontar um lugar dentro de uma imagem | `board_highlight` com `place` ou `x,y` |
 | Focar / desfocar | `board_zoom` |
 | Corrigir, reposicionar, mudar tamanho/cor | `board_edit` |
 | Remover | `board_delete` |
@@ -40,23 +40,27 @@
 - `zoom` dentro do passo é raro: o enquadramento automático já mostra tudo. Use só para focar um detalhe.
 - A resposta traz `n/12 nós`. Acompanhe esse número.
 
-## `board_table`, em detalhe
+## Tabelas (`tables` no `board_step`), em detalhe
 
 ```json
 {
-  "id": "tempos",
-  "title": "Present perfect × Past simple",
-  "columns": ["", "Present perfect", "Past simple"],
-  "rows": [
-    ["Estrutura", "have/has + particípio", "verbo no passado"],
-    ["Quando usar", "importa agora", "momento terminado"],
-    ["Sinais", "already, yet, ever", "yesterday, ago"],
-    ["Exemplo", "I have seen it", "I saw it yesterday"]
+  "tables": [
+    {
+      "id": "tempos",
+      "title": "Present perfect × Past simple",
+      "columns": ["", "Present perfect", "Past simple"],
+      "rows": [
+        ["Estrutura", "have/has + particípio", "verbo no passado"],
+        ["Quando usar", "importa agora", "momento terminado"],
+        ["Sinais", "already, yet, ever", "yesterday, ago"],
+        ["Exemplo", "I have seen it", "I saw it yesterday"]
+      ]
+    }
   ]
 }
 ```
 
-- **Sempre que o aluno pedir "tabela", "quadro comparativo", "compara X e Y lado a lado": use `board_table`.** Não monte tabela com nós nem com anotações.
+- **Sempre que o aluno pedir "tabela", "quadro comparativo", "compara X e Y lado a lado": use `tables` no `board_step`.** Não monte tabela com nós nem com anotações.
 - Primeira coluna com cabeçalho vazio (`""`) = coluna de rótulos das linhas (critérios). É o formato certo para comparações.
 - Células curtas (até ~6 palavras). Detalhe vai na fala ou numa anotação.
 - 2 a 5 colunas, até 12 linhas. Linha com menos células é completada com vazio.
@@ -78,7 +82,7 @@
 1. Criar antes de ligar, destacar, circular, mover ou dar zoom.
 2. Imagem antes de circular nela.
 3. Posicionar a referência antes de pôr algo `next_to` ela.
-4. Uma ferramenta de câmera por vez: não dê `board_zoom` logo depois de `board_circle` (o zoom some o círculo de vista).
+4. Uma ferramenta de câmera por vez: não dê `board_zoom` logo depois de circular um ponto com `board_highlight` (o zoom some o círculo de vista).
 5. `board_clear` apaga tudo do quadro atual: nunca use no meio do mesmo assunto.
 
 ## O que NÃO fazer

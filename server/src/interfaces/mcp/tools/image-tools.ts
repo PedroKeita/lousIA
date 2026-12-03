@@ -5,11 +5,11 @@ import { type Result } from '../../../domain/board/lesson.ts'
 import { loadIllustration, loadImage, type ReadyImage } from '../../../infrastructure/images/load.ts'
 import { searchImages, formatCandidates } from '../../../infrastructure/images/search.ts'
 import { MAX_SVG_BYTES } from '../../../infrastructure/images/svg.ts'
-import { SEARCH_IMAGE_DESC, ILLUSTRATION_DESC, IMAGE_DESC } from '../instructions.ts'
+import { SEARCH_IMAGE_DESC, IMAGE_DESC } from '../instructions.ts'
 import { error, ok, respond, type ToolContext, type ToolResponse } from './context.ts'
 import { ID, CAPTION, SIZE } from './schemas.ts'
 
-/** Image search, images from a URL or file, and SVG illustrations (each becomes a diagram node). */
+/** Image search and board_image (URL, local file or SVG; each picture becomes a diagram node). */
 export function registerImageTools(ctx: ToolContext): void {
   const { server, images } = ctx
 
@@ -27,22 +27,24 @@ export function registerImageTools(ctx: ToolContext): void {
     },
   )
 
+  // one tool for every picture: a public URL or local file (source), or an SVG drawn by Claude (svg)
   server.registerTool(
     'board_image',
     {
       description: IMAGE_DESC,
-      inputSchema: { id: ID, source: z.string().trim().min(1).max(2000), caption: CAPTION, size: SIZE },
+      inputSchema: {
+        id: ID,
+        source: z.string().trim().min(1).max(2000).optional().describe('URL pública ou arquivo local'),
+        svg: z.string().min(1).max(MAX_SVG_BYTES).optional().describe('SVG simples com viewBox, até 20 KB'),
+        caption: CAPTION,
+        size: SIZE,
+      },
     },
-    ({ id, source, caption, size }) => placeImage(ctx, id, caption, () => loadImage(source, size, images)),
-  )
-
-  server.registerTool(
-    'board_illustration',
-    {
-      description: ILLUSTRATION_DESC,
-      inputSchema: { id: ID, svg: z.string().min(1).max(MAX_SVG_BYTES), caption: CAPTION, size: SIZE },
+    ({ id, source, svg, caption, size }) => {
+      if ((source === undefined) === (svg === undefined)) return error('Envie source (URL ou arquivo) OU svg, um dos dois.')
+      const load = svg !== undefined ? () => loadIllustration(svg, size, images) : () => loadImage(source!, size, images)
+      return placeImage(ctx, id, caption, load)
     },
-    ({ id, svg, caption, size }) => placeImage(ctx, id, caption, () => loadIllustration(svg, size, images)),
   )
 }
 

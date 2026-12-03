@@ -2,7 +2,7 @@
 """
 Convert Excalidraw libraries (.excalidrawlib) into standalone SVG files plus an index.
 
-Each library item becomes one SVG that LousIA can place on the board (board_illustration
+Each library item becomes one SVG that LousIA can place on the board (board_image with svg
 accepts SVG with a viewBox, up to 20 KB). The index lists every item with its name, library,
 file and size, so a future asset search can find items without opening the SVGs.
 
@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Iterable
 from xml.sax.saxutils import escape
 
-# board_illustration refuses SVGs above this size
+# board_image refuses SVGs above this size
 MAX_ILLUSTRATION_BYTES = 20 * 1024
 PADDING = 8
 DEFAULT_LINE_HEIGHT = 1.25

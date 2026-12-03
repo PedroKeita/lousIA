@@ -20,7 +20,7 @@ describe('LOUSA_MODOS', () => {
   it('default = basic only; "all" turns everything on; invalid names become a warning', () => {
     expect([...parseModes(undefined).modes]).toEqual(['basic'])
     expect([...parseModes(' Idiomas , prova ').modes].sort()).toEqual(['basic', 'exam', 'languages'])
-    expect(parseModes('all').modes.size).toBe(6)
+    expect(parseModes('all').modes.size).toBe(5)
     expect(parseModes('basico,klingon').invalid).toEqual(['klingon'])
   })
 
@@ -33,19 +33,16 @@ describe('LOUSA_MODOS', () => {
         'board_highlight',
         'board_edit',
         'board_search_image',
-        'board_circle',
-        'board_illustration',
         'board_image',
         'board_read',
         'board_clear',
         'board_step',
         'board_archive',
-        'board_table',
         'board_view',
         'board_zoom',
       ].sort(),
     )
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2600 * 3.5) // ~2,600 tokens (with board_table; board_diagram and board_write moved to the "loose" mode)
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2200 * 3.5) // ~2,200 tokens: the 10 basic tools + board_archive (registered here)
     expect(client.getInstructions()).not.toMatch(/MODO IDIOMAS|MODO PROVA|OBSIDIAN/)
   })
 

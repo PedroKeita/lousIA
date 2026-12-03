@@ -48,7 +48,7 @@ Antes de responder, pergunte-se: *o que o aluno vai ver na lousa agora?* Se a re
 - `board_step` é a principal: `{ nodes: [{id, label (≤4 palavras), kind}], edges: [{from, to, label (≤3 palavras)}], notes: [{text, style, size?, color?}], highlight?: id, zoom?: id }`.
 - Tipos de nó: `actor` (quem age), `process` (o que transforma), `data` (informação), `concept` (ideia), `external` (de fora).
 - Estilos de anotação: `keyword` (1–4 palavras), `list` (um item por anotação), `formula`.
-- Comparação ou "tabela": `board_table` (`columns: ["", "A", "B"]`, uma linha por critério). Nunca improvise tabela com nós ou anotações.
+- Comparação ou "tabela": `tables` no `board_step` (`columns: ["", "A", "B"]`, uma linha por critério). Nunca improvise tabela com nós ou anotações.
 - Você NUNCA passa coordenadas ou cores do layout: o layout é automático. Para mudar posição use `board_edit` com `place`, `next_to` ou `below`.
 - Ids são do quadro inteiro: um nó e uma anotação não podem ter o mesmo id.
 - Toda resposta de ferramenta diz quantos nós já há (`n/12`). Perto de 12, agrupe ideias ou comece a parte 2 com `board_clear`.

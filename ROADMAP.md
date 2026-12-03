@@ -7,7 +7,7 @@ Pontos para melhorar a LousIA, com o estado de cada um.
 | # | Problema | Estado |
 |---|---|---|
 | 1 | **O Claude trabalha às cegas.** O servidor estima alturas e larguras, a página mede de verdade, e o Claude não recebia aviso de sobreposição. | Resolvido: a página mede cada elemento depois de desenhar e manda ao servidor; `board_step`, `board_edit`, `board_table` e `board_image` avisam em texto quais elementos se sobrepõem, e o `board_read` também. Falta: texto cortado e elementos fora da tela |
-| 2 | **Cada reclamação virava uma ferramenta nova.** Eram quase 20, várias parecidas, o que atrapalha o Claude a escolher. | Parcial: `board_diagram`, `board_write` e o histórico saíram do padrão, mas ainda há muitas |
+| 2 | **Cada reclamação virava uma ferramenta nova.** Eram quase 20, várias parecidas, o que atrapalha o Claude a escolher. | Resolvido: o modo básico tem 10 ferramentas (eram 13, e quase 20 no total). A tabela entrou no `board_step`, o círculo dentro de imagem no `board_highlight` e o SVG no `board_image`; `board_diagram` e `board_write` (que só repetiam o `board_step`) foram removidos. O custo fixo caiu de ~2.600 para ~2.000 tokens por mensagem |
 | 3 | **A lousa não é realmente compartilhada.** O servidor manda tudo e a página só obedece, então o que o usuário faz à mão briga com o servidor. | Parcial: apagar à mão funciona; mover e redimensionar à mão ainda são desfeitos no próximo snapshot |
 | 4 | **Infraestrutura frágil.** Ponte, servidor principal, relay, porta 5175, reiniciar o Desktop. | Não resolvido |
 | 5 | **Sem como medir se a aula ficou boa.** Os testes conferem código, não a qualidade do ensino. | Não resolvido |
@@ -16,7 +16,7 @@ Pontos para melhorar a LousIA, com o estado de cada um.
 
 1. ~~**Dar olhos baratos ao Claude.**~~ Feito (avisos de sobreposição). A página devolve ao servidor as caixas reais de cada elemento, e a resposta das ferramentas avisa em texto ("a nota_3 ficou por cima da tabela", "a tabela saiu da tela"). Custa poucos tokens, ao contrário de uma imagem. Recomendado começar por aqui, junto com o item 2.
 2. **Uma única fonte de layout.** A página mede e posiciona; o servidor guarda só a intenção (o que existe e onde foi pedido). Acabam as estimativas divergentes.
-3. **Enxugar as ferramentas** em poucas e mais expressivas: `board_step` acrescenta qualquer coisa, `board_edit` muda qualquer coisa, mais as de câmera e leitura.
+3. ~~**Enxugar as ferramentas.**~~ Feito: 10 no modo básico (ver problema 2).
 4. **Respeitar o que o usuário faz à mão.** Mover ou redimensionar na página vira posição fixa no servidor, como já acontece com apagar.
 5. **Avaliação de verdade.** Um conjunto de 10 a 15 pedidos reais, rodados periodicamente, com a captura da lousa julgada por critérios ("tem tabela quando pediu?", "sobrepôs?", "respondeu como professor?"). Usar a API para isso custa dinheiro, então é uma decisão a tomar.
 6. **Infra estável.** O servidor sobe junto com o Windows, como serviço sempre ligado, e o Desktop só conecta. Some a dança de reiniciar.

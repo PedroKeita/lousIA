@@ -4,24 +4,27 @@ import { allIds } from '../../../domain/board/lesson.ts'
 import { pointFor } from '../../../domain/board/places.ts'
 import { summarizeBoard } from '../../../domain/board/summary.ts'
 import { requestPng } from '../../../infrastructure/obsidian/png-export.ts'
-import { CIRCLE_DESC, HIGHLIGHT_DESC, READ_DESC, VIEW_DESC, ZOOM_DESC } from '../instructions.ts'
+import { HIGHLIGHT_DESC, READ_DESC, VIEW_DESC, ZOOM_DESC } from '../instructions.ts'
 import { findOverlaps } from '../../../domain/layout/overlaps.ts'
 import { error, ok, type ToolContext } from './context.ts'
 import { formatOverlaps } from './layout-warning.ts'
 import { ELEMENT_ID, PLACE, unknownIdError } from './schemas.ts'
 
 /**
- * Tools that only show or read the board (highlight, read, circle, camera, screenshot).
+ * Tools that only show or read the board (highlight/circle, read, camera, screenshot).
  * They are read-only so the client can offer "always allow".
  */
 export function registerViewTools(ctx: ToolContext): void {
   registerHighlight(ctx)
   registerRead(ctx)
-  registerCircle(ctx)
   registerZoom(ctx)
   registerScreenshot(ctx)
 }
 
+/**
+ * Temporary marks: highlight a whole element (circle, underline, blink) or, with place or x,y,
+ * circle a point INSIDE it (e.g. a state on a map).
+ */
 function registerHighlight({ server, store }: ToolContext): void {
   server.registerTool(
     'board_highlight',
@@ -31,13 +34,25 @@ function registerHighlight({ server, store }: ToolContext): void {
       inputSchema: {
         id: ELEMENT_ID,
         style: z.enum(HIGHLIGHT_STYLES).default('circle'),
+        place: PLACE.optional().describe('circula um ponto dentro do elemento'),
+        x: z.number().min(0).max(1).optional(),
+        y: z.number().min(0).max(1).optional(),
+        radius: z.number().min(0.02).max(0.5).default(0.15),
       },
     },
-    async ({ id, style }) => {
+    async ({ id, style, place, x, y, radius }) => {
       const ids = allIds(store.getState())
       if (!ids.includes(id)) return error(unknownIdError(id, ids))
-      await store.sendCommand({ type: 'highlight', id, style })
-      return ok(`Destacando '${id}' (${style}, ~3 s).`)
+      if (place === undefined && x === undefined && y === undefined) {
+        await store.sendCommand({ type: 'highlight', id, style })
+        return ok(`Destacando '${id}' (${style}, ~3 s).`)
+      }
+      const point = pointFor(place, x, y)
+      if (!point) return error('Para circular um ponto dentro do elemento, informe place (ex.: "top_right") ou x e y entre 0 e 1.')
+      await store.sendCommand({ type: 'circle', id, x: point.x, y: point.y, radius })
+      return ok(
+        `Circulando um ponto dentro de '${id}' (${place ?? `x=${point.x}, y=${point.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`,
+      )
     },
   )
 }
@@ -55,33 +70,6 @@ function registerRead({ server, store }: ToolContext): void {
       const layout = store.lastLayout()
       const overlaps = layout ? formatOverlaps(findOverlaps(layout.boxes)) : ''
       return ok(summarizeBoard(store.getState(), detail) + (overlaps ? `\n\n${overlaps}` : ''))
-    },
-  )
-}
-
-function registerCircle({ server, store }: ToolContext): void {
-  server.registerTool(
-    'board_circle',
-    {
-      description: CIRCLE_DESC,
-      inputSchema: {
-        id: ELEMENT_ID,
-        place: PLACE.optional(),
-        x: z.number().min(0).max(1).optional(),
-        y: z.number().min(0).max(1).optional(),
-        radius: z.number().min(0.02).max(0.5).default(0.15),
-      },
-      annotations: { readOnlyHint: true },
-    },
-    async ({ id, place, x, y, radius }) => {
-      const ids = allIds(store.getState())
-      if (!ids.includes(id)) return error(unknownIdError(id, ids))
-      const point = pointFor(place, x, y)
-      if (!point) return error('Informe o place (ex.: "top_right") ou x e y entre 0 e 1 dentro da imagem.')
-      await store.sendCommand({ type: 'circle', id, x: point.x, y: point.y, radius })
-      return ok(
-        `Circulando um ponto dentro de '${id}' (${place ?? `x=${point.x}, y=${point.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`,
-      )
     },
   )
 }

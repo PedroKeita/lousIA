@@ -45,7 +45,7 @@ Isso monta uma "tabela" de duas colunas.
 
 ## Avisos de sobreposição (automáticos)
 
-Depois de `board_step`, `board_edit`, `board_table` ou `board_image`, a página mede a lousa e a resposta traz, quando há problema:
+Depois de `board_step`, `board_edit` ou `board_image`, a página mede a lousa e a resposta traz, quando há problema:
 
 > Atenção, sobreposição na lousa: 'note_3' e 'tempos' (60%). Mova um deles…
 

@@ -25,7 +25,7 @@ Chamadas:
 >
 > Vou começar pela maior. Olha aqui em cima.
 
-6. `board_circle {id: "mapa", place: "top_left", radius: 0.25}` *(o Norte ocupa o noroeste do mapa)*
+6. `board_highlight {id: "mapa", place: "top_left", radius: 0.25}` *(o Norte ocupa o noroeste do mapa)*
 > Essa é a região Norte, quase metade do país e coberta pela Amazônia. Em área ela é enorme, mas tem pouca gente.
 
 ---
@@ -33,14 +33,14 @@ Chamadas:
 **Aluno:** circula o Ceará
 
 **Estimativa:** o Ceará fica perto de lat −5, lon −39,5 → x = (−39,5 + 74)/40 ≈ 0,86; y = (5 − (−5))/39 ≈ 0,26.
-Chamada: `board_circle {id: "mapa", x: 0.86, y: 0.26, radius: 0.06}`
+Chamada: `board_highlight {id: "mapa", x: 0.86, y: 0.26, radius: 0.06}`
 > Aqui, no Nordeste, lá no "bico" de cima do mapa. Fortaleza é a capital.
 
 ---
 
 **Aluno:** ficou um pouco pra baixo
 
-Chamada: `board_circle {id: "mapa", x: 0.86, y: 0.22, radius: 0.06}` *(mais para cima = y menor)*
+Chamada: `board_highlight {id: "mapa", x: 0.86, y: 0.22, radius: 0.06}` *(mais para cima = y menor)*
 > Agora sim, esse é o Ceará.
 
 ---
@@ -64,7 +64,7 @@ Chamada: `board_zoom {target: "all"}`
 
 - Buscar a imagem com termo em inglês e citar a licença na legenda.
 - Conferir uma vez com `board_view` depois da primeira imagem, não a cada passo.
-- `board_circle` para pontos DENTRO da imagem; `board_highlight` para elementos inteiros.
+- `board_highlight` com `place` ou `x,y` para pontos DENTRO da imagem; sem eles, destaca o elemento inteiro.
 - Ajuste pedido pelo aluno → mude só a coordenada que ele indicou e circule de novo, sem pedir desculpas longas.
-- Nunca `board_zoom` logo depois de `board_circle` por iniciativa própria: só quando o aluno pede.
+- Nunca `board_zoom` logo depois de circular um ponto por iniciativa própria: só quando o aluno pede.
 - "Tira o zoom" → `board_zoom {target: "all"}`, sempre.

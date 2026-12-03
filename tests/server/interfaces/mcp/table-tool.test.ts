@@ -36,10 +36,10 @@ const comparison = {
   ],
 }
 
-describe('board_table', () => {
+describe('tables in board_step', () => {
   it('desenha a grade: a view traz a tabela medida e posicionada', async () => {
     const { store, call } = await setup(false)
-    const r = await call('board_table', comparison)
+    const r = await call('board_step', { tables: [comparison] })
     expect(r.isError).toBeFalsy()
     const [t] = store.getView().tables
     expect(t.widths).toHaveLength(3)
@@ -48,7 +48,7 @@ describe('board_table', () => {
 
   it('with a diagram, the table sits below it and the notes column to its right', async () => {
     const { store, call } = await setup(true)
-    await call('board_table', comparison)
+    await call('board_step', { tables: [comparison] })
     const v = store.getView()
     const node = v.nodes[0]
     const t = v.tables[0]
@@ -58,22 +58,24 @@ describe('board_table', () => {
 
   it('sending again with the same id replaces it (e.g. adding a row)', async () => {
     const { store, call } = await setup(false)
-    await call('board_table', comparison)
-    await call('board_table', { ...comparison, rows: [...comparison.rows, ['Exemplo', 'I have seen it', 'I saw it yesterday']] })
+    await call('board_step', { tables: [comparison] })
+    await call('board_step', {
+      tables: [{ ...comparison, rows: [...comparison.rows, ['Exemplo', 'I have seen it', 'I saw it yesterday']] }],
+    })
     expect(store.getState().tables).toHaveLength(1)
     expect(store.getView().tables[0].heights).toHaveLength(5)
   })
 
   it('board_read mostra a tabela (resumo e completo)', async () => {
     const { store, call } = await setup(false)
-    await call('board_table', comparison)
+    await call('board_step', { tables: [comparison] })
     expect(resumir(store.getState(), 'summary')).toMatch(/Tabelas: tempos \(3×3/)
     expect(resumir(store.getState(), 'full')).toMatch(/\| Estrutura \| have\/has \+ particípio \| verbo no passado \(saw\) \|/)
   })
 
   it('can be moved and serve as a reference for other elements', async () => {
     const { store, call } = await setup(true)
-    await call('board_table', comparison)
+    await call('board_step', { tables: [comparison] })
     expect((await call('board_edit', { id: 'ps', below: 'tempos' })).isError).toBeFalsy()
     const t = store.getView().tables[0]
     expect(store.getView().nodes[0].y).toBeGreaterThan(t.y + t.heights.reduce((a, b) => a + b, 0))

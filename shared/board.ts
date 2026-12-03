@@ -28,7 +28,7 @@ export const COLORS = [
   'red',
   'white',
 ] as const
-/** In the snapshot a node can also be an image (created by board_image / board_illustration). */
+/** In the snapshot a node can also be an image (created by board_image, from a source or an SVG). */
 export const VIEW_NODE_TYPES = [...NODE_TYPES, 'image'] as const
 
 export type NodeType = (typeof NODE_TYPES)[number]

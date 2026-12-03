@@ -43,7 +43,7 @@ Todas as variáveis são opcionais e estão explicadas em [.env.example](.env.ex
 | Variável | Para quê | Padrão |
 |---|---|---|
 | `LOUSA_PORT` | Porta da lousa | `5175` |
-| `LOUSA_MODOS` | Grupos de ferramentas: `basic`, `languages`, `exam`, `flashcards`, `obsidian`, `loose` ou `all` | `basic` |
+| `LOUSA_MODOS` | Grupos de ferramentas: `basic`, `languages`, `exam`, `flashcards`, `obsidian` ou `all` | `basic` |
 | `LOUSA_ARCHIVE` | `1` guarda a aula anterior ao começar outra e liga `board_archive` | desligado |
 | `LOUSA_OBSIDIAN` | Caminho do cofre do Obsidian | — |
 | `LOUSA_PASTAS_IMAGENS` | Pastas liberadas para imagens locais (separadas por `;`) | nenhuma |
@@ -67,16 +67,13 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 
 | Ferramenta | Entrada | O que faz |
 |---|---|---|
-| `board_step` | `nodes?`, `edges?`, `notes?`, `highlight?`, `zoom?` | **Recomendada:** um passo inteiro da aula (uma ideia) numa chamada só, aplicado de uma vez; se uma parte for inválida, nada é aplicado |
+| `board_step` | `nodes?`, `edges?`, `notes?`, `tables?`, `highlight?`, `zoom?` | **A principal:** um passo inteiro da aula (uma ideia) numa chamada só, aplicado de uma vez; se uma parte for inválida, nada é aplicado. `tables`: `{id, title?, columns (2–5; 1ª vazia = rótulos), rows (até 12)}`, mesmo `id` substitui |
 | `board_clear` | `title` | Começa outra aula (com `LOUSA_ARCHIVE=1`, a anterior vai para o histórico) |
-| `board_table` | `id`, `title?`, `columns: string[]` (2–5; 1ª vazia = coluna de rótulos), `rows: string[][]` (até 12) | Tabela de verdade (grade com cabeçalho), embaixo do diagrama. Mesmo `id` substitui (para acrescentar linhas) |
-| `board_image` | `id`, `source` (URL ou arquivo local), `caption`, `size?: "small" \| "medium" \| "large"` | Coloca uma imagem com legenda **como um nó** do diagrama |
+| `board_image` | `id`, `source` (URL ou arquivo local) **ou** `svg` (até 20 KB), `caption`, `size?: "small" \| "medium" \| "large"` | Coloca uma imagem, ou um desenho SVG feito pelo Claude, com legenda **como um nó** do diagrama |
 | `board_search_image` | `term` (em inglês) | Pesquisa imagens livres na Wikimedia Commons e devolve candidatos com url e licença |
-| `board_illustration` | `id`, `svg` (até 20 KB), `caption`, `size?` | Coloca uma ilustração SVG desenhada pelo Claude, tratada igual a uma imagem |
 | `board_delete` | `ids: string[]` | Apaga elementos (um nó leva as ligações dele); ids inexistentes viram aviso |
 | `board_edit` | `id`, `text?`, `size?`, `adjust?: "increase" \| "decrease"`, `color?`, `place?` \| `next_to?` \| `below?` \| `auto?` | Altera texto, tamanho e cor, ou move o elemento (`auto` devolve ao layout automático) |
-| `board_highlight` | `id`, `style?: "circle" \| "underline" \| "blink"` | Destaque temporário (~3 s) na página; não muda o estado |
-| `board_circle` | `id`, `place?` ou `x`, `y` (0 a 1), `radius?` | Circula à mão um ponto dentro de um elemento (ex.: um estado num mapa) |
+| `board_highlight` | `id`, `style?: "circle" \| "underline" \| "blink"`, ou `place?` / `x`, `y` (0 a 1) e `radius?` | Destaque temporário (~3 s) na página; com `place` ou `x,y`, circula à mão um ponto **dentro** do elemento (ex.: um estado num mapa). Não muda o estado |
 | `board_zoom` | `target: id \| "all"`, `level?` (1 = 100%) | Aproxima a câmera de um elemento, ou volta à lousa inteira |
 | `board_view` | — | Captura a lousa como imagem para o Claude conferir o layout |
 | `board_read` | `detail?: "summary" \| "full"` | Resumo da lousa: elementos com ids, ligações, anotações, tabelas e as **marcações do usuário** (a mais recente primeiro, com o que cada uma cobre, toca ou está perto) |
@@ -86,7 +83,6 @@ Se a porta 5175 já estiver ocupada por outra LousIA (Desktop e Code abertos ao 
 | `board_flashcards` | `extras?: {front, back}[]` | Modo `flashcards`: gera cards da aula no baralho com repetição espaçada |
 | `board_archive` | `action: "list" \| "delete"`, `file?`, `all?` | Só com `LOUSA_ARCHIVE=1`: lista ou apaga de vez aulas arquivadas |
 | `obsidian_search` / `obsidian_save_lesson` | `query` / `summary?` | Modo `obsidian`: busca nas suas notas e salva a aula como nota |
-| `board_diagram` / `board_write` | partes do `board_step` | Modo `loose`: ferramentas avulsas; no modo básico, use `board_step` |
 
 Valores aceitos:
 - `kind` do nó: `actor`, `process`, `data`, `concept`, `external`.
