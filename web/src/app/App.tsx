@@ -8,6 +8,7 @@ import { watchDeletions } from '../interaction/deletions.ts'
 import { layoutReporter, measureBoard } from '../interaction/layout-report.ts'
 import { circleAt, highlight } from '../interaction/highlight.ts'
 import { exportPng } from '../board/export-png.ts'
+import { watchMoves } from '../interaction/moves.ts'
 import { bringMarkupsToFront, reclassify, restoreMarkups, watchMarkups } from '../interaction/markups.ts'
 import { connectBoard, type ConnectionStatus } from '../sync/connection.ts'
 import { Review } from '../review/Review.tsx'
@@ -125,7 +126,16 @@ export function App() {
     const stopDeletions = watchDeletions(editor, (ids) => {
       if (lessonId !== null) connection?.send({ type: 'delete', lessonId, ids })
     })
+    // the user moved or resized an element by hand: the server keeps it (otherwise the next snapshot undoes it)
+    const stopMoves = watchMoves(
+      editor,
+      () => last,
+      (moves) => {
+        if (lessonId !== null) connection?.send({ type: 'move', lessonId, moves })
+      },
+    )
     return () => {
+      stopMoves()
       reporter.cancel()
       stopDeletions()
       document.fonts?.removeEventListener('loadingdone', restack)

@@ -6,6 +6,7 @@ import {
   type DeleteMsg,
   type LayoutMsg,
   type MarkupsMsg,
+  type MoveMsg,
 } from '../../../shared/board.ts'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected'
@@ -26,7 +27,7 @@ const RETRY_MS = 1500
  */
 export interface BoardConnection {
   /** Sends the user's markups (ignored while disconnected: the next send carries the full list). */
-  send: (msg: MarkupsMsg | DeleteMsg | LayoutMsg) => void
+  send: (msg: MarkupsMsg | DeleteMsg | LayoutMsg | MoveMsg) => void
   close: () => void
 }
 
