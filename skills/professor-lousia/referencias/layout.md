@@ -43,6 +43,14 @@ Isso monta uma "tabela" de duas colunas.
 - Depois de ~15 s o enquadramento automático volta.
 - Não dê zoom logo depois de circular algo numa imagem.
 
+## Avisos de sobreposição (automáticos)
+
+Depois de `board_step`, `board_edit`, `board_table` ou `board_image`, a página mede a lousa e a resposta traz, quando há problema:
+
+> Atenção, sobreposição na lousa: 'note_3' e 'tempos' (60%). Mova um deles…
+
+O número é quanto do elemento menor ficou coberto. Corrija antes de seguir: mova o menor com `board_edit {id, below: <outro>}` ou `{id, place: ...}`, ou apague o que não serve mais. O `board_read` também lista as sobreposições atuais. Sem a página aberta, não há medição nem aviso.
+
 ## Conferir com `board_view`
 
 Use depois de:

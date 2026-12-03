@@ -5,9 +5,17 @@ import { TABLE_GAP, positionTables } from '../domain/layout/tables.ts'
 import { EMPTY_BOARD, type BoardState, type Result } from '../domain/board/lesson.ts'
 import { deleteElements } from '../domain/board/editing.ts'
 import { setMarkups } from '../domain/board/markups.ts'
+import type { ElementBox } from '../domain/layout/overlaps.ts'
 
 export type Listener = (view: BoardView) => void
 export type CommandListener = (command: Command) => void
+
+/** Element boxes the page measured, for one lesson, and when they arrived. */
+export interface LayoutReport {
+  readonly lessonId: string
+  readonly boxes: readonly ElementBox[]
+  readonly at: number
+}
 
 /**
  * Holds the current state (source of truth), recomputes the layout on every change
@@ -21,9 +29,55 @@ export class BoardStore {
   private queue: Promise<unknown> = Promise.resolve()
   private readonly listeners = new Set<Listener>()
   private readonly commandListeners = new Set<CommandListener>()
+  /** Last real layout the page measured (not saved: it describes the screen, not the lesson). */
+  private layout: LayoutReport | null = null
+  private readonly layoutWaiters = new Set<(report: LayoutReport) => void>()
+  /** Open pages that report their layout; without one, nobody waits for a report. */
+  private reportingPages = 0
 
-  constructor() {
+  constructor(private readonly clock: () => number = Date.now) {
     this.view = emptyView(EMPTY_BOARD)
+  }
+
+  /** A page started (true) or stopped (false) sending layout reports. */
+  setPageReporting(reporting: boolean): void {
+    this.reportingPages = Math.max(0, this.reportingPages + (reporting ? 1 : -1))
+  }
+
+  /** The page measured the board it is showing. Reports for another lesson are ignored. */
+  reportLayout(lessonId: string, boxes: readonly ElementBox[]): void {
+    if (lessonId !== this.state.lessonId) return
+    const report = { lessonId, boxes: [...boxes], at: this.clock() }
+    this.layout = report
+    for (const resolve of this.layoutWaiters) resolve(report)
+    this.layoutWaiters.clear()
+  }
+
+  /** Latest layout of the current lesson, or null when no page has measured it. */
+  lastLayout(): LayoutReport | null {
+    return this.layout?.lessonId === this.state.lessonId ? this.layout : null
+  }
+
+  /**
+   * Waits for a layout measured after `since` (the page renders each change and reports back).
+   * Returns null right away when no page is open, or after `timeoutMs` without a report.
+   */
+  async nextLayout(since: number, timeoutMs: number): Promise<LayoutReport | null> {
+    if (this.layout && this.layout.at > since && this.layout.lessonId === this.state.lessonId) return this.layout
+    if (this.reportingPages === 0) return null
+    return new Promise((resolve) => {
+      const done = (report: LayoutReport | null) => {
+        clearTimeout(timer)
+        this.layoutWaiters.delete(done)
+        resolve(report)
+      }
+      const timer = setTimeout(() => done(null), timeoutMs)
+      this.layoutWaiters.add(done)
+    })
+  }
+
+  now(): number {
+    return this.clock()
   }
 
   getState(): BoardState {

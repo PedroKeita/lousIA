@@ -242,7 +242,19 @@ export type MarkupsMsg = z.infer<typeof MarkupsMsgSchema>
 /** Page → server: the user deleted board elements by hand (without this, the next snapshot would bring them back). */
 const DeleteMsgSchema = z.object({ type: z.literal('delete'), lessonId: z.string(), ids: z.array(z.string().max(32)).min(1).max(50) })
 export type DeleteMsg = z.infer<typeof DeleteMsgSchema>
-export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarkupsMsgSchema, DeleteMsgSchema])
+const MAX_LAYOUT_BOXES = 200
+/** Page → server: the real box of each board element after rendering (so Claude learns about overlaps). */
+const LayoutMsgSchema = z.object({
+  type: z.literal('layout'),
+  lessonId: z.string(),
+  boxes: z
+    .array(
+      z.object({ id: z.string().max(32), x: z.number().finite(), y: z.number().finite(), w: z.number().finite(), h: z.number().finite() }),
+    )
+    .max(MAX_LAYOUT_BOXES),
+})
+export type LayoutMsg = z.infer<typeof LayoutMsgSchema>
+export const InboundMsgSchema = z.union([PublishMsgSchema, RelayCmdMsgSchema, MarkupsMsgSchema, DeleteMsgSchema, LayoutMsgSchema])
 
 export const WS_PATH = '/ws'
 export const DEFAULT_PORT = 5175

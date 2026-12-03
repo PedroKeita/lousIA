@@ -110,12 +110,22 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
 
   wss.on('connection', (ws) => {
     ws.send(JSON.stringify({ type: 'snapshot', version, board: latest, state: store.getState() } satisfies ServerMsg))
+    // a socket counts as a page once it reports a layout (relays connect here too, but never report)
+    let reportsLayout = false
+    ws.on('close', () => {
+      if (reportsLayout) store.setPageReporting(false)
+    })
     ws.on('message', (data) => {
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
       if (parsed.data.type === 'relay') return sendAll(parsed.data.command)
       if (parsed.data.type === 'markups') return void store.replaceMarkups(parsed.data.lessonId, parsed.data.items)
       if (parsed.data.type === 'delete') return void deleteByUser(store, parsed.data.lessonId, parsed.data.ids)
+      if (parsed.data.type === 'layout') {
+        if (!reportsLayout) store.setPageReporting(true)
+        reportsLayout = true
+        return store.reportLayout(parsed.data.lessonId, parsed.data.boxes)
+      }
       // the primary ADOPTS the relay's state (single source of truth, saved to disk); without state, it only forwards the view
       const state = BoardStateSchema.safeParse(parsed.data.state)
       if (state.success) void store.replace(state.data)

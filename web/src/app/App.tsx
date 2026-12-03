@@ -5,6 +5,7 @@ import type { BoardView, Command, Markup } from '../../../shared/board.ts'
 import { BoardRenderer } from '../board/renderer.ts'
 import { BoardCamera, pauseOnInteraction } from '../interaction/camera.ts'
 import { watchDeletions } from '../interaction/deletions.ts'
+import { layoutReporter, measureBoard } from '../interaction/layout-report.ts'
 import { circleAt, highlight } from '../interaction/highlight.ts'
 import { exportPng } from '../board/export-png.ts'
 import { bringMarkupsToFront, reclassify, restoreMarkups, watchMarkups } from '../interaction/markups.ts'
@@ -52,6 +53,15 @@ export function App() {
       if (lessonId !== null) connection?.send({ type: 'markups', lessonId, items })
     }
 
+    // after the board settles, tell the server where each element really is (it warns Claude about overlaps)
+    const reporter = layoutReporter(
+      () =>
+        last && lessonId !== null
+          ? { type: 'layout', lessonId, boxes: measureBoard(editor, last, (id) => renderer.shapeIdsFor(id)) }
+          : null,
+      (msg) => connection?.send(msg),
+    )
+
     const draw = (board: BoardView, animate: boolean) => {
       // what comes from the server enters as "remote": so the deletion watcher only sees what the USER deletes
       editor.store.mergeRemoteChanges(() => renderer.render(board, animate))
@@ -60,6 +70,7 @@ export function App() {
       // the layout may have moved the elements: reclassify keeping the anchor
       const fresh = reclassify(editor, markups)
       if (fresh) sendMarkups(fresh)
+      reporter.schedule()
     }
 
     const onSnapshot = (board: BoardView, first: boolean) =>
@@ -115,6 +126,7 @@ export function App() {
       if (lessonId !== null) connection?.send({ type: 'delete', lessonId, ids })
     })
     return () => {
+      reporter.cancel()
       stopDeletions()
       document.fonts?.removeEventListener('loadingdone', restack)
       clearTimeout(safety)

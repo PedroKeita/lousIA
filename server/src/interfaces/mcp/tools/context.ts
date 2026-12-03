@@ -4,6 +4,7 @@ import { createdIds, type BoardState, type Result } from '../../../domain/board/
 import type { Deck } from '../../../infrastructure/flashcards/deck.ts'
 import type { ImageDependencies } from '../../../infrastructure/images/load.ts'
 import type { Mode } from '../instructions.ts'
+import { layoutWarning } from './layout-warning.ts'
 
 /** Everything a tool group needs: the board, the outside services and the mode-aware registrar. */
 export interface ToolContext {
@@ -36,6 +37,7 @@ export async function respond(
   summary: (s: BoardState) => string,
 ): Promise<ToolResponse> {
   let before: BoardState = store.getState()
+  const since = store.now()
   const result = await store.apply((s) => {
     before = s
     return op(s)
@@ -44,5 +46,5 @@ export async function respond(
   await store.whenPublished()
   const created = createdIds(before, result.value)
   const ids = created.length ? ` Ids criados: ${created.join(', ')}.` : ''
-  return ok(`${summary(result.value)}${ids}`)
+  return ok(`${summary(result.value)}${ids}${await layoutWarning(store, since)}`)
 }

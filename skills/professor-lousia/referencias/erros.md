@@ -26,6 +26,11 @@ Regra geral: leia a mensagem, corrija e tente de novo UMA vez, sem contar ao alu
 
 ## Posição e edição
 
+| Aviso | Ação |
+|---|---|
+| `Atenção, sobreposição na lousa: 'a' e 'b' (N%)` | Não é erro: a mudança entrou. Mova um dos dois com `board_edit` (place, next_to, below) ou apague o que sobrou, e siga a aula. |
+
+
 | Mensagem | Ação |
 |---|---|
 | `Use só um de: place, next_to, below, auto` | Mande um destino por chamada. |

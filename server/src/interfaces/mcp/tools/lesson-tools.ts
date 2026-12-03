@@ -8,6 +8,7 @@ import { createdIds, clearBoard, allIds, type BoardState, type Position } from '
 import { resolvePosition, type Destination } from '../../../domain/layout/positions.ts'
 import { DELETE_DESC, DIAGRAM_DESC, EDIT_DESC, WRITE_DESC, REMINDER, CLEAR_DESC, STEP_DESC, TABLE_DESC } from '../instructions.ts'
 import { error, ok, respond, type ToolContext } from './context.ts'
+import { layoutWarning } from './layout-warning.ts'
 import { COLOR, ELEMENT_ID, ID, EDGE, PLACE, NODE, NOTE, TEXT_SIZE } from './schemas.ts'
 
 /** Tools that change the lesson content: start, step, diagram, notes, tables, delete and edit. */
@@ -66,6 +67,7 @@ function registerStep({ server, store }: ToolContext): void {
       if (nodes.length + edges.length + notes.length === 0 && !highlight && !zoom)
         return error('Passo vazio: envie nós, ligações, anotações, destacar ou zoom.')
       let before: BoardState = store.getState()
+      const since = store.now()
       // one operation: either the whole step goes in or nothing changes (and the error names the failing part)
       const result = await store.apply((s) => {
         before = s
@@ -90,7 +92,8 @@ function registerStep({ server, store }: ToolContext): void {
       if (zoom) await store.sendCommand({ type: 'camera', target: zoom })
       if (highlight) await store.sendCommand({ type: 'highlight', id: highlight, style: 'circle' })
       const created = createdIds(before, result.value)
-      return ok(`ok${created.length ? ` · ids: ${created.join(', ')}` : ''} · ${result.value.nodes.length}/${MAX_NODES} nós`)
+      const warning = await layoutWarning(store, since)
+      return ok(`ok${created.length ? ` · ids: ${created.join(', ')}` : ''} · ${result.value.nodes.length}/${MAX_NODES} nós${warning}`)
     },
   )
 }
@@ -219,6 +222,7 @@ function registerEdit({ server, store }: ToolContext): void {
         if (!resolved.ok) return error(resolved.error)
         position = resolved.value
       }
+      const since = store.now()
       let info: EditResult | null = null
       const result = await store.apply((s) => {
         const r = editElement(s, id, { text, size, adjust, color, ...(position !== undefined ? { position } : {}) })
@@ -231,7 +235,7 @@ function registerEdit({ server, store }: ToolContext): void {
       const r = info as EditResult | null
       const what = r?.changed === 'note' ? 'Anotação' : r?.changed === 'image' ? 'Imagem' : 'Nó'
       const warnings = r?.warnings.length ? ` Aviso: ${r.warnings.join(' ')}` : ''
-      return ok(`${what} '${id}' alterado(a).${warnings}`)
+      return ok(`${what} '${id}' alterado(a).${warnings}${await layoutWarning(store, since)}`)
     },
   )
 }

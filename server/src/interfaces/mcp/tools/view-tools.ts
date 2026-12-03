@@ -5,7 +5,9 @@ import { pointFor } from '../../../domain/board/places.ts'
 import { summarizeBoard } from '../../../domain/board/summary.ts'
 import { requestPng } from '../../../infrastructure/obsidian/png-export.ts'
 import { CIRCLE_DESC, HIGHLIGHT_DESC, READ_DESC, VIEW_DESC, ZOOM_DESC } from '../instructions.ts'
+import { findOverlaps } from '../../../domain/layout/overlaps.ts'
 import { error, ok, type ToolContext } from './context.ts'
+import { formatOverlaps } from './layout-warning.ts'
 import { ELEMENT_ID, PLACE, unknownIdError } from './schemas.ts'
 
 /**
@@ -50,7 +52,9 @@ function registerRead({ server, store }: ToolContext): void {
     },
     async ({ detail }) => {
       await store.settle() // read after the operations already queued
-      return ok(summarizeBoard(store.getState(), detail))
+      const layout = store.lastLayout()
+      const overlaps = layout ? formatOverlaps(findOverlaps(layout.boxes)) : ''
+      return ok(summarizeBoard(store.getState(), detail) + (overlaps ? `\n\n${overlaps}` : ''))
     },
   )
 }
