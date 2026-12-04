@@ -102,10 +102,12 @@ export async function searchVault(root: string, query: string): Promise<VaultMat
   const ts = terms(query)
   if (ts.length === 0) return []
   const matches: VaultMatch[] = []
+  // compare real paths on both sides (on macOS the temp folder itself is a symlink: /var -> /private/var)
+  const realRoot = await realpath(root)
   for (const file of await listNotes(root)) {
     try {
       const real = await realpath(file)
-      if (!isInside(root, real)) continue
+      if (!isInside(realRoot, real)) continue
       if ((await lstat(real)).size > MAX_NOTE_BYTES) continue
       const content = await readFile(real, 'utf8')
       const title = normalize(basename(file, '.md'))
@@ -155,8 +157,9 @@ export async function saveToVault(
   const dir = join(root, LOUSIA_DIR)
   const attachments = join(dir, 'anexos')
   await mkdir(png ? attachments : dir, { recursive: true })
+  const realRoot = await realpath(root)
   for (const p of png ? [dir, attachments] : [dir]) {
-    if (!isInside(root, await realpath(p))) return { ok: false, error: `A pasta ${p} aponta para fora do cofre; não vou gravar nela.` }
+    if (!isInside(realRoot, await realpath(p))) return { ok: false, error: `A pasta ${p} aponta para fora do cofre; não vou gravar nela.` }
   }
   const base = safeFileName(baseName)
   let noteName = base
