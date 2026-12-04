@@ -6,6 +6,7 @@ import { log } from '../log.ts'
 import { migrateDeckFile } from '../storage/legacy-v1.ts'
 import type { BoardState } from '../../domain/board/lesson.ts'
 import { ANSWERS, initialSchedule, review, expiresAt, type Schedule, type Answer } from '../../domain/flashcards/sm2.ts'
+import { contentLang, type ContentLang } from '../config/lang.ts'
 
 const SOURCES = ['vocabulary', 'correction', 'concept', 'extra'] as const
 type Source = (typeof SOURCES)[number]
@@ -44,14 +45,25 @@ export const cardId = (front: string) => createHash('sha1').update(front.trim().
 const FLAG: Record<string, string> = { en: 'EN', es: 'ES' }
 
 /** The lesson's cards: vocabulary, corrections and concepts (nodes with edges). Images are left out. */
-export function lessonCards(s: BoardState, extras: readonly { front: string; back: string }[] = []): NewCard[] {
+const FIX_PROMPT = { en: 'Fix', 'pt-BR': 'Corrija' } as const
+
+const CONCEPT_QUESTION = {
+  en: (label: string) => `what is "${label}" and how does it connect to the rest?`,
+  'pt-BR': (label: string) => `o que é "${label}" e como se liga ao resto?`,
+} as const
+
+export function lessonCards(
+  s: BoardState,
+  extras: readonly { front: string; back: string }[] = [],
+  lang: ContentLang = contentLang(),
+): NewCard[] {
   const cards: NewCard[] = []
   for (const v of s.vocabulary) {
     cards.push({ front: `[${FLAG[v.language]}] ${v.word}`, back: `${v.translation}\n"${v.example}"`, source: 'vocabulary' })
   }
   for (const c of s.corrections) {
     cards.push({
-      front: `[${FLAG[c.language]}] Corrija: "${c.wrong}"`,
+      front: `[${FLAG[c.language]}] ${FIX_PROMPT[lang]}: "${c.wrong}"`,
       back: `${c.right}${c.explanation ? `\n${c.explanation}` : ''}`,
       source: 'correction',
     })
@@ -63,7 +75,7 @@ export function lessonCards(s: BoardState, extras: readonly { front: string; bac
       .map((l) => `${label.get(l.from)} → ${label.get(l.to)}${l.label ? ` (${l.label})` : ''}`)
     if (relations.length === 0) continue // without relations there is nothing to ask
     cards.push({
-      front: `${s.title ? `${s.title}: ` : ''}o que é "${n.label}" e como se liga ao resto?`,
+      front: `${s.title ? `${s.title}: ` : ''}${CONCEPT_QUESTION[lang](n.label)}`,
       back: relations.join('\n'),
       source: 'concept',
     })

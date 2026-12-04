@@ -7,6 +7,7 @@ import { lessonCards } from '../../../infrastructure/flashcards/deck.ts'
 import { CORRECTION_DESC, FLASHCARDS_DESC, EXAM_DESC, REVEAL_DESC, VOCABULARY_DESC } from '../instructions.ts'
 import { error, ok, respond, type ToolContext, type ToolResponse } from './context.ts'
 import { ID, IDS } from './schemas.ts'
+import { untitledLesson } from '../../../infrastructure/obsidian/note.ts'
 
 /** Optional study modes: languages (corrections, vocabulary), flashcards and exam (hide/reveal). */
 export function registerStudyTools(ctx: ToolContext): void {
@@ -79,7 +80,7 @@ function registerFlashcards({ register, store, deck, boardUrl }: ToolContext): v
       if (cards.length === 0) {
         return error('This lesson has no vocabulary, corrections or linked concepts yet. Draw/explain something first, or pass "extras".')
       }
-      const r = await deck.add(cards, s.title ?? 'Sem título')
+      const r = await deck.add(cards, s.title ?? untitledLesson())
       const countByType = (o: string) => cards.filter((c) => c.source === o).length
       return ok(
         `Flashcards: ${r.created} new (${countByType('vocabulary')} vocabulary, ${countByType('correction')} corrections, ${countByType('concept')} concepts, ${countByType('extra')} extras; ${r.existing} already existed). ` +

@@ -141,7 +141,7 @@ export function safeFileName(text: string): string {
     .trim()
     .replace(/[. ]+$/, '')
     .slice(0, 80)
-  return clean || 'Aula'
+  return clean || 'LousIA'
 }
 
 /**

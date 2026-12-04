@@ -70,8 +70,15 @@ describe('lesson cards', () => {
     const cards = lessonCards(languageLesson, [{ front: 'Para que serve uma API?', back: 'Integrar sistemas.' }])
     expect(cards.map((c) => c.source)).toEqual(['vocabulary', 'correction', 'concept', 'concept', 'extra'])
     expect(cards[0]).toMatchObject({ front: '[EN] however', back: 'porém\n"However, it rained."' })
-    expect(cards[1]).toMatchObject({ front: '[EN] Corrija: "I have 20 years"', back: 'I am 20 years old\nIdade usa to be.' })
+    expect(cards[1]).toMatchObject({ front: '[EN] Fix: "I have 20 years"', back: 'I am 20 years old\nIdade usa to be.' })
     expect(cards[2].back).toBe('API → Banco (consulta)')
+    expect(cards[2].front).toBe('English: what is "API" and how does it connect to the rest?')
+  })
+
+  it('with LOUSA_LANG=pt-BR the generated questions are Portuguese', () => {
+    const cards = lessonCards(languageLesson, [], 'pt-BR')
+    expect(cards[1].front).toBe('[EN] Corrija: "I have 20 years"')
+    expect(cards[2].front).toBe('English: o que é "API" e como se liga ao resto?')
   })
 
   it('Anki CSV: front;back quoted, quotes doubled, line breaks as <br>', () => {

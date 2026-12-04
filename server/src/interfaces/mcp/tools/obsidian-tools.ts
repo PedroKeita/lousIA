@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { lessonCards } from '../../../infrastructure/flashcards/deck.ts'
-import { dataIso, buildNote } from '../../../infrastructure/obsidian/note.ts'
+import { dataIso, buildNote, untitledLesson } from '../../../infrastructure/obsidian/note.ts'
 import { requestPng } from '../../../infrastructure/obsidian/png-export.ts'
 import { searchVault, saveToVault } from '../../../infrastructure/obsidian/vault.ts'
 import { OBSIDIAN_SEARCH_DESC, OBSIDIAN_SAVE_DESC } from '../instructions.ts'
@@ -48,7 +48,7 @@ export function registerObsidianTools({ register, store, openVault, exportsDir, 
       const data = now()
       const r = await saveToVault(
         vault.value,
-        `${dataIso(data)} - ${s.title ?? 'Aula'}`,
+        `${dataIso(data)} - ${s.title ?? untitledLesson()}`,
         (attachment) => buildNote(s, { data, summary, cards: lessonCards(s), attachment }),
         png,
       )

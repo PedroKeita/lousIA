@@ -105,7 +105,7 @@ describe('Obsidian', () => {
       },
     )
     expect(note).not.toMatch(/```|~~~|<%|`\$=/)
-    expect(note).toContain('titulo: "A evil: true"')
+    expect(note).toContain('title: "A evil: true"')
     expect(note).toContain('antes')
   })
 
@@ -116,14 +116,22 @@ describe('Obsidian', () => {
       cards: [{ front: 'O que é clorofila?', back: 'Pigmento verde', source: 'extra' }],
       attachment: '2026-12-01 - Fotossíntese.png',
     })
-    expect(note).toMatch(/^---\ntitulo: "Fotossíntese"\ndata: 2026-12-01\n/)
+    expect(note).toMatch(/^---\ntitle: "Fotossíntese"\ndate: 2026-12-01\nsource: LousIA\ntags: \[lousia, lesson\]\n/)
     expect(note).toMatch(/!\[\[2026-12-01 - Fotossíntese\.png\]\]/)
-    expect(note).toMatch(/## Resumo\n\nPlantas fazem glicose com luz\./)
+    expect(note).toMatch(/## Summary\n\nPlantas fazem glicose com luz\./)
     expect(note).toMatch(/- Luz do sol → Folha \(energia\)/)
     expect(note).toMatch(/- `6CO2 \+ 6H2O → C6H12O6`/)
     expect(note).toMatch(/- \[en\] ~~I have 20 years~~ → \*\*I am 20 years old\*\*/)
     expect(note).toMatch(/- \[en\] \*\*leaf\*\* = folha/)
     expect(note).toMatch(/O que é clorofila\?::Pigmento verde/)
+  })
+
+  it('buildNote: with LOUSA_LANG=pt-BR the frontmatter keys and headings are Portuguese', () => {
+    const note = buildNote(lesson, { data: DATA, summary: 'Resumo curto.', cards: [], attachment: null, lang: 'pt-BR' })
+    expect(note).toMatch(/^---\ntitulo: "Fotossíntese"\ndata: 2026-12-01\norigem: LousIA\ntags: \[lousia, aula\]\n/)
+    expect(note).toMatch(/\*Aula de 2026-12-01, salva pela LousIA\.\*/)
+    expect(note).toMatch(/## Resumo\n\nResumo curto\./)
+    expect(note).toMatch(/## Relações/)
   })
 
   describe('ferramentas via cliente MCP real', () => {

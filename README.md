@@ -66,6 +66,7 @@ Every variable is optional and explained in [.env.example](.env.example). Set th
 |---|---|---|
 | `LOUSA_PORT` | Board port | `5175` |
 | `LOUSA_MODES` | Tool groups: `basic`, `languages`, `exam`, `flashcards`, `obsidian` or `all` | `basic` |
+| `LOUSA_LANG` | Language of Obsidian notes and generated flashcards: `en` or `pt-BR` | `en` |
 | `LOUSA_ARCHIVE` | `1` archives the previous lesson when a new one starts, and enables `board_archive` | off |
 | `LOUSA_OBSIDIAN` | Path to your Obsidian vault | — |
 | `LOUSA_IMAGE_DIRS` | Folders allowed for local images (separated by `;`) | none |
