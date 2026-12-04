@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.0](https://github.com/PedroKeita/lousIA/compare/lousia-v0.4.0...lousia-v0.5.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove relay mode; one board server per port, the bridge and the demo connect to it
+
+### Features
+
+* publishable npm package with a lousia CLI (setup, service) ([7c68220](https://github.com/PedroKeita/lousIA/commit/7c682201ada66aec6d3ce2f8a6b7ffd4249cd88b))
+
+
+### Bug Fixes
+
+* translate the tool messages the first pass missed ([4e81f5c](https://github.com/PedroKeita/lousIA/commit/4e81f5c98fe69217273ba83d2f37799ebc30466f))
+
+
+### Code Refactoring
+
+* remove relay mode; one board server per port, the bridge and the demo connect to it ([a0255c0](https://github.com/PedroKeita/lousIA/commit/a0255c048e05af01fa02b6f9a2fd887359b9fdc6))
+
 ## [0.4.0](https://github.com/PedroKeita/lousIA/compare/lousia-v0.3.1...lousia-v0.4.0) (2026-12-04)
 
 
