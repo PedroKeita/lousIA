@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { projectRoot } from '../project-root.ts'
+import { homeDir } from '../project-root.ts'
 import { z } from 'zod'
 import { log } from '../log.ts'
 import { migrateStorageFile } from './legacy-v1.ts'
@@ -15,14 +15,13 @@ const FILE_VERSION = 2
 const StorageFileSchema = z.object({ version: z.literal(FILE_VERSION), savedAt: z.string(), state: BoardStateSchema })
 
 /**
- * Board data folder: LOUSA_DATA_DIR (or the older LOUSA_DADOS_DIR) or <project root>/.lousa-cache.
+ * Board data folder: LOUSA_DATA_DIR (or the older LOUSA_DADOS_DIR) or the LousIA home (see homeDir).
  * Same rule as the image cache: dev (server/src) and build (dist) point to the SAME folder.
  */
 export function dataDir(): string {
   const custom = readEnv('LOUSA_DATA_DIR')
   if (custom) return resolve(custom)
-  const root = projectRoot()
-  return join(root, '.lousa-cache')
+  return homeDir()
 }
 
 const hasContent = (s: BoardState) =>

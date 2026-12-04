@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile, readdir, stat, rm, utimes } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { projectRoot } from '../project-root.ts'
+import { homeDir } from '../project-root.ts'
 import type { Ext } from './image-type.ts'
 
 /** File name accepted on the /images/ route: sha256 + a known extension. Nothing else gets through. */
@@ -13,13 +13,12 @@ const BYTES_PER_MB = 1024 * 1024
 const maxCacheBytes = () => (Number(process.env.LOUSA_CACHE_MAX_MB) || DEFAULT_MAX_MB) * BYTES_PER_MB
 
 /**
- * Cache folder: LOUSA_CACHE_DIR or <project root>/.lousa-cache/imagens.
+ * Cache folder: LOUSA_CACHE_DIR or <LousIA home>/imagens.
  * The root is found from this file, so dev (server/src) and build (dist) use the SAME folder.
  */
 export function cacheDir(): string {
   if (process.env.LOUSA_CACHE_DIR) return resolve(process.env.LOUSA_CACHE_DIR)
-  const root = projectRoot()
-  return join(root, '.lousa-cache', 'imagens')
+  return join(homeDir(), 'imagens')
 }
 
 /** Writes by content hash (idempotent) and returns the file name. */

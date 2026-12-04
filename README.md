@@ -15,15 +15,30 @@ It runs on your Claude subscription: no Anthropic API key is needed. The origina
 Requirements: **Node.js 22 or newer** and Claude Desktop or Claude Code.
 
 ```bash
-git clone <this repository> lousia
+npm install -g lousia
+lousia setup         # adds LousIA to Claude Desktop and Claude Code (--dry-run to only print what it would change)
+```
+
+Restart Claude Desktop, then ask: **"explain how a REST API works, drawing on the board"**, and open **http://localhost:5175**. The first chat starts the board in the background; it keeps running after the chat closes.
+
+Data (saved boards, flashcards, logs, image cache) lives in `~/.lousia`, and settings go in `~/.lousia/.env` (see [Configuration](#configuration)).
+
+To keep the board always on, even before any chat, install it as a service:
+
+```bash
+lousia service install   # Windows: from an administrator terminal. Also: status | restart | uninstall
+```
+
+### From source
+
+```bash
+git clone https://github.com/PedroKeita/lousIA.git lousia
 cd lousia
 npm install
 npm run build        # builds web/dist (the page) and dist/server.js (the MCP server)
 ```
 
-Add the server to Claude (below), then ask: **"explain how a REST API works, drawing on the board"**, and open **http://localhost:5175**.
-
-### Recommended: run the server as a service
+#### Run it as a service
 
 One server, always up, and every chat connects to it (no fighting over the port, no restarting Claude Desktop):
 
@@ -34,7 +49,7 @@ npm run mcp:config        # prints what to paste into Claude Desktop (via mcp-re
 
 Check it at http://127.0.0.1:5175/health. PM2, MCP Inspector, Uptime Kuma and Tailscale are covered in [deploy/README.md](deploy/README.md).
 
-### Alternative: let Claude start the server
+#### Or let Claude start the server
 
 **Claude Code**
 
@@ -60,7 +75,7 @@ Restart Claude Desktop after saving.
 
 ## Configuration
 
-Every variable is optional and explained in [.env.example](.env.example). Set them in the `env` block of the Desktop config, or copy `.env.example` to `.env` at the project root. The server reads `.env` on start; values from the Desktop config win. Older Portuguese names (`LOUSA_MODOS`, `LOUSA_PASTAS_IMAGENS`, `LOUSA_DADOS_DIR`, `LOUSA_ORIGENS`) still work.
+Every variable is optional and explained in [.env.example](.env.example). Set them in the `env` block of the Desktop config, or put them in `~/.lousia/.env` (installed with npm) or `.env` at the project root (from source). The server reads `.env` on start; values from the Desktop config win. Older Portuguese names (`LOUSA_MODOS`, `LOUSA_PASTAS_IMAGENS`, `LOUSA_DADOS_DIR`, `LOUSA_ORIGENS`) still work.
 
 | Variable | Purpose | Default |
 |---|---|---|
@@ -70,7 +85,7 @@ Every variable is optional and explained in [.env.example](.env.example). Set th
 | `LOUSA_ARCHIVE` | `1` archives the previous lesson when a new one starts, and enables `board_archive` | off |
 | `LOUSA_OBSIDIAN` | Path to your Obsidian vault | — |
 | `LOUSA_IMAGE_DIRS` | Folders allowed for local images (separated by `;`) | none |
-| `LOUSA_DATA_DIR` / `LOUSA_CACHE_DIR` | Data folder and image cache folder | `.lousa-cache` |
+| `LOUSA_DATA_DIR` / `LOUSA_CACHE_DIR` | Data folder and image cache folder | `~/.lousia` (npm install) or `.lousa-cache` (from source) |
 | `LOUSA_ORIGINS` | Extra https origins for the page (e.g. a `tailscale serve` address) | none |
 
 ## Tools
