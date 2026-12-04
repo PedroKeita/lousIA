@@ -1,6 +1,6 @@
 {
   "name": "lousia",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "An MCP server that gives Claude a live whiteboard: it draws diagrams, notes, tables and images while it explains.",
   "keywords": [
     "mcp",
