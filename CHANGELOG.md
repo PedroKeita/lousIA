@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.1](https://github.com/PedroKeita/lousIA/compare/lousia-v0.3.0...lousia-v0.3.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* compare the vault's real path, so symlinked or 8.3 temp folders (macOS, Windows CI) are not seen as outside it ([f7bdf82](https://github.com/PedroKeita/lousIA/commit/f7bdf825ace6433b6873c91c5f553acc24528426))
+* give vault note paths relative to the vault's real path (macOS, Windows CI) ([048ea10](https://github.com/PedroKeita/lousIA/commit/048ea100c347c9d41a79f772e27d6a11f25285d0))
+* **security:** cap the image cache (LRU, LOUSA_CACHE_MAX_MB, default 500 MB); warn that the tailnet can edit the board ([97fb412](https://github.com/PedroKeita/lousIA/commit/97fb412a32d8e79b38dcc46e8e0f7a1c19fd91f2))
+* **security:** neutralise plugin code (dataviewjs, inline $=, Templater) in notes saved to Obsidian ([26aec2d](https://github.com/PedroKeita/lousIA/commit/26aec2d37c9f0bef58ec62d595bf275846144e3a))
+* **security:** refuse network paths for local images, check folders before opening, one message for missing or outside; relative paths resolve inside the allowed folders ([e2832c6](https://github.com/PedroKeita/lousIA/commit/e2832c669f0713b6bcb8a96e94b954e87ea843eb))
+* **security:** reject cross-site and DNS-rebinding requests on HTTP, MCP and the board WebSocket ([5001bb5](https://github.com/PedroKeita/lousIA/commit/5001bb5ec94a6156999db065a2f592e0b1ab7f82))
+* **security:** verify WinSW's SHA-256 before installing it; escape % and $ in the systemd unit ([23e9eb1](https://github.com/PedroKeita/lousIA/commit/23e9eb1162d1671eeeeca6636ec402320585fe08))
+
 ## [0.3.0](https://github.com/PedroKeita/lousIA/compare/lousia-v0.2.0...lousia-v0.3.0) (2026-12-03)
 
 
