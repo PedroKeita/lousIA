@@ -8,7 +8,7 @@ Only the latest version on the `main` branch gets security fixes.
 
 Please **do not open a public issue** for security problems.
 
-Report it privately through GitHub: on the repository page, open **Security → Report a vulnerability** ([private vulnerability reporting](https://github.com/PedroKeita/lousAI/security/advisories/new)). Include:
+Report it privately through GitHub: on the repository page, open **Security → Report a vulnerability** ([private vulnerability reporting](https://github.com/PedroKeita/lousIA/security/advisories/new)). Include:
 
 - what an attacker can do, and under which setup (local only, `tailscale serve`, a reverse proxy…);
 - the steps to reproduce it;
