@@ -161,7 +161,7 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
     wss.once('error', () => {}) // the real error arrives through http
     http.listen(port, HOST, () => {
       http.off('error', reject)
-      http.on('error', (err) => log('erro HTTP', err))
+      http.on('error', (err) => log('HTTP error', err))
       // only after getting the port: failed attempts (a relay trying to take over) leave no listeners behind
       latest = store.getView()
       store.subscribe(broadcast)

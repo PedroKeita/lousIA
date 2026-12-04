@@ -20,7 +20,7 @@ export interface DetectedImage {
   h: number
 }
 
-const ACCEPTED = 'png, jpg, webp, gif ou svg'
+const ACCEPTED = 'png, jpg, webp, gif or svg'
 const SVG_DEFAULT = 512
 
 /** Finds the type from the BYTES (never from the extension or Content-Type) and reads the dimensions. */

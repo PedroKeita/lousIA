@@ -62,14 +62,14 @@ describe('merged tools', () => {
     await call('board_step', { nodes: [{ id: 'mapa', label: 'Mapa', kind: 'concept' }] })
     const r = await call('board_highlight', { id: 'mapa', x: 0.5 })
     expect(r.isError).toBe(true)
-    expect(r.content[0].text).toMatch(/place.*ou x e y/)
+    expect(r.content[0].text).toMatch(/place.*or x and y/)
   })
 
   it('board_image takes source OR svg, never both or neither', async () => {
     const { call } = await setup()
     const svg = '<svg viewBox="0 0 10 10"><rect width="5" height="5"/></svg>'
     expect((await call('board_image', { id: 'fig', svg, caption: 'Figura' })).isError).toBeFalsy()
-    expect((await call('board_image', { id: 'x', caption: 'X' })).content[0].text).toMatch(/source .* OU svg/)
+    expect((await call('board_image', { id: 'x', caption: 'X' })).content[0].text).toMatch(/source .* OR svg/)
     expect((await call('board_image', { id: 'y', svg, source: 'https://example.com/a.png', caption: 'Y' })).isError).toBe(true)
   })
 })

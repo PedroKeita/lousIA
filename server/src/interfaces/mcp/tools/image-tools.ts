@@ -41,7 +41,7 @@ export function registerImageTools(ctx: ToolContext): void {
       },
     },
     ({ id, source, svg, caption, size }) => {
-      if ((source === undefined) === (svg === undefined)) return error('Envie source (URL ou arquivo) OU svg, um dos dois.')
+      if ((source === undefined) === (svg === undefined)) return error('Send source (URL or file) OR svg, one of the two.')
       const load = svg !== undefined ? () => loadIllustration(svg, size, images) : () => loadImage(source!, size, images)
       return placeImage(ctx, id, caption, load)
     },

@@ -34,7 +34,7 @@ async function readBytes(req: IncomingMessage, max: number): Promise<Buffer> {
   const parts: Buffer[] = []
   for await (const chunk of req) {
     total += (chunk as Buffer).length
-    if (total > max) throw new Error('corpo grande demais')
+    if (total > max) throw new Error('body too large')
     parts.push(chunk as Buffer)
   }
   return Buffer.concat(parts)
@@ -55,12 +55,12 @@ export interface ApiOptions {
 async function receivePng(req: IncomingMessage, res: ServerResponse, request: string, port: number, dir: string | null): Promise<void> {
   if (!dir) return json(res, 503, { error: 'Export unavailable.' })
   if (!isAllowedOrigin(req.headers.origin, port)) return json(res, 403, { error: 'Origin not allowed.' })
-  if (req.headers['content-type'] !== 'image/png') return json(res, 415, { error: 'Envie image/png.' })
+  if (req.headers['content-type'] !== 'image/png') return json(res, 415, { error: 'Send image/png.' })
   let png: Buffer
   try {
     png = await readBytes(req, MAX_PNG)
   } catch {
-    return json(res, 413, { error: 'Imagem grande demais.' })
+    return json(res, 413, { error: 'Image too large.' })
   }
   if (!PNG_MAGIC.every((b, i) => png[i] === b)) return json(res, 400, { error: 'Not a PNG.' })
   await mkdir(dir, { recursive: true })
@@ -111,7 +111,7 @@ export async function handleApi(
       return true
     }
     if (!String(req.headers['content-type']).startsWith('application/json')) {
-      json(res, 415, { error: 'Envie JSON.' })
+      json(res, 415, { error: 'Send JSON.' })
       return true
     }
     let body: unknown
@@ -123,7 +123,7 @@ export async function handleApi(
     }
     const parsed = AnswerSchema.safeParse(body)
     if (!parsed.success) {
-      json(res, 400, { error: 'answer deve ser "missed", "hard" ou "easy".' })
+      json(res, 400, { error: 'answer must be "missed", "hard" or "easy".' })
       return true
     }
     const schedule = await deck.reply(answer[1], parsed.data.answer)
@@ -133,6 +133,6 @@ export async function handleApi(
   }
 
   log(`unknown API route: ${req.method} ${url.pathname}`)
-  json(res, 404, { error: 'Rota desconhecida.' })
+  json(res, 404, { error: 'Unknown route.' })
   return true
 }

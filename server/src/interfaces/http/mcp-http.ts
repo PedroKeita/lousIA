@@ -13,7 +13,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   const parts: Buffer[] = []
   for await (const chunk of req) {
     total += (chunk as Buffer).length
-    if (total > MAX_BODY) throw new Error('corpo grande demais')
+    if (total > MAX_BODY) throw new Error('body too large')
     parts.push(chunk as Buffer)
   }
   return parts.length ? JSON.parse(Buffer.concat(parts).toString('utf8')) : undefined

@@ -38,7 +38,7 @@ export function registerArchiveTool(server: McpServer, archive: ArchiveAccess): 
       } catch (err) {
         return error(`Could not delete '${file}' (${err instanceof Error ? err.message : String(err)}). The file is still in the archive.`)
       }
-      return ok(`Aula arquivada '${file}' apagada de vez.`)
+      return ok(`Archived lesson '${file}' permanently deleted.`)
     },
   )
 }

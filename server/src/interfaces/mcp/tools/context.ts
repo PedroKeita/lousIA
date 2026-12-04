@@ -45,6 +45,6 @@ export async function respond(
   if (!result.ok) return error(result.error)
   await store.whenPublished()
   const created = createdIds(before, result.value)
-  const ids = created.length ? ` Ids criados: ${created.join(', ')}.` : ''
+  const ids = created.length ? ` Ids created: ${created.join(', ')}.` : ''
   return ok(`${summary(result.value)}${ids}${await layoutWarning(store, since)}`)
 }

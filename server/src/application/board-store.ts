@@ -220,7 +220,9 @@ function emptyView(state: BoardState): BoardView {
  */
 /** The user moved elements (or resized an image) by hand on the page: the state keeps it. */
 export async function moveByUser(store: BoardStore, lessonId: string, moves: readonly UserMove[]): Promise<void> {
-  await store.apply((s) => (s.lessonId === lessonId ? { ok: true, value: moveElements(s, moves) } : { ok: false, error: 'different lesson' }))
+  await store.apply((s) =>
+    s.lessonId === lessonId ? { ok: true, value: moveElements(s, moves) } : { ok: false, error: 'different lesson' },
+  )
 }
 
 export async function deleteByUser(store: BoardStore, lessonId: string, ids: readonly string[]): Promise<void> {

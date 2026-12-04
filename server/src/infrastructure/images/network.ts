@@ -8,7 +8,7 @@ import { MAX_BYTES, sizeExceededMessage } from './image-type.ts'
 
 const TIMEOUT_MS = 10_000
 const MAX_REDIRECTS = 3
-const USER_AGENT = 'LousIA/0.1 (lousa local de estudo)'
+const USER_AGENT = 'LousIA/0.1 (local study whiteboard)'
 
 /** Public unicast addresses only. Rejects loopback, private, link-local, CGNAT, multicast, etc. */
 export function isPublicAddress(ip: string): boolean {
@@ -119,7 +119,7 @@ async function downloadCapped(raw: string, opts: FetchOptions, deadline: number)
     }
     return { ok: true, value: res.value.body }
   }
-  return { ok: false, error: 'Redirecionamentos demais. Use o link direto do arquivo de imagem.' }
+  return { ok: false, error: 'Too many redirects. Use the direct link to the image file.' }
 }
 
 type Answer = { redirect: string } | { body: Uint8Array }

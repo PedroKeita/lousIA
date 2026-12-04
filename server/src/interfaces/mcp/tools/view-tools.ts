@@ -45,10 +45,10 @@ function registerHighlight({ server, store }: ToolContext): void {
       if (!ids.includes(id)) return error(unknownIdError(id, ids))
       if (place === undefined && x === undefined && y === undefined) {
         await store.sendCommand({ type: 'highlight', id, style })
-        return ok(`Destacando '${id}' (${style}, ~3 s).`)
+        return ok(`Highlighting '${id}' (${style}, ~3 s).`)
       }
       const point = pointFor(place, x, y)
-      if (!point) return error('Para circular um ponto dentro do elemento, informe place (ex.: "top_right") ou x e y entre 0 e 1.')
+      if (!point) return error('To circle a point inside the element, give place (e.g. "top_right") or x and y between 0 and 1.')
       await store.sendCommand({ type: 'circle', id, x: point.x, y: point.y, radius })
       return ok(
         `Circling a point inside '${id}' (${place ?? `x=${point.x}, y=${point.y}`}). If it is off, work out the adjustment (e.g. "a bit more to the right") and circle again.`,

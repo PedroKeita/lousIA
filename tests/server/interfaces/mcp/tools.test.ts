@@ -222,7 +222,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
     it('clear errors: unknown id, nothing to change, long node label', async () => {
       expect(text(await call('board_edit', { id: 'xyz', text: 'a' }))).toMatch(/'xyz' is not on the board/)
-      expect(text(await call('board_edit', { id: 'api' }))).toMatch(/ao menos um de/)
+      expect(text(await call('board_edit', { id: 'api' }))).toMatch(/at least one of/)
       expect(text(await call('board_edit', { id: 'api', text: 'um dois três quatro cinco' }))).toMatch(/4 words/)
     })
   })
@@ -350,7 +350,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
         language: 'en',
       })
       expect(r.isError).toBeFalsy()
-      expect(text(r)).toMatch(/Ids criados: correction_1/)
+      expect(text(r)).toMatch(/Ids created: correction_1/)
       const v = views.at(-1)!
       expect(v.corrections).toEqual([
         {
@@ -371,7 +371,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
         example: 'It is late; however, I will go.',
         language: 'en',
       })
-      expect(text(r)).toMatch(/Ids criados: vocab_1/)
+      expect(text(r)).toMatch(/Ids created: vocab_1/)
       expect(views.at(-1)!.vocabulary[0]).toMatchObject({ word: 'however', translation: 'porém', language: 'en' })
       const dup = await call('board_vocabulary', { word: 'However', translation: 'contudo', example: 'x', language: 'en' })
       expect(dup.isError).toBe(true)
@@ -598,7 +598,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     it('a file that is not an image comes back with isError explaining why', async () => {
       const r = await call('board_image', { id: 'x', source: 'https://example.com/nao-imagem.png', caption: 'X' })
       expect(r.isError).toBe(true)
-      expect(text(r)).toMatch(/png, jpg, webp, gif ou svg/)
+      expect(text(r)).toMatch(/png, jpg, webp, gif or svg/)
     })
 
     it('a local file without an allowed folder explains the variable', async () => {

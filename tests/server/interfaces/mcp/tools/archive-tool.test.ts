@@ -49,7 +49,7 @@ describe('board_archive', () => {
       name: 'board_archive',
       arguments: { action: 'delete', file: '2026-12-01_10-00-00_fotossintese.json' },
     })
-    expect(text(r)).toMatch(/apagada de vez/)
+    expect(text(r)).toMatch(/permanently deleted/)
     expect(f.deleted).toEqual(['2026-12-01_10-00-00_fotossintese.json'])
   })
 

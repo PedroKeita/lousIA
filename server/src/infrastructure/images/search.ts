@@ -2,7 +2,7 @@ import { MAX_BYTES } from './image-type.ts'
 
 /** Wikimedia Commons public API (no key). LousIA identifies itself in the User-Agent. */
 const API = 'https://commons.wikimedia.org/w/api.php'
-const USER_AGENT = 'LousIA/0.1 (lousa local de estudo)'
+const USER_AGENT = 'LousIA/0.1 (local study whiteboard)'
 const MAX_CANDIDATES = 5
 const TIMEOUT_MS = 20_000
 const ACCEPTED_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'])

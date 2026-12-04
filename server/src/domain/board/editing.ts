@@ -95,7 +95,7 @@ const unknownIdError = (state: BoardState, id: string): Result<EditResult> => ({
 
 function editContent(state: BoardState, id: string, ed: EditRequest): Result<EditResult> {
   if (ed.text === undefined && ed.size === undefined && ed.color === undefined && ed.adjust === undefined) {
-    return { ok: false, error: 'Informe ao menos um de: text, size, color, adjust (increase/decrease).' }
+    return { ok: false, error: 'Give at least one of: text, size, color, adjust (increase/decrease).' }
   }
   const node = state.nodes.find((n) => n.id === id)
   if (node) return editNode(state, node, ed)

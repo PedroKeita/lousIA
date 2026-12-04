@@ -74,7 +74,7 @@ function registerStep({ server, store }: ToolContext): void {
     },
     async ({ nodes, edges, notes, tables, highlight, zoom }) => {
       if (nodes.length + edges.length + notes.length + tables.length === 0 && !highlight && !zoom)
-        return error('Passo vazio: envie nodes, edges, notes, tables, highlight ou zoom.')
+        return error('Empty step: send nodes, edges, notes, tables, highlight or zoom.')
       let before: BoardState = store.getState()
       const since = store.now()
       // one operation: either the whole step goes in or nothing changes (and the error names the failing part)
