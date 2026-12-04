@@ -14,19 +14,14 @@ import { watchUserChanges } from '../interaction/user-changes.ts'
 import { connectBoard, type ConnectionStatus } from '../sync/connection.ts'
 import { Review } from '../review/Review.tsx'
 import './app.css'
-
-const STATUS_LABEL: Record<ConnectionStatus, string> = {
-  connecting: 'conectando…',
-  connected: 'ao vivo',
-  disconnected: 'servidor desligado: reconectando…',
-}
+import { UI_LANG, UI_TEXT } from './i18n.ts'
 
 /** An error while drawing must not bring the page down: log it and wait for the next message. */
 function safely(label: string, fn: () => void): void {
   try {
     fn()
   } catch (err) {
-    console.error(`[lousa] falha ao ${label}; aguardando a próxima mensagem`, err)
+    console.error(`[lousa] failed to ${label}; waiting for the next message`, err)
   }
 }
 
@@ -86,7 +81,7 @@ export function App() {
     )
 
     const onSnapshot = (board: BoardView) =>
-      safely('desenhar o snapshot', () => {
+      safely('draw the snapshot', () => {
         lessonId = board.lessonId
         last = board
         markups = board.markups
@@ -103,16 +98,16 @@ export function App() {
     const onCommand = (c: Command) =>
       safely(`executar o comando ${c.type}`, () => {
         if (c.type === 'export_png') {
-          exportPng(api, c.pedido).catch((err) => console.error('[lousa] falha ao exportar o PNG da lousa', err))
+          exportPng(api, c.pedido).catch((err) => console.error('[lousa] failed to export the board PNG', err))
           return
         }
         if (c.type === 'camera') {
-          if (!camera.goTo(c.target, [c.target], c.level)) console.warn(`[lousa] elemento '${c.target}' não está na lousa`)
+          if (!camera.goTo(c.target, [c.target], c.level)) console.warn(`[lousa] element '${c.target}' is not on the board`)
           return
         }
         const box = unionBox(boxesByElement(sceneOf(api)).get(c.id) ?? [])
         if (!box) {
-          console.warn(`[lousa] elemento '${c.id}' não está na lousa`)
+          console.warn(`[lousa] element '${c.id}' is not on the board`)
           return
         }
         if (c.type === 'circle') scene.addTemporary(circleInside(box, c.x, c.y, c.radius), HIGHLIGHT_MS)
@@ -123,7 +118,7 @@ export function App() {
     // Texts are wrapped with the font available when drawn: when the handwriting font arrives later,
     // they become wider than their boxes and get clipped. Redraw (same board) to wrap them again.
     const rewrap = () =>
-      safely('redesenhar após carregar as fontes', () => {
+      safely('redraw after the fonts loaded', () => {
         if (!last) return
         scene.render(last)
         reporter.schedule()
@@ -166,10 +161,10 @@ export function App() {
 
   return (
     <div className="app" ref={containerRef}>
-      <Excalidraw excalidrawAPI={setApi} langCode="pt-BR" />
+      <Excalidraw excalidrawAPI={setApi} langCode={UI_LANG} />
       <Review />
       <div className={`status status-${status}`} role="status">
-        <span className="dot" aria-hidden /> LousIA · {STATUS_LABEL[status]}
+        <span className="dot" aria-hidden /> LousIA · {UI_TEXT[status]}
       </div>
     </div>
   )

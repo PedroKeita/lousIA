@@ -32,7 +32,7 @@ export async function ensureImageFiles(api: ExcalidrawImperativeAPI, board: Boar
         const file: BinaryFileData = { id: id as FileId, mimeType: img.mime as BinaryFileData['mimeType'], dataURL, created: Date.now() }
         api.addFiles([file])
       } catch (err) {
-        console.warn(`[lousa] não consegui carregar a imagem ${img.src}`, err)
+        console.warn(`[lousa] could not load the image ${img.src}`, err)
       } finally {
         loading.delete(id)
       }

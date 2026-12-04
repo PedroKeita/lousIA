@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
+import { UI_TEXT } from '../app/i18n.ts'
 
 const CardSchema = z.object({ id: z.string(), front: z.string(), back: z.string(), source: z.string(), lesson: z.string() })
 const TodaySchema = z.object({ cards: z.array(CardSchema) })
@@ -57,7 +58,7 @@ export function Review() {
       setFlipped(false)
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'não consegui salvar a resposta')
+      setError(e instanceof Error ? e.message : UI_TEXT.saveFailed)
     } finally {
       setSending(false)
     }
@@ -72,26 +73,31 @@ export function Review() {
   return (
     <>
       <button type="button" className="revisar-botao" onClick={openReview} aria-haspopup="dialog">
-        Revisar{cards.length ? ` (${cards.length})` : ''}
+        {UI_TEXT.review}
+        {cards.length ? ` (${cards.length})` : ''}
       </button>
       {open && (
         <div className="revisao-fundo" onClick={() => setOpen(false)}>
-          <div className="revisao" role="dialog" aria-modal="true" aria-label="Revisão de flashcards" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="revisao-fechar" onClick={() => setOpen(false)} aria-label="Fechar">
+          <div className="revisao" role="dialog" aria-modal="true" aria-label={UI_TEXT.reviewDialog} onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="revisao-fechar" onClick={() => setOpen(false)} aria-label={UI_TEXT.close}>
               ×
             </button>
-            {error && <p className="revisao-erro">Erro: {error}</p>}
+            {error && (
+              <p className="revisao-erro">
+                {UI_TEXT.error}: {error}
+              </p>
+            )}
             {!current ? (
               <div className="revisao-vazia">
-                <p>Nada para revisar hoje. 🎉</p>
+                <p>{UI_TEXT.nothingToReview}</p>
                 <a href="/api/flashcards.csv" download>
-                  Exportar todos para o Anki (CSV)
+                  {UI_TEXT.exportAll}
                 </a>
               </div>
             ) : (
               <>
                 <p className="revisao-meta">
-                  {cards.length} para hoje · {current.lesson}
+                  {cards.length} {UI_TEXT.dueToday} · {current.lesson}
                 </p>
                 <p className="revisao-frente">{current.front}</p>
                 {flipped ? (
@@ -99,23 +105,23 @@ export function Review() {
                     <p className="revisao-verso">{current.back}</p>
                     <div className="revisao-notas">
                       <button type="button" className="nota errei" disabled={sending} onClick={() => void reply('missed')}>
-                        Errei
+                        {UI_TEXT.missed}
                       </button>
                       <button type="button" className="nota dificil" disabled={sending} onClick={() => void reply('hard')}>
-                        Difícil
+                        {UI_TEXT.hard}
                       </button>
                       <button type="button" className="nota facil" disabled={sending} onClick={() => void reply('easy')}>
-                        Fácil
+                        {UI_TEXT.easy}
                       </button>
                     </div>
                   </>
                 ) : (
                   <button type="button" className="revisao-mostrar" onClick={() => setFlipped(true)}>
-                    Mostrar resposta
+                    {UI_TEXT.showAnswer}
                   </button>
                 )}
                 <a className="revisao-exportar" href="/api/flashcards.csv" download>
-                  Exportar para o Anki (CSV)
+                  {UI_TEXT.exportAnki}
                 </a>
               </>
             )}

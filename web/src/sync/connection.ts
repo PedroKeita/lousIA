@@ -50,12 +50,12 @@ export function connectBoard(handlers: BoardHandlers): BoardConnection {
       try {
         json = JSON.parse(String(ev.data))
       } catch {
-        console.warn('[lousa] mensagem não-JSON ignorada')
+        console.warn('[lousa] non-JSON message ignored')
         return
       }
       const parsed = ServerMsgSchema.safeParse(json)
       if (!parsed.success) {
-        console.warn('[lousa] mensagem inválida ignorada', parsed.error.issues)
+        console.warn('[lousa] invalid message ignored', parsed.error.issues)
         return
       }
       const msg = parsed.data

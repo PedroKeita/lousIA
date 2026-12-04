@@ -3,6 +3,7 @@ import { CORRECTIONS_HEADER_ID, NOTES_HEADER_ID, TITLE_ID, correctionId, noteId,
 import { FONT_SIZE, NOTE_GAP, NOTE_STYLE, NOTES_HEADER_H, QUESTION, type Size } from './palette.ts'
 import { line, textBox, type Skeleton } from './skeleton.ts'
 import { estimateTextHeight, estimateTextWidth } from './text-height.ts'
+import { UI_TEXT } from '../app/i18n.ts'
 
 const display = (hidden: ReadonlySet<string>, id: string, text: string) => (hidden.has(id) ? QUESTION : text)
 
@@ -17,7 +18,7 @@ export function buildNotes(board: BoardView, hidden: ReadonlySet<string>): Skele
   const area = board.areas.notes
   if (board.notes.length === 0 && board.vocabulary.length === 0) return []
   const out: Skeleton[] = [
-    textBox(NOTES_HEADER_ID, { x: area.x, y: area.y, w: area.w, h: NOTES_HEADER_H }, 'Anotações', {
+    textBox(NOTES_HEADER_ID, { x: area.x, y: area.y, w: area.w, h: NOTES_HEADER_H }, UI_TEXT.notesHeader, {
       color: 'grey',
       font: 'draw',
       size: 'l',
@@ -56,7 +57,7 @@ export function buildCorrections(board: BoardView, hidden: ReadonlySet<string>):
   const area = board.areas.corrections
   if (!area || board.corrections.length === 0) return []
   const out: Skeleton[] = [
-    textBox(CORRECTIONS_HEADER_ID, { x: area.x, y: area.y, w: area.w, h: NOTES_HEADER_H }, 'Correções', {
+    textBox(CORRECTIONS_HEADER_ID, { x: area.x, y: area.y, w: area.w, h: NOTES_HEADER_H }, UI_TEXT.correctionsHeader, {
       color: 'grey',
       font: 'draw',
       size: 'l',

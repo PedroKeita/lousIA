@@ -94,7 +94,7 @@ export class BoardScene {
     try {
       return restoreElements(missing, null) as Element[]
     } catch (err) {
-      console.warn('[lousa] não consegui restaurar as marcações', err)
+      console.warn('[lousa] could not restore the marks', err)
       return []
     }
   }
