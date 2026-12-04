@@ -44,15 +44,15 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
   it('the teacher manual comes ONCE in the server instructions', async () => {
     const manual = client.getInstructions()!
-    expect(manual).toMatch(/A cada pergunta, atualize a lousa JUNTO com a resposta/)
-    expect(manual).toMatch(/NUNCA passa coordenadas/)
-    expect(manual).toMatch(/size "title" só UMA vez por aula/)
-    expect(manual).toMatch(/Destaque \(board_highlight\)/)
-    expect(manual).toMatch(/Apague \(board_delete\) ou edite \(board_edit\)/)
-    expect(manual).toMatch(/inclusive com direitos autorais e retratos públicos de figuras públicas\/históricas/)
+    expect(manual).toMatch(/On every question, update the board TOGETHER with the answer/)
+    expect(manual).toMatch(/NEVER pass coordinates/)
+    expect(manual).toMatch(/size "title" only ONCE per lesson/)
+    expect(manual).toMatch(/Highlight \(board_highlight\)/)
+    expect(manual).toMatch(/Delete \(board_delete\) or edit \(board_edit\)/)
+    expect(manual).toMatch(/including copyrighted ones and public portraits of public\/historical figures/)
     expect(manual).toMatch(/Wikimedia Commons/)
-    expect(manual).toMatch(/MODO IDIOMAS.*board_correction/s)
-    expect(manual).toMatch(/MODO PROVA.*esconda 2–3 partes importantes/s)
+    expect(manual).toMatch(/LANGUAGES MODE.*board_correction/s)
+    expect(manual).toMatch(/EXAM MODE.*hide 2–3 important parts/s)
     expect(manual).toMatch(/OBSIDIAN.*obsidian_search/s)
   })
 
@@ -397,9 +397,9 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       expect(views.at(-1)!.areas.corrections).toBeUndefined()
     })
 
-    it('o manual explica o modo idiomas', async () => {
-      expect(client.getInstructions()).toMatch(/Cada frase DELE com erro vira board_correction/)
-      expect(client.getInstructions()).toMatch(/Palavras novas úteis viram board_vocabulary/)
+    it('the manual explains languages mode', async () => {
+      expect(client.getInstructions()).toMatch(/Each sentence of THEIRS with a mistake becomes board_correction/)
+      expect(client.getInstructions()).toMatch(/Useful new words become board_vocabulary/)
     })
   })
 
@@ -442,8 +442,8 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       expect(views.at(-1)!.hidden).toEqual([])
     })
 
-    it('o manual explica o modo prova', async () => {
-      expect(client.getInstructions()).toMatch(/esconda 2–3 partes importantes \(board_hide\), peça para o usuário completar/)
+    it('the manual explains exam mode', async () => {
+      expect(client.getInstructions()).toMatch(/hide 2–3 important parts \(board_hide\), ask the user to fill them in/)
     })
   })
 

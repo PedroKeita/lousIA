@@ -43,7 +43,7 @@ describe('LOUSA_MODES', () => {
       ].sort(),
     )
     expect(JSON.stringify(tools).length).toBeLessThanOrEqual(2200 * 3.5) // ~2,200 tokens: the 10 basic tools + board_archive (registered here)
-    expect(client.getInstructions()).not.toMatch(/MODO IDIOMAS|MODO PROVA|OBSIDIAN/)
+    expect(client.getInstructions()).not.toMatch(/LANGUAGES MODE|EXAM MODE|OBSIDIAN/)
   })
 
   it('turning a mode on registers only its tools and its part of the manual', async () => {
@@ -52,7 +52,7 @@ describe('LOUSA_MODES', () => {
     expect(names).toEqual(expect.arrayContaining(['board_correction', 'board_vocabulary']))
     expect(names).not.toContain('board_hide')
     expect(names).not.toContain('obsidian_search')
-    expect(client.getInstructions()).toMatch(/MODO IDIOMAS/)
-    expect(client.getInstructions()).not.toMatch(/MODO PROVA/)
+    expect(client.getInstructions()).toMatch(/LANGUAGES MODE/)
+    expect(client.getInstructions()).not.toMatch(/EXAM MODE/)
   })
 })
