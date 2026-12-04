@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/PedroKeita/lousIA/compare/lousia-v0.3.1...lousia-v0.4.0) (2026-12-04)
+
+
+### Features
+
+* doctor, service and client-config messages in English ([f6f5e44](https://github.com/PedroKeita/lousIA/commit/f6f5e444c57e9ab4dab5fd6a6439cdc3b941d2eb))
+* English names for settings (LOUSA_MODES, LOUSA_IMAGE_DIRS, LOUSA_DATA_DIR, LOUSA_ORIGINS); the Portuguese names still work ([634cee7](https://github.com/PedroKeita/lousIA/commit/634cee73332ed9b98eac7063d590b78904185166))
+* LOUSA_LANG picks the language of Obsidian notes and flashcards (en by default, pt-BR) ([60f7190](https://github.com/PedroKeita/lousIA/commit/60f71908b09e9df7fb0b54a2d8a197d72886f0f2))
+* Python study scripts print in English ([9559fd9](https://github.com/PedroKeita/lousIA/commit/9559fd992de463ef4840e9e39283dc395ae98d5a))
+* teacher manual and tool descriptions in English; the model still talks in the user's language ([2aff2b6](https://github.com/PedroKeita/lousIA/commit/2aff2b60505454d0219f585c1288f8930bfa4cf3))
+* the page follows the browser language (English, or Portuguese for pt locales) ([fd9d475](https://github.com/PedroKeita/lousIA/commit/fd9d475d5e103f7395f0363446d9b617c2e43974))
+* tool answers, errors and server logs in English ([b09f937](https://github.com/PedroKeita/lousIA/commit/b09f9375ef511e30563eaad52bd2aa82eb9e770d))
+
 ## [0.3.1](https://github.com/PedroKeita/lousIA/compare/lousia-v0.3.0...lousia-v0.3.1) (2026-12-04)
 
 
