@@ -6,7 +6,7 @@
 
 ![LousIA 实时绘制一节课](../demo.gif)
 
-它使用你的 Claude 订阅运行，不需要 Anthropic API 密钥。最初的设计笔记（葡萄牙语）在 [tutor-lousa-ia.md](../tutor-lousa-ia.md)。
+它使用你的 Claude 订阅运行，不需要 Anthropic API 密钥。最初的设计笔记（葡萄牙语）在 [design-notes.md](../design-notes.md)。
 
 > Claude 读取的工具说明和教学指令是巴西葡萄牙语写的，所以课程默认用葡萄牙语。让 Claude 用其他语言讲课即可切换。
 

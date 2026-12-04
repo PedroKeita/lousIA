@@ -6,7 +6,7 @@ Un servidor **MCP** que le da a Claude (Desktop o Code) una pizarra. Hablas con 
 
 ![LousIA dibujando una clase en vivo](../demo.gif)
 
-Funciona con tu suscripción de Claude: no necesitas una clave de la API de Anthropic. Las notas de diseño originales (en portugués) están en [tutor-lousa-ia.md](../tutor-lousa-ia.md).
+Funciona con tu suscripción de Claude: no necesitas una clave de la API de Anthropic. Las notas de diseño originales (en portugués) están en [design-notes.md](../design-notes.md).
 
 > Las descripciones de las herramientas y las instrucciones de enseñanza que lee Claude están en portugués de Brasil, así que las clases salen en portugués por defecto. Pídele a Claude que enseñe en otro idioma y lo hará.
 

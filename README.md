@@ -6,7 +6,7 @@ An **MCP** server that gives Claude (Desktop or Code) a whiteboard. You talk to 
 
 ![LousIA drawing a lesson live](docs/demo.gif)
 
-It runs on your Claude subscription: no Anthropic API key is needed. The original design notes (in Portuguese) are in [tutor-lousa-ia.md](docs/tutor-lousa-ia.md).
+It runs on your Claude subscription: no Anthropic API key is needed. The original design notes are in [design-notes.md](docs/design-notes.md).
 
 > The tool descriptions and the teaching instructions that Claude reads are in Brazilian Portuguese, so lessons come out in Portuguese by default. Ask Claude to teach in another language and it will.
 

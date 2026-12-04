@@ -6,7 +6,7 @@ Claude（Desktop または Code）にホワイトボードを与える **MCP** �
 
 ![授業をリアルタイムで描く LousIA](../demo.gif)
 
-Claude のサブスクリプションで動作し、Anthropic の API キーは不要です。元の設計メモ（ポルトガル語）は [tutor-lousa-ia.md](../tutor-lousa-ia.md) にあります。
+Claude のサブスクリプションで動作し、Anthropic の API キーは不要です。元の設計メモ（ポルトガル語）は [design-notes.md](../design-notes.md) にあります。
 
 > Claude が読むツールの説明と授業の指示はブラジル・ポルトガル語で書かれているため、授業はデフォルトでポルトガル語になります。別の言語で教えるよう Claude に頼めば、その言語で教えてくれます。
 

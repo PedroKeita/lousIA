@@ -1,57 +1,56 @@
 # Roadmap
 
-Pontos para melhorar a LousIA, com o estado de cada um.
+Things to improve in LousIA, with the state of each one.
 
-## Problemas que prejudicam o projeto
+## Problems that hurt the project
 
-| # | Problema | Estado |
+| # | Problem | State |
 |---|---|---|
-| 1 | **O Claude trabalha às cegas.** O servidor estima alturas e larguras, a página mede de verdade, e o Claude não recebia aviso de sobreposição. | Resolvido: a página mede cada elemento depois de desenhar e manda ao servidor; `board_step`, `board_edit`, `board_table` e `board_image` avisam em texto quais elementos se sobrepõem, e o `board_read` também. Falta: texto cortado e elementos fora da tela |
-| 2 | **Cada reclamação virava uma ferramenta nova.** Eram quase 20, várias parecidas, o que atrapalha o Claude a escolher. | Resolvido: o modo básico tem 10 ferramentas (eram 13, e quase 20 no total). A tabela entrou no `board_step`, o círculo dentro de imagem no `board_highlight` e o SVG no `board_image`; `board_diagram` e `board_write` (que só repetiam o `board_step`) foram removidos. O custo fixo caiu de ~2.600 para ~2.000 tokens por mensagem |
-| 3 | **A lousa não é realmente compartilhada.** O servidor manda tudo e a página só obedece, então o que o usuário faz à mão briga com o servidor. | Resolvido: apagar, mover e redimensionar à mão ficam. A página percebe o que o usuário mexeu (nós, imagens e legendas, anotações, tabelas), espera o gesto acabar e manda as novas posições; o servidor fixa a posição (e o tamanho, em imagens) no estado, então o próximo passo do Claude não desfaz. Correções e vocabulário continuam automáticos |
-| 4 | **Infraestrutura frágil.** Ponte, servidor principal, relay, porta 5175, reiniciar o Desktop. | Resolvido em boa parte: o servidor roda como serviço (WinSW no Windows, systemd no Linux) e os clientes só conectam nele (Claude Desktop via mcp-remote, Claude Code via HTTP). Há /health, logs em arquivo com rotação (pino), PM2 para desenvolvimento, MCP Inspector, monitoramento com Uptime Kuma e acesso pelo tablet com Tailscale (MCP continua só local). Falta: remover o modo relay e a ponte antiga quando todos usarem o serviço, e avisar o cliente quando a lista de ferramentas mudar. Guia: [deploy/README.md](../deploy/README.md) |
-| 5 | **Sem como medir se a aula ficou boa.** Os testes conferem código, não a qualidade do ensino. | Não resolvido |
+| 1 | **Claude works blind.** The server estimates heights and widths, the page measures them for real, and Claude got no overlap warning. | Solved: the page measures each element after drawing and sends it to the server; `board_step`, `board_edit` and `board_image` say in text which elements overlap, and so does `board_read`. Still missing: clipped text and elements off screen |
+| 2 | **Every complaint became a new tool.** There were almost 20, several alike, which made it harder for Claude to choose. | Solved: basic mode has 10 tools (it had 13, and almost 20 in total). Tables moved into `board_step`, circling inside an image into `board_highlight` and SVG into `board_image`; `board_diagram` and `board_write` (which only repeated `board_step`) were removed. The fixed cost fell from ~2,600 to ~2,000 tokens per message |
+| 3 | **The board is not really shared.** The server sends everything and the page just obeys, so what the user does by hand fights with the server. | Solved: deleting, moving and resizing by hand stick. The page notices what the user changed (nodes, images and captions, notes, tables), waits for the gesture to end and sends the new positions; the server pins the position (and the size, for images) in the state, so Claude's next step does not undo it. Corrections and vocabulary stay automatic |
+| 4 | **Fragile infrastructure.** Bridge, primary server, relay, port 5175, restarting the Desktop app. | Mostly solved: the server runs as a service (WinSW on Windows, systemd on Linux, launchd on macOS) and the clients just connect to it (Claude Desktop through mcp-remote, Claude Code over HTTP). There is /health, rotating file logs (pino), PM2 for development, MCP Inspector, monitoring with Uptime Kuma and tablet access with Tailscale (MCP stays local only). Still to do: remove the relay mode and the old bridge, and tell the client when the tool list changes. Guide: [deploy/README.md](../deploy/README.md) |
+| 5 | **No way to measure whether a lesson was good.** Tests check code, not teaching quality. | Not solved |
 
-## O que fazer, em ordem
+## What to do, in order
 
-1. ~~**Dar olhos baratos ao Claude.**~~ Feito (avisos de sobreposição). A página devolve ao servidor as caixas reais de cada elemento, e a resposta das ferramentas avisa em texto ("a nota_3 ficou por cima da tabela", "a tabela saiu da tela"). Custa poucos tokens, ao contrário de uma imagem. Recomendado começar por aqui, junto com o item 2.
-2. **Uma única fonte de layout.** A página mede e posiciona; o servidor guarda só a intenção (o que existe e onde foi pedido). Acabam as estimativas divergentes.
-3. ~~**Enxugar as ferramentas.**~~ Feito: 10 no modo básico (ver problema 2).
-4. **Respeitar o que o usuário faz à mão.** Mover ou redimensionar na página vira posição fixa no servidor, como já acontece com apagar.
-5. **Avaliação de verdade.** Um conjunto de 10 a 15 pedidos reais, rodados periodicamente, com a captura da lousa julgada por critérios ("tem tabela quando pediu?", "sobrepôs?", "respondeu como professor?"). Usar a API para isso custa dinheiro, então é uma decisão a tomar.
-6. **Infra estável.** O servidor sobe junto com o Windows, como serviço sempre ligado, e o Desktop só conecta. Some a dança de reiniciar.
+1. ~~**Give Claude cheap eyes.**~~ Done (overlap warnings). The page sends the server the real boxes of each element, and the tool answers warn in text ("note_3 is on top of the table"). It costs few tokens, unlike an image.
+2. **A single source of layout.** The page measures and positions; the server keeps only the intent (what exists and where it was asked to go). No more diverging estimates.
+3. ~~**Trim the tools.**~~ Done: 10 in basic mode (see problem 2).
+4. ~~**Respect what the user does by hand.**~~ Done (see problem 3).
+5. **Real evaluation.** A set of 10 to 15 real requests, run periodically, with the board capture judged against criteria ("is there a table when one was asked for?", "anything overlapping?", "did it answer like a teacher?"). Using the API for this costs money, so it is a decision to make.
+6. ~~**Stable infrastructure.**~~ Done: the server starts with the system as an always-on service and the clients just connect.
 
-## Funcionalidades pedidas e ainda não feitas
+## Requested features not done yet
 
-- **PDF na lousa.** Colocar um PDF (por exemplo, um livro de geografia) e o Claude recortar páginas ou trechos, como um mapa, para a lousa. O Claude Desktop já lê PDFs anexados, e a lousa já aceita imagens. Falta uma ferramenta nova (algo como `board_pdf`) que abra o PDF no servidor, renderize uma página ou um recorte como imagem e coloque na lousa como nó. Circular, zoom e legenda já funcionam com essa imagem.
-- **Formas do Excalidraw.** Retângulo, elipse, losango, linhas e setas (as formas da barra do Excalidraw). Proposta: uma ferramenta que coloca uma forma com tipo, rótulo opcional, cor e posição (os mesmos `place` e `next_to`), que pode ser ligada com setas como um nó.
-- **Biblioteca de assets (ícones e formas).** Como a biblioteca do Excalidraw: um conjunto curado de ícones (pessoas, computador, nuvem, casa, sol, planta…) com licença permissiva (MIT ou CC0), guardado no projeto e usado sem internet, mais uma biblioteca pessoal para o que o usuário reutiliza (mapas, diagramas, recortes). Uma ferramenta de busca por nome (algo como `board_asset`) devolve nomes e ids, e o item entra na lousa como nó ou forma, com `place` e `next_to`. O Claude passa a usar um asset existente em vez de desenhar SVG do zero, o que economiza tokens. Sobreposição com o item de formas: a ferramenta de colocação é a mesma, então as formas vêm primeiro. Com o Excalidraw, as bibliotecas `.excalidrawlib` podem ser carregadas direto no painel "Biblioteca".
+- **PDF on the board.** Add a PDF (for example a geography book) and have Claude cut pages or parts of it, like a map, onto the board. Claude Desktop already reads attached PDFs, and the board already takes images. What is missing is a new tool (something like `board_pdf`) that opens the PDF on the server, renders a page or a crop as an image and puts it on the board as a node. Circling, zoom and captions already work with that image.
+- **Excalidraw shapes.** Rectangle, ellipse, diamond, lines and arrows (the shapes on the Excalidraw toolbar). Proposal: a tool that places a shape with a type, an optional label, a colour and a position (the same `place` and `next_to`), which can be linked with arrows like a node.
+- **Asset library (icons and shapes).** Like the Excalidraw library: a curated set of icons (people, computer, cloud, house, sun, plant…) under a permissive licence (MIT or CC0), kept in the project and used offline, plus a personal library for what the user reuses (maps, diagrams, crops). A search-by-name tool (something like `board_asset`) returns names and ids, and the item goes on the board as a node or shape, with `place` and `next_to`. Claude then uses an existing asset instead of drawing SVG from scratch, which saves tokens. It overlaps with the shapes item: the placement tool is the same, so shapes come first. Excalidraw `.excalidrawlib` libraries can be loaded straight into its "Library" panel.
 
-## Outras IAs (além do Claude)
+## Other AIs (besides Claude)
 
-A LousIA é um servidor MCP, que é um protocolo aberto: outros clientes que falam MCP (ChatGPT com MCP, Cursor, Continue, Zed etc.) podem usar as mesmas ferramentas. Caminhos, do mais barato ao mais trabalhoso:
+LousIA is an MCP server, and MCP is an open protocol: other clients that speak MCP (ChatGPT with MCP, Cursor, Continue, Zed, etc.) can use the same tools. Paths, from cheapest to most work:
 
-1. **Só MCP:** o mesmo servidor, sem mudança. Começar por aqui.
-2. **API própria:** um endpoint HTTP que aceita a conversa de qualquer modelo e chama as ferramentas. Controle total, mas exige chave e custo de cada provedor.
-3. **Agente de ensino à parte:** um programa que usa o modelo escolhido (por exemplo, Gemini para imagens, modelo local para não pagar) e fala com a lousa pelas mesmas ferramentas.
+1. **MCP only:** the same server, no change. Start here.
+2. **Own API:** an HTTP endpoint that takes the conversation from any model and calls the tools. Full control, but it needs a key and pays each provider.
+3. **Separate teaching agent:** a program that uses the chosen model (e.g. Gemini for images, a local model to avoid paying) and talks to the board through the same tools.
 
-Evitar: um manual separado para cada modelo. Melhor um manual só, curto, que cada modelo adapta.
+Avoid: a separate manual for each model. Better one short manual that each model adapts.
 
-## Agentes de apoio
+## Supporting agents
 
-**Durante a aula:**
-- **Conferência da lousa** (prioridade): confere sobreposição, legibilidade e texto cortado, e avisa sem interromper. Ataca o problema 1 sem depender de o Claude lembrar de olhar.
-- **Preparação da aula:** monta roteiro, imagens e tabelas antes da aula, a partir do que o usuário quer estudar.
-- **Perguntas de prova:** gera perguntas a partir do que está na lousa.
-- O que **não** fazer: um agente que responde o aluno em paralelo ao tutor. Dois agentes falando com a mesma pessoa tendem a se atrapalhar.
+**During a lesson:**
+- **Board check** (priority): checks overlap, legibility and clipped text, and warns without interrupting. Tackles problem 1 without relying on Claude remembering to look.
+- **Lesson prep:** builds the plan, images and tables before the lesson, from what the user wants to study.
+- **Exam questions:** generates questions from what is on the board.
+- What **not** to do: an agent that answers the student alongside the tutor. Two agents talking to the same person tend to get in each other's way.
 
-**No desenvolvimento:**
-- Revisão automática de cada mudança (hoje feita manualmente com o Opus).
-- Testes de regressão com pedidos reais (item 5 acima).
-- Agente que mantém a documentação quando os nomes das ferramentas mudam.
+**In development:**
+- Automatic review of each change (done by hand today).
+- Regression tests with real requests (item 5 above).
+- An agent that keeps the docs current when tool names change.
 
-## Débitos menores
+## Smaller debts
 
-- 53 avisos de estilo do lint (por exemplo, preferir `toSorted` a `sort`).
-- O `tutor-lousa-ia.md` teve só os nomes das ferramentas atualizados; o resto do texto é da visão original.
-- Mover ou redimensionar à mão ainda é desfeito (ver problema 3).
+- Lint style warnings (e.g. preferring `toSorted` over `sort`).
+- [design-notes.md](design-notes.md) is the original plan; several decisions changed since (see the note at its top).

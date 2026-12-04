@@ -6,7 +6,7 @@ Servidor **MCP** que dá ao Claude (Desktop ou Code) uma lousa. Você conversa c
 
 ![A LousIA desenhando uma aula ao vivo](../demo.gif)
 
-Roda na sua assinatura do Claude: não precisa de chave da API da Anthropic. A visão original do projeto está em [tutor-lousa-ia.md](../tutor-lousa-ia.md).
+Roda na sua assinatura do Claude: não precisa de chave da API da Anthropic. A visão original do projeto está em [design-notes.md](../design-notes.md).
 
 ## Começo rápido
 
