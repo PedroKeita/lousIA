@@ -120,7 +120,7 @@ export async function searchVault(root: string, query: string): Promise<VaultMat
       if (points > 0)
         matches.push({
           note: basename(file, '.md'),
-          path: relative(root, real).split(sep).join('/'),
+          path: relative(realRoot, real).split(sep).join('/'),
           points,
           excerpts: excerpts(content, ts),
         })
