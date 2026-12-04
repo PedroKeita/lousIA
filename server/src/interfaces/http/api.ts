@@ -18,9 +18,12 @@ const PORT_DEV = 5173
  */
 export function isAllowedOrigin(source: string | undefined, port: number): boolean {
   if (!source) return false
-  const allowed = [port, PORT_DEV].flatMap((p) => [`http://localhost:${p}`, `http://127.0.0.1:${p}`])
-  return allowed.includes(source) || extraOrigins().includes(source)
+  return localOrigins(port).includes(source) || extraOrigins().includes(source)
 }
+
+/** The page's own origins: the server's port and Vite's dev port. */
+export const localOrigins = (port: number): string[] =>
+  [port, PORT_DEV].flatMap((p) => [`http://localhost:${p}`, `http://127.0.0.1:${p}`, `http://[::1]:${p}`])
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body))

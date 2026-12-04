@@ -15,6 +15,7 @@ import {
 import { deleteByUser, moveByUser, type BoardStore } from '../../application/board-store.ts'
 import { health } from './health.ts'
 import { isProxied } from './remote-access.ts'
+import { isAllowedRequest } from './request-guard.ts'
 import { log } from '../../infrastructure/log.ts'
 import { handleApi, type ApiOptions } from './api.ts'
 import { MCP_PATH, createMcpRoute } from './mcp-http.ts'
@@ -25,6 +26,8 @@ import { FORMATS, type Ext } from '../../infrastructure/images/image-type.ts'
 
 const HOST = '127.0.0.1'
 const HEALTH_PATH = '/health'
+/** Largest WebSocket message (a full board snapshot is far smaller). */
+const WS_MAX_PAYLOAD = 2 * 1024 * 1024
 /** How long the relay waits for the echo of its own publication before following the primary again. */
 const MAX_ECHO_MS = 3000
 /** After failing to take over the port, how long to wait before reconnecting as a relay. */
@@ -87,6 +90,7 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
   const handleMcp = options.createMcp ? createMcpRoute(options.createMcp) : null
   const http = createServer((req, res) => {
     const handler = async () => {
+      if (!isAllowedRequest(req.headers, port)) return void res.writeHead(403).end('Origem não permitida.')
       if (handleMcp && (req.url ?? '').split('?')[0] === MCP_PATH) {
         if (isProxied(req.headers)) return void res.writeHead(403).end('MCP só para clientes desta máquina.')
         return handleMcp(req, res)
@@ -104,7 +108,13 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
       if (!res.headersSent) res.writeHead(500).end()
     })
   })
-  const wss = new WebSocketServer({ server: http, path: WS_PATH })
+  const wss = new WebSocketServer({
+    server: http,
+    path: WS_PATH,
+    maxPayload: WS_MAX_PAYLOAD,
+    // without this any website could open ws://localhost:5175/ws, read the board and replace it
+    verifyClient: ({ req }: { req: IncomingMessage }) => isAllowedRequest(req.headers, port),
+  })
 
   let version = 0
   let latest: BoardView = store.getView()
