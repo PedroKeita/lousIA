@@ -32,9 +32,9 @@ def load_deck(file: Path) -> list[dict[str, Any]]:
     try:
         content = json.loads(file.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as err:
-        raise DataError(f"não consegui ler {file}: {err}") from err
+        raise DataError(f"could not read {file}: {err}") from err
     if not isinstance(content, dict) or content.get("version") != DECK_VERSION:
-        raise DataError(f"{file} não está na versão {DECK_VERSION}: abra a LousIA uma vez para ela converter o arquivo")
+        raise DataError(f"{file} is not version {DECK_VERSION}: open LousIA once so it converts the file")
     return [c for c in content.get("cards", []) if isinstance(c, dict) and "front" in c and "back" in c]
 
 

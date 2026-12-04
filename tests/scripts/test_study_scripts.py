@@ -119,7 +119,7 @@ class StatsTest(unittest.TestCase):
         self.assertEqual((s.cards_due, s.cards_learned), (1, 1))
 
     def test_report_on_empty_data_says_there_is_nothing(self):
-        self.assertIn("nenhuma aula", stats.report(stats.summarize([], [], today=date(2026, 12, 3))))
+        self.assertIn("no archived lessons", stats.report(stats.summarize([], [], today=date(2026, 12, 3))))
 
 
 if __name__ == "__main__":

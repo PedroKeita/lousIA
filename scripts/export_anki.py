@@ -74,7 +74,7 @@ def write_package(notes: list[genanki.Note], output: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     folder = data_dir(os.environ)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", nargs="+", choices=SOURCES, help="exporta só estas origens")
+    parser.add_argument("--source", nargs="+", choices=SOURCES, help="export only these sources")
     parser.add_argument("--output", type=Path, default=folder / "exportes" / "lousia.apkg")
     args = parser.parse_args(argv)
     try:
@@ -84,10 +84,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     notes = build_notes(cards, set(args.source) if args.source else None)
     if not notes:
-        print("nenhum cartão para exportar: gere cartões com board_flashcards no fim de uma aula")
+        print("no cards to export: make cards with board_flashcards at the end of a lesson")
         return 0
     write_package(notes, args.output.expanduser())
-    print(f"{len(notes)} cartões -> {args.output}")
+    print(f"{len(notes)} cards -> {args.output}")
     return 0
 
 

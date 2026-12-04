@@ -61,21 +61,21 @@ def summarize(lessons: Sequence[Lesson], deck: Sequence[dict[str, Any]], today: 
 def report(s: Summary) -> str:
     """Pure: the text printed on the terminal."""
     if s.lessons == 0 and not s.cards_by_source:
-        return "nenhuma aula arquivada ainda: as aulas entram no histórico quando o Claude limpa a lousa (board_clear)"
-    lines = [f"Aulas: {s.lessons} ({s.nodes} nós na lousa)"]
+        return "no archived lessons yet: a lesson is archived when Claude clears the board (board_clear) with LOUSA_ARCHIVE=1"
+    lines = [f"Lessons: {s.lessons} ({s.nodes} nodes on the board)"]
     lines += [f"  {month}: {n}" for month, n in s.per_month.items()]
     if s.corrections_by_language:
         langs = ", ".join(f"{lang} {n}" for lang, n in s.corrections_by_language.items())
-        lines.append(f"Correções: {langs}")
+        lines.append(f"Corrections: {langs}")
     if s.repeated_mistakes:
-        lines.append("Erros que se repetem:")
+        lines.append("Repeated mistakes:")
         lines += [f'  {n}x "{m}"' for m, n in s.repeated_mistakes]
     if s.vocabulary:
-        lines.append(f"Vocabulário: {s.vocabulary} palavras")
+        lines.append(f"Vocabulary: {s.vocabulary} words")
     if s.cards_by_source:
         total = sum(s.cards_by_source.values())
         sources = ", ".join(f"{src} {n}" for src, n in s.cards_by_source.items())
-        lines.append(f"Flashcards: {total} ({sources}); {s.cards_due} para revisar hoje, {s.cards_learned} aprendidos")
+        lines.append(f"Flashcards: {total} ({sources}); {s.cards_due} due today, {s.cards_learned} learned")
     return "\n".join(lines)
 
 
