@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { sanitizeSvg } from '../../../../server/src/infrastructure/images/svg.ts'
@@ -123,6 +123,19 @@ describe('arquivo local + cache', () => {
 
   it('refuses a local file over 5 MB', async () => {
     expect((await readLocalFile(join(allowed, 'grande.png'), [allowed])).ok).toBe(false)
+  })
+
+  it('keeps the cache under its cap, evicting the least recently used image but never the new one', async () => {
+    const dir = join(root, 'cache-lru')
+    const old = await saveToCache(pngHeader(1, 1), 'png', dir, 1e9)
+    const used = await saveToCache(pngHeader(2, 2), 'png', dir, 1e9)
+    const past = new Date(2020, 0, 1)
+    await utimes(join(dir, old), past, past)
+    await utimes(join(dir, used), past, new Date(2020, 0, 2))
+    await saveToCache(pngHeader(2, 2), 'png', dir, 1e9) // a hit makes it the most recent
+    const size = (await stat(join(dir, old))).size
+    const fresh = await saveToCache(pngHeader(3, 3), 'png', dir, size * 2)
+    expect((await readdir(dir)).sort()).toEqual([fresh, used].sort())
   })
 
   it('caches by hash: same content → same file', async () => {

@@ -92,4 +92,4 @@ Nas notificações do Kuma dá para ligar avisos no Telegram, Discord, e-mail e 
    LOUSA_ORIGENS=https://meu-pc.tail1234.ts.net
    ```
 
-Segurança: pelo Tailscale só passa a **página**. O endpoint `/mcp` recusa qualquer pedido que venha por proxy (403), então as ferramentas continuam só para os clientes deste computador. Para parar: `tailscale serve reset`. Não use `tailscale funnel`, que abre para a internet inteira.
+Segurança: pelo Tailscale só passa a **página**. O endpoint `/mcp` recusa qualquer pedido que venha por proxy (403), então as ferramentas continuam só para os clientes deste computador. Para parar: `tailscale serve reset`. Não use `tailscale funnel`, que abre para a internet inteira. Quem estiver na sua tailnet consegue ver e mudar a lousa pela página: use só numa tailnet sua, sem compartilhar a máquina com outras pessoas.
