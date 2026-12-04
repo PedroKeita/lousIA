@@ -37,7 +37,7 @@ describe('skill professor-lousia', () => {
 
   it('only cites tools that exist on the server (the skill never teaches a call that does not exist)', async () => {
     const existing = await toolNames()
-    const cited = new Set(markdownFiles(SKILL_DIR).flatMap((f) => readFileSync(f, 'utf8').match(/\b(?:lousa|obsidian)_[a-z_]+\b/g) ?? []))
+    const cited = new Set(markdownFiles(SKILL_DIR).flatMap((f) => readFileSync(f, 'utf8').match(/\b(?:board|obsidian)_[a-z_]+\b/g) ?? []))
     // id/shape patterns that are not tools
     const nonTools = new Set(['board_tmp_'])
     const missing = [...cited].filter((n) => !existing.has(n) && !nonTools.has(n))
@@ -46,7 +46,7 @@ describe('skill professor-lousia', () => {
 
   it('every reference file cited in SKILL.md exists', () => {
     const skill = readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8')
-    const cited = skill.match(/(?:referencias|exemplos)\/[a-z-]*\.?[a-z]*/g) ?? []
+    const cited = skill.match(/(?:references|examples)\/[a-z-]*\.?[a-z]*/g) ?? []
     for (const c of cited.filter((c) => c.endsWith('.md'))) expect(statSync(join(SKILL_DIR, c)).isFile()).toBe(true)
   })
 })
