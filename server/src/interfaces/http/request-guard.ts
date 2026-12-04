@@ -11,7 +11,7 @@ const hostnameOf = (host: string): string => host.replace(/:\d+$/, '').toLowerCa
  * - Host must be this machine (or a LOUSA_ORIGINS host): blocks DNS rebinding, where a site
  *   points its own name at 127.0.0.1 to become "same origin" with the board.
  * - Origin, when present, must be a LousIA page: browsers always send it on WebSockets and
- *   cross-site requests, while MCP clients and relays (Node) send none.
+ *   cross-site requests, while MCP clients (Node) send none.
  */
 export function isAllowedRequest(headers: IncomingHttpHeaders, port: number, extra: readonly string[] = extraOrigins()): boolean {
   const host = headers.host

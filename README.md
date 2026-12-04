@@ -172,7 +172,7 @@ npm run check        # typecheck + lint + format + tests
 npm run knip         # unused code and dependencies
 ```
 
-If port 5175 is already taken by another LousIA (Desktop and Code open at once, or `dev` + `demo`), the second instance becomes a **relay**: it publishes its board to the first one. There is one page, showing the most recent lesson.
+There is one board server per port. If port 5175 is taken, a second server stops with a clear message; Claude Desktop's bridge and `npm run demo` connect to the board that is already up instead of starting another one.
 
 See [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a pull request.
 
@@ -183,7 +183,7 @@ server/src/
   domain/          pure lesson rules, no disk or network (board/, layout/, flashcards/)
   application/     BoardStore: operation queue, layout, publishing
   infrastructure/  disk (storage/), images, Obsidian, deck, logs, .env
-  interfaces/      mcp/ (tools and instructions), http/ (page, API, WebSocket, relay), bridge/
+  interfaces/      mcp/ (tools and instructions), http/ (page, API, WebSocket, /mcp), bridge/ (stdio → /mcp)
   main.ts          entry point
 web/src/
   app/             App.tsx (Excalidraw + wiring)

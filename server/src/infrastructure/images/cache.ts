@@ -14,8 +14,7 @@ const maxCacheBytes = () => (Number(process.env.LOUSA_CACHE_MAX_MB) || DEFAULT_M
 
 /**
  * Cache folder: LOUSA_CACHE_DIR or <project root>/.lousa-cache/imagens.
- * The root is found from this file, so dev (server/src) and build (dist) use the SAME folder:
- * that is what makes relay mode work (the primary instance serves what the other one wrote).
+ * The root is found from this file, so dev (server/src) and build (dist) use the SAME folder.
  */
 export function cacheDir(): string {
   if (process.env.LOUSA_CACHE_DIR) return resolve(process.env.LOUSA_CACHE_DIR)

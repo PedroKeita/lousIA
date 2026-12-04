@@ -211,27 +211,14 @@ const CommandSchema = z.discriminatedUnion('type', [
 export type Command = z.infer<typeof CommandSchema>
 
 /** Server → page: the whole board, or a command. */
-export const SnapshotMsgSchema = z.object({
+const SnapshotMsgSchema = z.object({
   type: z.literal('snapshot'),
   version: z.number(),
   board: BoardViewSchema,
-  /** The primary's semantic state: relays ADOPT it before operating (validated on the server). The page ignores it. */
-  state: z.unknown().optional(),
 })
 export const ServerMsgSchema = z.union([SnapshotMsgSchema, CommandSchema])
 export type ServerMsg = z.infer<typeof ServerMsgSchema>
 
-/** Another server instance (port taken) → primary server. */
-const PublishMsgSchema = z.object({
-  type: z.literal('publish'),
-  board: BoardViewSchema,
-  /** The relay's semantic state (validated on the server): the primary adopts and saves it. */
-  state: z.unknown().optional(),
-})
-export type PublishMsg = z.infer<typeof PublishMsgSchema>
-/** Relay → primary: forwards a command to the pages. */
-const RelayCmdMsgSchema = z.object({ type: z.literal('relay'), command: CommandSchema })
-export type RelayCmdMsg = z.infer<typeof RelayCmdMsgSchema>
 /** Page → server: the user's current markups (full list, replaces the previous one). */
 const MarkupsMsgSchema = z.object({
   type: z.literal('markups'),
@@ -272,14 +259,7 @@ const LayoutMsgSchema = z.object({
     .max(MAX_LAYOUT_BOXES),
 })
 export type LayoutMsg = z.infer<typeof LayoutMsgSchema>
-export const InboundMsgSchema = z.union([
-  PublishMsgSchema,
-  RelayCmdMsgSchema,
-  MarkupsMsgSchema,
-  DeleteMsgSchema,
-  LayoutMsgSchema,
-  MoveMsgSchema,
-])
+export const InboundMsgSchema = z.union([MarkupsMsgSchema, DeleteMsgSchema, LayoutMsgSchema, MoveMsgSchema])
 
 export const WS_PATH = '/ws'
 export const DEFAULT_PORT = 5175

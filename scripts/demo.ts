@@ -1,16 +1,19 @@
 /**
- * Plays Claude's part: starts LousIA over stdio (as Claude Desktop/Code would)
- * and teaches a REST API lesson in small parts, with pauses.
- * Use with `npm run dev` running: this instance publishes to the board that is already up.
+ * Plays Claude's part and teaches a REST API lesson in small parts, with pauses.
+ * If a board is already up (the service or `npm run dev`), it connects to its /mcp endpoint and teaches there
+ * (that board needs LOUSA_MODES=all for every step). Otherwise it starts its own server over stdio.
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
+import { DEFAULT_PORT } from '../shared/board.ts'
 import { fileURLToPath } from 'node:url'
 
 const PAUSE_MS = Number(process.env.DEMO_PAUSE_MS ?? 1200)
 /** Keeps the server up after the lesson (record:demo films the finished board). */
 const HOLD_MS = Number(process.env.DEMO_HOLD_MS ?? 0)
-export const LESSON_DONE = 'demo: fim da aula'
+export const LESSON_DONE = 'demo: lesson finished'
 /** Waits before the first step (record:demo opens the page in the meantime). */
 const START_DELAY_MS = Number(process.env.DEMO_START_DELAY_MS ?? 0)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -142,23 +145,42 @@ const LESSON: Call[] = [
   ['board_flashcards', { extras: [{ front: 'Como dizer a idade em inglês?', back: 'I am 20 (years old) — com "to be".' }] }],
 ]
 
-async function main(): Promise<void> {
-  const transport = new StdioClientTransport({
+const HEALTH_TIMEOUT_MS = 1500
+
+/** The board that is already up, if any (one server per port: a second one would just fail). */
+async function runningBoard(port: number): Promise<URL | null> {
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) })
+    const body = (await res.json()) as { name?: string }
+    return body.name === 'lousia' ? new URL(`http://127.0.0.1:${port}/mcp`) : null
+  } catch {
+    return null
+  }
+}
+
+/** No board up: start this project's server over stdio, with every mode on (the demo uses all of them). */
+function ownServer(): Transport {
+  return new StdioClientTransport({
     command: process.execPath,
     args: ['--import', 'tsx', 'server/src/main.ts'],
-    // the demo uses tools from every mode. LOUSA_KEEPALIVE=1 runs the server itself (not the bridge, which
-    // starts dist/server.js and only exists after a build): primary on a free port, relay when the board is up.
+    // LOUSA_KEEPALIVE=1 runs the board server itself, not the bridge (which needs a build)
     env: { ...process.env, LOUSA_MODES: process.env.LOUSA_MODES ?? process.env.LOUSA_MODOS ?? 'all', LOUSA_KEEPALIVE: '1' } as Record<
       string,
       string
     >,
     stderr: 'inherit',
   })
+}
+
+async function main(): Promise<void> {
+  const port = Number(process.env.LOUSA_PORT ?? DEFAULT_PORT)
+  const running = await runningBoard(port)
+  if (running) process.stdout.write(`demo: using the board already running at ${running.origin} (it needs LOUSA_MODES=all)\n`)
   const client = new Client({ name: 'lousia-demo', version: '0.1.0' })
-  await client.connect(transport)
+  await client.connect(running ? new StreamableHTTPClientTransport(running) : ownServer())
 
   const { tools } = await client.listTools()
-  process.stdout.write(`ferramentas: ${tools.map((t) => t.name).join(', ')}\n`)
+  process.stdout.write(`tools: ${tools.map((t) => t.name).join(', ')}\n`)
 
   await sleep(START_DELAY_MS)
   for (const [name, args] of LESSON) {

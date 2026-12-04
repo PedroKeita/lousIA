@@ -5,7 +5,7 @@ import { registerTools } from '../../../../server/src/interfaces/mcp/tools.ts'
 import { startBoardServer } from '../../../../server/src/interfaces/http/server.ts'
 import { freeTestPort } from '../../../../server/src/interfaces/http/port.ts'
 
-describe('endpoint /mcp (puente → lousa)', () => {
+describe('endpoint /mcp (bridge → board)', () => {
   it('initialize opens a session; tools/list uses the session; tools/call changes the shared board', async () => {
     const port = await freeTestPort()
     const store = new BoardStore()
@@ -14,8 +14,7 @@ describe('endpoint /mcp (puente → lousa)', () => {
       registerTools(s, store, () => 'http://localhost', undefined, undefined, null, { exportsDir: null })
       return s
     }
-    const mode = await startBoardServer(store, port, null, null, { exportsDir: null, createMcp })
-    expect(mode.mode).toBe('principal')
+    expect(await startBoardServer(store, port, null, null, { exportsDir: null, createMcp })).toBe(`http://localhost:${port}`)
     const url = `http://127.0.0.1:${port}/mcp`
     const post = (body: unknown, session?: string) =>
       fetch(url, {

@@ -99,19 +99,6 @@ export class BoardStore {
     return () => this.commandListeners.delete(listener)
   }
 
-  /** Relay instance: waits for the primary to confirm the last publication. Primary: nothing to wait for. */
-  private publishWait: () => Promise<void> = async () => {}
-
-  setPublishWait(fn: () => Promise<void>): void {
-    this.publishWait = fn
-  }
-
-  /** Resolves when the changes already made have reached the primary server (the page shows them). */
-  async whenPublished(): Promise<void> {
-    await this.queue
-    await this.publishWait()
-  }
-
   /** Resolves when the operations already queued have finished. */
   async settle(): Promise<void> {
     await this.queue
@@ -123,7 +110,7 @@ export class BoardStore {
     for (const l of this.commandListeners) l(c)
   }
 
-  /** Replaces the whole state (loaded from disk, or published by a relay). Recomputes the layout and publishes. */
+  /** Replaces the whole state (e.g. loaded from disk). Recomputes the layout and publishes. */
   replace(state: BoardState): Promise<Result<BoardState>> {
     return this.apply(() => ({ ok: true, value: state }))
   }

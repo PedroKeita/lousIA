@@ -102,7 +102,7 @@ function registerStep({ server, store }: ToolContext): void {
         return { ok: true, value: current }
       })
       if (!result.ok) return error(`Nothing was applied. ${result.error}`)
-      await store.whenPublished()
+      await store.settle()
       if (zoom) await store.sendCommand({ type: 'camera', target: zoom })
       if (highlight) await store.sendCommand({ type: 'highlight', id: highlight, style: 'circle' })
       const created = createdIds(before, result.value)
@@ -130,7 +130,7 @@ function registerDelete({ server, store }: ToolContext): void {
         return { ok: true, value: info.state }
       })
       if (!result.ok || !info) return error('Could not delete.')
-      await store.whenPublished()
+      await store.settle()
       const r: DeleteResult = info
       const parts = [r.deleted.length ? `Deleted: ${r.deleted.join(', ')}.` : 'Nothing was deleted.']
       if (r.removedEdges) parts.push(`${r.removedEdges} edge(s) removed with it.`)
@@ -179,7 +179,7 @@ function registerEdit({ server, store }: ToolContext): void {
         return { ok: true, value: r.value.state }
       })
       if (!result.ok) return error(result.error)
-      await store.whenPublished()
+      await store.settle()
       const r = info as EditResult | null
       const what = r?.changed === 'note' ? 'Note' : r?.changed === 'image' ? 'Image' : 'Node'
       const warnings = r?.warnings.length ? ` Warning: ${r.warnings.join(' ')}` : ''

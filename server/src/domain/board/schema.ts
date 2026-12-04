@@ -15,7 +15,7 @@ import {
 import type { BoardState } from './lesson.ts'
 
 /**
- * Schema of the semantic state (what goes to disk and what a relay publishes).
+ * Schema of the semantic state (what goes to disk).
  * Validating on input guarantees a corrupted file or a strange message never becomes state.
  */
 export const BoardStateSchema = z.object({

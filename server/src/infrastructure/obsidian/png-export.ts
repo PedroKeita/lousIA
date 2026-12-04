@@ -10,8 +10,7 @@ export const exportFilePath = (dir: string, request: string) => join(dir, `${req
 
 /**
  * Asks the page for a PNG of the board and waits for the file to appear at <dir>/<request>.png.
- * The page sends the PNG to the PRIMARY server, which writes it into this shared folder —
- * so it works even when this instance is a relay. No page open → null.
+ * The page sends the PNG to the server, which writes it into this folder. No page open → null.
  */
 export async function requestPng(store: BoardStore, dir: string, waitMs = PNG_WAIT_MS): Promise<Uint8Array | null> {
   const request = randomBytes(8).toString('hex')

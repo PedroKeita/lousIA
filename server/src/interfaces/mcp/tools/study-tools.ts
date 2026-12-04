@@ -113,7 +113,7 @@ async function applyExam({ store }: ToolContext, op: (s: BoardState) => ExamResu
     return { ok: true, value: info.state }
   })
   if (!result.ok || !info) return error(`Could not ${verb}.`)
-  await store.whenPublished()
+  await store.settle()
   const r: ExamResult = info
   const parts = [r.changed.length ? `${done}: ${r.changed.join(', ')}.` : `Nothing to ${verb}.`]
   if (r.missing.length) parts.push(`Warning: these ids are not on the board: ${r.missing.join(', ')}.`)
