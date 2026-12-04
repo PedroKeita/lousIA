@@ -11,8 +11,14 @@ import type { ServiceConfig } from './winsw.ts'
 const UNIT = 'lousia.service'
 const unitPath = () => join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'systemd', 'user', UNIT)
 
-/** systemd needs quotes around paths with spaces. */
-const quote = (s: string) => (/\s/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s)
+/**
+ * systemd needs quotes around paths with spaces, and reads % (specifiers) and $ (variables) itself:
+ * doubled, a folder named "50%" or "$HOME" stays literal.
+ */
+const quote = (s: string) => {
+  const escaped = s.replace(/%/g, '%%').replace(/\$/g, '$$$$')
+  return /\s/.test(escaped) ? `"${escaped.replace(/"/g, '\\"')}"` : escaped
+}
 
 /** Pure: the systemd unit for LousIA. */
 export function systemdUnit({ root, node }: ServiceConfig): string {

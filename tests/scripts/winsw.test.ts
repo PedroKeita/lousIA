@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { winswXml } from '../../scripts/service/winsw.ts'
+import { sha256, winswXml, WINSW_SHA256 } from '../../scripts/service/winsw.ts'
 
 describe('winswXml', () => {
   const xml = winswXml({ root: String.raw`C:\proj\lousAI & co`, node: String.raw`C:\Program Files\nodejs\node.exe` })
@@ -21,5 +21,12 @@ describe('winswXml', () => {
 describe('winswXml encoding', () => {
   it('declares UTF-8 so accents in the description are read correctly', () => {
     expect(winswXml({ root: String.raw`C:\a`, node: 'n' }).startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
+  })
+})
+
+describe('WinSW download check', () => {
+  it('pins a SHA-256 and hashes bytes the same way sha256sum does', () => {
+    expect(WINSW_SHA256).toMatch(/^[a-f0-9]{64}$/)
+    expect(sha256(new TextEncoder().encode('abc'))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
   })
 })

@@ -16,4 +16,9 @@ describe('systemdUnit', () => {
     expect(unit).toContain('WorkingDirectory="/home/ana/meus projetos/lousAI"')
     expect(unit).toContain('ExecStart="/opt/node 22/bin/node" dist/server.js')
   })
+
+  it('doubles % and $ so systemd keeps them literal', () => {
+    const unit = systemdUnit({ root: '/home/ana/50%/$HOME', node: '/usr/bin/node' })
+    expect(unit).toContain('WorkingDirectory=/home/ana/50%%/$$HOME')
+  })
 })

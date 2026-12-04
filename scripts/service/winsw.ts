@@ -6,12 +6,17 @@
  * WinSW convention: `<name>.exe` + `<name>.xml` side by side. Both live in deploy/windows/bin (not committed).
  */
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const WINSW_VERSION = 'v2.12.0'
 const WINSW_URL = `https://github.com/winsw/winsw/releases/download/${WINSW_VERSION}/WinSW-x64.exe`
+/** SHA-256 of WinSW-x64.exe v2.12.0: the exe runs as a service from an admin terminal, so a tampered download must not run. */
+export const WINSW_SHA256 = '05b82d46ad331cc16bdc00de5c6332c1ef818df8ceefcd49c726553209b3a0da'
+
+export const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
 const NAME = 'lousia-service'
 
 export interface ServiceConfig {
@@ -53,8 +58,16 @@ export function winswXml({ root, node }: ServiceConfig): string {
 const binDir = (root: string) => join(root, 'deploy', 'windows', 'bin')
 const exe = (root: string) => join(binDir(root), `${NAME}.exe`)
 
+/** Downloads WinSW if missing, then checks the file (downloaded now or placed by hand) against the pinned hash. */
 async function download(root: string): Promise<void> {
-  if (existsSync(exe(root))) return
+  if (!existsSync(exe(root))) await fetchExe(root)
+  if (sha256(await readFile(exe(root))) !== WINSW_SHA256) {
+    await rm(exe(root), { force: true })
+    throw new Error(`o WinSW não confere com o SHA-256 esperado (${WINSW_SHA256}); apaguei o arquivo e não vou instalá-lo.`)
+  }
+}
+
+async function fetchExe(root: string): Promise<void> {
   console.error(`baixando WinSW ${WINSW_VERSION}…`)
   try {
     const res = await fetch(WINSW_URL)
