@@ -35,7 +35,7 @@ export function winswXml({ root, node }: ServiceConfig): string {
 <service>
   <id>lousia</id>
   <name>LousIA</name>
-  <description>Lousa da LousIA (página, WebSocket e MCP em http://127.0.0.1:5175).</description>
+  <description>LousIA board (page, WebSocket and MCP at http://127.0.0.1:5175).</description>
   <executable>${escapeXml(node)}</executable>
   <arguments>dist\server.js</arguments>
   <workingdirectory>${r}</workingdirectory>
@@ -63,12 +63,12 @@ async function download(root: string): Promise<void> {
   if (!existsSync(exe(root))) await fetchExe(root)
   if (sha256(await readFile(exe(root))) !== WINSW_SHA256) {
     await rm(exe(root), { force: true })
-    throw new Error(`o WinSW não confere com o SHA-256 esperado (${WINSW_SHA256}); apaguei o arquivo e não vou instalá-lo.`)
+    throw new Error(`WinSW does not match the expected SHA-256 (${WINSW_SHA256}); the file was deleted and will not be installed.`)
   }
 }
 
 async function fetchExe(root: string): Promise<void> {
-  console.error(`baixando WinSW ${WINSW_VERSION}…`)
+  console.error(`downloading WinSW ${WINSW_VERSION}…`)
   try {
     const res = await fetch(WINSW_URL)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -76,12 +76,12 @@ async function fetchExe(root: string): Promise<void> {
   } catch (err) {
     // on some networks Node cannot connect (e.g. it tries IPv6 first) while the system curl can
     const cause = err instanceof Error ? ((err.cause as Error | undefined)?.message ?? err.message) : String(err)
-    console.error(`o Node não conseguiu baixar (${cause}); tentando com curl…`)
+    console.error(`Node could not download it (${cause}); trying curl…`)
     try {
       execFileSync('curl.exe', ['-fsSL', '--retry', '2', '-o', exe(root), WINSW_URL], { stdio: 'inherit' })
     } catch {
       await rm(exe(root), { force: true })
-      throw new Error(`não consegui baixar o WinSW. Baixe à mão ${WINSW_URL} e salve como ${exe(root)}; depois rode de novo.`)
+      throw new Error(`could not download WinSW. Download ${WINSW_URL} by hand, save it as ${exe(root)} and run again.`)
     }
   }
 }
@@ -93,7 +93,7 @@ export async function winsw(command: string, config: ServiceConfig): Promise<voi
     await download(config.root)
     await writeFile(join(binDir(config.root), `${NAME}.xml`), winswXml(config))
   }
-  if (!existsSync(exe(config.root))) throw new Error('serviço não instalado: rode `npm run service install` num terminal de administrador')
+  if (!existsSync(exe(config.root))) throw new Error('service not installed: run `npm run service install` in an administrator terminal')
   execFileSync(exe(config.root), [command], { stdio: 'inherit' })
   if (command === 'install') execFileSync(exe(config.root), ['start'], { stdio: 'inherit' })
 }

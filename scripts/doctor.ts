@@ -39,46 +39,46 @@ export function diagnose(f: Facts): Check[] {
   checks.push(
     nodeOk
       ? { status: 'ok', label: `Node.js ${f.nodeVersion}` }
-      : { status: 'fail', label: `Node.js ${f.nodeVersion}`, hint: `instale o Node.js ${MIN_NODE_MAJOR} ou mais novo (veja .nvmrc)` },
+      : { status: 'fail', label: `Node.js ${f.nodeVersion}`, hint: `install Node.js ${MIN_NODE_MAJOR} or newer (see .nvmrc)` },
   )
   checks.push(
     f.hasNodeModules
-      ? { status: 'ok', label: 'dependências instaladas' }
-      : { status: 'fail', label: 'dependências', hint: 'rode npm install' },
+      ? { status: 'ok', label: 'dependencies installed' }
+      : { status: 'fail', label: 'dependencies', hint: 'run npm install' },
   )
   checks.push(
     f.hasServerBuild && f.hasPageBuild
       ? { status: 'ok', label: 'build (dist/server.js e web/dist)' }
-      : { status: 'fail', label: 'build', hint: 'rode npm run build' },
+      : { status: 'fail', label: 'build', hint: 'run npm run build' },
   )
   if (f.envFile === 'invalid')
-    checks.push({ status: 'fail', label: '.env', hint: 'o arquivo .env não pôde ser lido: compare com .env.example' })
-  else checks.push({ status: 'ok', label: f.envFile === 'ok' ? '.env carregado' : 'sem .env (usando os padrões)' })
+    checks.push({ status: 'fail', label: '.env', hint: 'the .env file could not be read: compare it with .env.example' })
+  else checks.push({ status: 'ok', label: f.envFile === 'ok' ? '.env loaded' : 'no .env (using the defaults)' })
 
-  if (f.health.kind === 'lousia') checks.push({ status: 'ok', label: `LousIA ${f.health.version} respondendo na porta ${f.port}` })
+  if (f.health.kind === 'lousia') checks.push({ status: 'ok', label: `LousIA ${f.health.version} answering on port ${f.port}` })
   else if (f.health.kind === 'other')
-    checks.push({ status: 'fail', label: `porta ${f.port} ocupada por outro programa`, hint: 'feche o programa ou mude LOUSA_PORT' })
+    checks.push({ status: 'fail', label: `port ${f.port} taken by another program`, hint: 'close that program or change LOUSA_PORT' })
   else
     checks.push({
       status: 'warn',
-      label: `nada rodando na porta ${f.port}`,
-      hint: 'normal se o Claude inicia o servidor; para deixá-lo sempre de pé: npm run service install',
+      label: `nothing running on port ${f.port}`,
+      hint: 'normal if Claude starts the server; to keep it always up: npm run service install',
     })
 
   if (f.obsidian)
     checks.push(
       f.obsidian.exists
-        ? { status: 'ok', label: `cofre do Obsidian: ${f.obsidian.path}` }
-        : { status: 'fail', label: `cofre do Obsidian não encontrado: ${f.obsidian.path}`, hint: 'corrija LOUSA_OBSIDIAN' },
+        ? { status: 'ok', label: `Obsidian vault: ${f.obsidian.path}` }
+        : { status: 'fail', label: `Obsidian vault not found: ${f.obsidian.path}`, hint: 'fix LOUSA_OBSIDIAN' },
     )
   for (const folder of f.imageFolders)
     checks.push(
       folder.exists
-        ? { status: 'ok', label: `pasta de imagens: ${folder.path}` }
+        ? { status: 'ok', label: `image folder: ${folder.path}` }
         : {
             status: 'warn',
-            label: `pasta de imagens não encontrada: ${folder.path}`,
-            hint: 'corrija LOUSA_IMAGE_DIRS (caminho completo)',
+            label: `image folder not found: ${folder.path}`,
+            hint: 'fix LOUSA_IMAGE_DIRS (use the full path)',
           },
     )
   return checks

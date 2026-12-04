@@ -23,7 +23,7 @@ const quote = (s: string) => {
 /** Pure: the systemd unit for LousIA. */
 export function systemdUnit({ root, node }: ServiceConfig): string {
   return `[Unit]
-Description=LousIA (lousa + MCP em http://127.0.0.1:5175)
+Description=LousIA (board + MCP at http://127.0.0.1:5175)
 After=network-online.target
 Wants=network-online.target
 
@@ -53,9 +53,9 @@ export async function systemd(command: string, config: ServiceConfig): Promise<v
     await writeFile(unitPath(), systemdUnit(config))
     systemctl('daemon-reload')
     systemctl('enable', '--now', UNIT)
-    console.error(`instalado em ${unitPath()}.`)
-    console.error('Para subir no boot mesmo sem login: loginctl enable-linger "$USER"')
-    console.error('Logs do serviço: journalctl --user -u lousia -f')
+    console.error(`installed at ${unitPath()}.`)
+    console.error('To start at boot even without a login: loginctl enable-linger "$USER"')
+    console.error('Service logs: journalctl --user -u lousia -f')
     return
   }
   if (command === 'uninstall') {

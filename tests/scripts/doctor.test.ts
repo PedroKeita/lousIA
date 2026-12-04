@@ -23,7 +23,7 @@ describe('diagnose', () => {
   it('an old Node, no install and no build fail with a fix', () => {
     const checks = diagnose({ ...healthy, nodeVersion: 'v20.11.0', hasNodeModules: false, hasPageBuild: false })
     const failed = checks.filter((c) => c.status === 'fail')
-    expect(failed.map((c) => c.hint)).toEqual(['instale o Node.js 22 ou mais novo (veja .nvmrc)', 'rode npm install', 'rode npm run build'])
+    expect(failed.map((c) => c.hint)).toEqual(['install Node.js 22 or newer (see .nvmrc)', 'run npm install', 'run npm run build'])
   })
 
   it('a free port only warns (Claude may start the server); a port taken by something else fails', () => {
@@ -43,8 +43,8 @@ describe('diagnose', () => {
     })
     expect(checks.filter((c) => c.status !== 'ok').map((c) => c.label)).toEqual([
       '.env',
-      'cofre do Obsidian não encontrado: /notes',
-      'pasta de imagens não encontrada: /img/b',
+      'Obsidian vault not found: /notes',
+      'image folder not found: /img/b',
     ])
   })
 })

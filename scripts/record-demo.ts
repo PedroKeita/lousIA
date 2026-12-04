@@ -33,7 +33,7 @@ async function waitForServer(): Promise<void> {
     if (ok) return
     await sleep(300)
   }
-  throw new Error(`o servidor da demo não subiu na porta ${PORT}`)
+  throw new Error(`the demo server did not start on port ${PORT}`)
 }
 
 /**
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
       process.stdout.write(chunk)
       if (chunk.toString().includes(LESSON_DONE)) resolve()
     })
-    demo.on('exit', (code) => reject(new Error(`a demo terminou antes do fim da aula (código ${code})`)))
+    demo.on('exit', (code) => reject(new Error(`the demo ended before the lesson finished (code ${code})`)))
   })
   lessonDone.catch(() => {}) // also awaited below; avoids an unhandled rejection when cleanup kills the demo
 
@@ -111,7 +111,7 @@ async function main(): Promise<void> {
     )
     await mkdir(join(root, 'docs'), { recursive: true })
     toGif(frames, fps, join(root, 'docs', 'demo.gif'))
-    console.log('docs/demo.gif gravado')
+    console.log('docs/demo.gif recorded')
   } finally {
     demo.kill()
     await browser.close()

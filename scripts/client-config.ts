@@ -25,12 +25,12 @@ const DESKTOP_CONFIG: Record<string, string> = {
 function main(): void {
   const port = Number(process.env.LOUSA_PORT ?? DEFAULT_PORT)
   const out = [
-    'Antes: deixe o servidor de pé como serviço (npm run service install) e confira http://127.0.0.1:' + port + '/health',
+    `First: keep the server up as a service (npm run service install) and check http://127.0.0.1:${port}/health`,
     '',
-    `Claude Desktop → em ${DESKTOP_CONFIG[process.platform] ?? DESKTOP_CONFIG.linux}, dentro de "mcpServers":`,
+    `Claude Desktop → in ${DESKTOP_CONFIG[process.platform] ?? DESKTOP_CONFIG.linux}, inside "mcpServers":`,
     JSON.stringify(desktopEntry(port), null, 2),
     '',
-    'Claude Code → rode uma vez:',
+    'Claude Code → run once:',
     claudeCodeCommand(port),
   ]
   process.stdout.write(`${out.join('\n')}\n`)

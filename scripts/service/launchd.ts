@@ -49,8 +49,8 @@ export async function launchd(command: string, config: ServiceConfig): Promise<v
       await mkdir(logDir(config.root), { recursive: true })
       await writeFile(plistPath(), launchdPlist(config))
       launchctl('bootstrap', domain(), plistPath())
-      console.error(`instalado em ${plistPath()}.`)
-      console.error(`Logs do launchd: ${logDir(config.root)}`)
+      console.error(`installed at ${plistPath()}.`)
+      console.error(`launchd logs: ${logDir(config.root)}`)
       return
     case 'uninstall':
       launchctl('bootout', target)

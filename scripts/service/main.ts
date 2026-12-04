@@ -13,14 +13,14 @@ const COMMANDS = ['install', 'uninstall', 'start', 'stop', 'restart', 'status'] 
 async function main(): Promise<void> {
   const command = process.argv[2]
   if (!COMMANDS.includes(command as (typeof COMMANDS)[number])) {
-    console.error(`uso: npm run service <${COMMANDS.join('|')}>`)
+    console.error(`usage: npm run service <${COMMANDS.join('|')}>`)
     process.exit(2)
   }
   const config: ServiceConfig = { root: fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, ''), node: process.execPath }
   if (process.platform === 'win32') return winsw(command, config)
   if (process.platform === 'linux') return systemd(command, config)
   if (process.platform === 'darwin') return launchd(command, config)
-  throw new Error(`sistema ainda não suportado: ${process.platform}`)
+  throw new Error(`system not supported yet: ${process.platform}`)
 }
 
 main().catch((err) => {
