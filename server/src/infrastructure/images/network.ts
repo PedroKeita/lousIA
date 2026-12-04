@@ -36,10 +36,11 @@ export function validateUrl(raw: string): Result<URL> {
   try {
     url = new URL(raw)
   } catch {
-    return { ok: false, error: 'URL inválida.' }
+    return { ok: false, error: 'Invalid URL.' }
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return { ok: false, error: `Só http(s) é aceito (recebi "${url.protocol}").` }
-  if (url.username || url.password) return { ok: false, error: 'URL com usuário/senha não é aceita.' }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+    return { ok: false, error: `Only http(s) is accepted (got "${url.protocol}").` }
+  if (url.username || url.password) return { ok: false, error: 'URLs with a user/password are not accepted.' }
   const host = url.hostname.replace(/^\[|\]$/g, '')
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return { ok: false, error: isPrivate() }
   if (ipaddr.isValid(host) && !isPublicAddress(host)) return { ok: false, error: isPrivate() }
@@ -47,7 +48,7 @@ export function validateUrl(raw: string): Result<URL> {
 }
 
 const isPrivate = () =>
-  'Endereços locais/privados (localhost, 10.x, 192.168.x, ::1…) não são permitidos. Use uma URL pública, ex.: da Wikimedia Commons.'
+  'Local/private addresses (localhost, 10.x, 192.168.x, ::1…) are not allowed. Use a public URL, e.g. from Wikimedia Commons.'
 
 /**
  * Downloads a public image. The DNS lookup is validated and PINNED on the connection (prevents DNS rebinding).
@@ -68,7 +69,7 @@ export async function downloadImage(raw: string, opts: FetchOptions = {}): Promi
   }
   return {
     ok: false,
-    error: `${first.error} Tentei também as larguras padrão da Wikimedia (${thumb.alternatives.slice(0, MAX_WIKIMEDIA_ATTEMPTS).join(', ')} px), sem sucesso.`,
+    error: `${first.error} Also tried the standard Wikimedia widths (${thumb.alternatives.slice(0, MAX_WIKIMEDIA_ATTEMPTS).join(', ')} px), without success.`,
   }
 }
 
@@ -154,7 +155,7 @@ function request(url: URL, opts: FetchOptions, deadline: number): Promise<Review
       }
       if (status !== 200) {
         res.resume()
-        return resolve({ ok: false, status, error: `O servidor respondeu ${status}. Confira se o link é direto para a imagem.` })
+        return resolve({ ok: false, status, error: `The server answered ${status}. Check that the link points straight at the image.` })
       }
       const declared = Number(res.headers['content-length'] ?? 0)
       if (declared > maxBytes) {
@@ -173,7 +174,7 @@ function request(url: URL, opts: FetchOptions, deadline: number): Promise<Review
         parts.push(chunk)
       })
       res.on('end', () => resolve({ ok: true, value: { body: new Uint8Array(Buffer.concat(parts)) } }))
-      res.on('error', () => resolve({ ok: false, error: 'A conexão caiu durante o download.' }))
+      res.on('error', () => resolve({ ok: false, error: 'The connection dropped during the download.' }))
     })
     const timer = setTimeout(() => req.destroy(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })), remaining)
     req.on('timeout', () => req.destroy(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })))
@@ -181,10 +182,10 @@ function request(url: URL, opts: FetchOptions, deadline: number): Promise<Review
     req.on('error', (err: NodeJS.ErrnoException) => {
       if (err.code === 'EPRIVATE') resolve({ ok: false, error: isPrivate() })
       else if (err.code === 'ETIMEDOUT') resolve({ ok: false, error: timedOut() })
-      else if (err.code === 'ENOTFOUND') resolve({ ok: false, error: `Domínio "${url.hostname}" não encontrado.` })
-      else resolve({ ok: false, error: `Não consegui baixar a imagem (${err.code ?? err.message}).` })
+      else if (err.code === 'ENOTFOUND') resolve({ ok: false, error: `Domain "${url.hostname}" not found.` })
+      else resolve({ ok: false, error: `Could not download the image (${err.code ?? err.message}).` })
     })
   })
 }
 
-const timedOut = () => 'O download passou de 10 s. Tente outra imagem ou uma versão menor.'
+const timedOut = () => 'The download took over 10 s. Try another image or a smaller version.'

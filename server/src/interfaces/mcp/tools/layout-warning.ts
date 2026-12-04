@@ -6,15 +6,15 @@ const LAYOUT_WAIT_MS = 1500
 /** At most this many overlaps are listed (the worst ones): enough to act, few tokens. */
 const MAX_LISTED = 3
 
-/** One line Claude reads after a change; empty when nothing overlaps. Portuguese on purpose: Claude reads it. */
+/** One line Claude reads after a change; empty when nothing overlaps. Claude reads it. */
 export function formatOverlaps(overlaps: readonly Overlap[]): string {
   if (overlaps.length === 0) return ''
   const listed = overlaps
     .slice(0, MAX_LISTED)
-    .map((o) => `'${o.a}' e '${o.b}' (${Math.round(o.ratio * 100)}%)`)
+    .map((o) => `'${o.a}' and '${o.b}' (${Math.round(o.ratio * 100)}%)`)
     .join('; ')
-  const more = overlaps.length > MAX_LISTED ? ` e mais ${overlaps.length - MAX_LISTED}` : ''
-  return `Atenção, sobreposição na lousa: ${listed}${more}. Mova um deles com board_edit (place, next_to ou below) ou apague o que sobrou.`
+  const more = overlaps.length > MAX_LISTED ? ` and ${overlaps.length - MAX_LISTED} more` : ''
+  return `Warning, overlap on the board: ${listed}${more}. Move one of them with board_edit (place, next_to or below) or delete the extra one.`
 }
 
 /**

@@ -14,7 +14,7 @@ export function addDiagram(state: BoardState, nodes: readonly Node[], edges: rea
   const added: Node[] = []
   for (const n of nodes) {
     if (isNoteId(state, n.id)) {
-      return { ok: false, error: `O id '${n.id}' já é usado por uma anotação. Escolha outro id para o nó.` }
+      return { ok: false, error: `The id '${n.id}' is already used by a note. Choose another id for the node.` }
     }
     if (existing.has(n.id)) continue
     existing.add(n.id)
@@ -26,8 +26,8 @@ export function addDiagram(state: BoardState, nodes: readonly Node[], edges: rea
     return {
       ok: false,
       error:
-        `O diagrama já tem ${state.nodes.length} nós; esta chamada levaria a ${total} (limite ${MAX_NODES}). ` +
-        'Resuma agrupando conceitos em menos nós, ou chame board_clear e divida a explicação em duas partes.',
+        `The diagram already has ${state.nodes.length} nodes; this call would make ${total} (limit ${MAX_NODES}). ` +
+        'Summarise by grouping concepts into fewer nodes, or call board_clear and split the explanation in two.',
     }
   }
 
@@ -37,8 +37,8 @@ export function addDiagram(state: BoardState, nodes: readonly Node[], edges: rea
       return {
         ok: false,
         error:
-          `Ligação '${l.from}'→'${l.to}': ${missing.map((id) => `o id '${id}'`).join(' e ')} não existe. ` +
-          `Ids existentes: ${[...existing].join(', ') || '(nenhum)'}. Crie o nó antes (na mesma chamada ou numa anterior).`,
+          `Edge '${l.from}'→'${l.to}': ${missing.map((id) => `id '${id}'`).join(' and ')} does not exist. ` +
+          `Existing ids: ${[...existing].join(', ') || '(none)'}. Create the node first (in the same call or an earlier one).`,
       }
     }
   }
@@ -56,18 +56,18 @@ export function addDiagram(state: BoardState, nodes: readonly Node[], edges: rea
 /** Adds an image as a diagram node (counts towards the limit of 12; can be linked by id). */
 export function addImage(state: BoardState, id: string, caption: string, image: ImageAsset): Result<BoardState> {
   if (allIds(state).includes(id)) {
-    return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id para a imagem (ex.: '${id}_img').` }
+    return { ok: false, error: `The id '${id}' is already on the board. Choose another id for the image (e.g. '${id}_img').` }
   }
   return addDiagram(state, [{ id, label: caption, kind: 'image', image }], [])
 }
 
 /** Friendly error before downloading the image (avoids a useless download). */
 export function checkRoomForImage(state: BoardState, id: string): Result<null> {
-  if (allIds(state).includes(id)) return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id para a imagem.` }
+  if (allIds(state).includes(id)) return { ok: false, error: `The id '${id}' is already on the board. Choose another id for the image.` }
   if (state.nodes.length >= MAX_NODES) {
     return {
       ok: false,
-      error: `O diagrama já tem ${MAX_NODES} nós (limite, imagens contam). Resuma ou chame board_clear e divida a aula.`,
+      error: `The diagram already has ${MAX_NODES} nodes (the limit; images count). Summarise, or call board_clear and split the lesson.`,
     }
   }
   return { ok: true, value: null }

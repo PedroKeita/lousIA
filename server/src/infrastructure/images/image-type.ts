@@ -25,22 +25,22 @@ const SVG_DEFAULT = 512
 
 /** Finds the type from the BYTES (never from the extension or Content-Type) and reads the dimensions. */
 export function detectImage(bytes: Uint8Array): Result<DetectedImage> {
-  if (bytes.byteLength === 0) return { ok: false, error: 'O arquivo está vazio.' }
+  if (bytes.byteLength === 0) return { ok: false, error: 'The file is empty.' }
   if (bytes.byteLength > MAX_BYTES) return { ok: false, error: sizeExceededMessage(bytes.byteLength) }
   let info: ReturnType<typeof imageSize>
   try {
     info = imageSize(bytes)
   } catch {
-    return { ok: false, error: `Isso não parece ser uma imagem válida. Use ${ACCEPTED}.` }
+    return { ok: false, error: `This does not look like a valid image. Use ${ACCEPTED}.` }
   }
   const ext = (info.type === 'jpeg' ? 'jpg' : info.type) as string
-  if (!(ext in FORMATS)) return { ok: false, error: `Formato "${info.type}" não aceito. Use ${ACCEPTED}.` }
+  if (!(ext in FORMATS)) return { ok: false, error: `Format "${info.type}" is not accepted. Use ${ACCEPTED}.` }
   const w = info.width ?? (ext === 'svg' ? SVG_DEFAULT : 0)
   const h = info.height ?? (ext === 'svg' ? SVG_DEFAULT : 0)
-  if (!w || !h) return { ok: false, error: 'Não consegui ler as dimensões da imagem.' }
+  if (!w || !h) return { ok: false, error: 'Could not read the image dimensions.' }
   return { ok: true, value: { ext: ext as Ext, mime: FORMATS[ext as Ext], w, h } }
 }
 
 export function sizeExceededMessage(bytes: number): string {
-  return `A imagem tem ${(bytes / 1024 / 1024).toFixed(1)} MB (limite 5 MB). Escolha uma versão menor (ex.: miniatura da Wikimedia com /thumb/…/800px-).`
+  return `The image is ${(bytes / 1024 / 1024).toFixed(1)} MB (limit 5 MB). Pick a smaller version (e.g. a Wikimedia thumbnail with /thumb/…/800px-).`
 }

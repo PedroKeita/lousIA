@@ -14,7 +14,7 @@ import { COLOR, ELEMENT_ID, ID, EDGE, PLACE, NODE, NOTE, TEXT_SIZE } from './sch
 const TABLE = z.object({
   id: ID,
   title: z.string().trim().min(1).max(80).optional(),
-  columns: z.array(z.string().trim().max(MAX_CELL)).min(2).max(MAX_COLUMNS).describe('cabeçalho; 1ª vazia = coluna de rótulos'),
+  columns: z.array(z.string().trim().max(MAX_CELL)).min(2).max(MAX_COLUMNS).describe('header; an empty first one = row-label column'),
   rows: z
     .array(z.array(z.string().trim().max(MAX_CELL)).max(MAX_COLUMNS))
     .min(1)
@@ -44,15 +44,15 @@ function registerClear({ server, store, archive, boardUrl }: ToolContext): void 
         file = await archive(store.getState())
       } catch (err) {
         return error(
-          `Não consegui arquivar a aula anterior, então não limpei a lousa (${err instanceof Error ? err.message : String(err)}).`,
+          `Could not archive the previous lesson, so the board was not cleared (${err instanceof Error ? err.message : String(err)}).`,
         )
       }
-      const note = (file ? ' A aula anterior foi arquivada no histórico.' : '') + ` Lousa: ${boardUrl()}` + (reminded ? '' : ` ${REMINDER}`)
+      const note = (file ? ' The previous lesson was archived.' : '') + ` Board: ${boardUrl()}` + (reminded ? '' : ` ${REMINDER}`)
       reminded = true
       return respond(
         store,
         (s) => ({ ok: true, value: clearBoard(s, title) }),
-        () => `Lousa limpa. Título: "${title}".${note}`,
+        () => `Board cleared. Title: "${title}".${note}`,
       )
     },
   )
@@ -67,9 +67,9 @@ function registerStep({ server, store }: ToolContext): void {
         nodes: z.array(NODE).max(MAX_NODES).default([]),
         edges: z.array(EDGE).default([]),
         notes: z.array(NOTE).max(6).default([]),
-        tables: z.array(TABLE).max(MAX_TABLES).default([]).describe('mesmo id substitui a tabela'),
+        tables: z.array(TABLE).max(MAX_TABLES).default([]).describe('the same id replaces the table'),
         highlight: ELEMENT_ID.optional().describe('id'),
-        zoom: ELEMENT_ID.optional().describe('id ou "all"'),
+        zoom: ELEMENT_ID.optional().describe('id or "all"'),
       },
     },
     async ({ nodes, edges, notes, tables, highlight, zoom }) => {
@@ -97,20 +97,20 @@ function registerStep({ server, store }: ToolContext): void {
           current = r.value
         }
         const ids = allIds(current)
-        if (highlight && !ids.includes(highlight)) return { ok: false, error: `highlight: o id '${highlight}' não está na lousa.` }
-        if (zoom && zoom !== 'all' && !ids.includes(zoom)) return { ok: false, error: `zoom: o id '${zoom}' não está na lousa.` }
+        if (highlight && !ids.includes(highlight)) return { ok: false, error: `highlight: the id '${highlight}' is not on the board.` }
+        if (zoom && zoom !== 'all' && !ids.includes(zoom)) return { ok: false, error: `zoom: the id '${zoom}' is not on the board.` }
         return { ok: true, value: current }
       })
-      if (!result.ok) return error(`Nada foi aplicado. ${result.error}`)
+      if (!result.ok) return error(`Nothing was applied. ${result.error}`)
       await store.whenPublished()
       if (zoom) await store.sendCommand({ type: 'camera', target: zoom })
       if (highlight) await store.sendCommand({ type: 'highlight', id: highlight, style: 'circle' })
       const created = createdIds(before, result.value)
       const titleWarning = notes.some((n) => n.size === 'title') && before.notes.some((n) => n.size === 'title')
-      const extra = titleWarning ? ' Aviso: já existe um texto "title" nesta aula; use "title" só uma vez.' : ''
+      const extra = titleWarning ? ' Warning: this lesson already has a "title" text; use "title" only once.' : ''
       const warning = await layoutWarning(store, since)
       return ok(
-        `ok${created.length ? ` · ids: ${created.join(', ')}` : ''} · ${result.value.nodes.length}/${MAX_NODES} nós${extra}${warning}`,
+        `ok${created.length ? ` · ids: ${created.join(', ')}` : ''} · ${result.value.nodes.length}/${MAX_NODES} nodes${extra}${warning}`,
       )
     },
   )
@@ -129,12 +129,12 @@ function registerDelete({ server, store }: ToolContext): void {
         info = deleteElements(s, ids)
         return { ok: true, value: info.state }
       })
-      if (!result.ok || !info) return error('Não consegui apagar.')
+      if (!result.ok || !info) return error('Could not delete.')
       await store.whenPublished()
       const r: DeleteResult = info
-      const parts = [r.deleted.length ? `Apagados: ${r.deleted.join(', ')}.` : 'Nada foi apagado.']
-      if (r.removedEdges) parts.push(`${r.removedEdges} ligação(ões) removida(s) junto.`)
-      if (r.missing.length) parts.push(`Aviso: estes ids não existem na lousa: ${r.missing.join(', ')}.`)
+      const parts = [r.deleted.length ? `Deleted: ${r.deleted.join(', ')}.` : 'Nothing was deleted.']
+      if (r.removedEdges) parts.push(`${r.removedEdges} edge(s) removed with it.`)
+      if (r.missing.length) parts.push(`Warning: these ids are not on the board: ${r.missing.join(', ')}.`)
       return ok(parts.join(' '))
     },
   )
@@ -159,7 +159,7 @@ function registerEdit({ server, store }: ToolContext): void {
     },
     async ({ id, text, size, adjust, color, place, next_to, below, auto }) => {
       const destinations = [place, next_to, below, auto || undefined].filter((d) => d !== undefined)
-      if (destinations.length > 1) return error('Use só um de: place, next_to, below, auto.')
+      if (destinations.length > 1) return error('Use only one of: place, next_to, below, auto.')
       let position: Position | null | undefined
       if (auto) position = null
       else if (destinations.length === 1) {
@@ -181,9 +181,9 @@ function registerEdit({ server, store }: ToolContext): void {
       if (!result.ok) return error(result.error)
       await store.whenPublished()
       const r = info as EditResult | null
-      const what = r?.changed === 'note' ? 'Anotação' : r?.changed === 'image' ? 'Imagem' : 'Nó'
-      const warnings = r?.warnings.length ? ` Aviso: ${r.warnings.join(' ')}` : ''
-      return ok(`${what} '${id}' alterado(a).${warnings}${await layoutWarning(store, since)}`)
+      const what = r?.changed === 'note' ? 'Note' : r?.changed === 'image' ? 'Image' : 'Node'
+      const warnings = r?.warnings.length ? ` Warning: ${r.warnings.join(' ')}` : ''
+      return ok(`${what} '${id}' changed.${warnings}${await layoutWarning(store, since)}`)
     },
   )
 }

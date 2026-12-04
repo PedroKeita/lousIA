@@ -60,7 +60,7 @@ export async function searchImages(term: string, fetcher: typeof fetch = fetch):
       url: cleanUrl(info!.url),
       width: info!.width,
       height: info!.height,
-      license: info!.extmetadata?.LicenseShortName?.value ?? 'licença não informada',
+      license: info!.extmetadata?.LicenseShortName?.value ?? 'licence not given',
       page: info!.descriptionurl,
     }))
 }
@@ -81,7 +81,7 @@ interface CommonsPage {
 
 /** Text for Claude to pick a candidate. */
 export function formatCandidates(term: string, candidates: ImageCandidate[]): string {
-  if (candidates.length === 0) return `Nenhuma imagem livre encontrada para "${term}". Tente outros termos em inglês.`
+  if (candidates.length === 0) return `No free image found for "${term}". Try other English terms.`
   const lines = candidates.map((c, i) => `${i + 1}. ${c.title} (${c.width}×${c.height}, ${c.license})\n   url: ${c.url}`)
-  return `Candidatos para "${term}" (escolha um e chame board_image com a url; cite a licença):\n${lines.join('\n')}`
+  return `Candidates for "${term}" (pick one and call board_image with its url; cite the licence):\n${lines.join('\n')}`
 }

@@ -87,8 +87,8 @@ export class Storage {
     const parsed = StorageFileSchema.safeParse(migrateStorageFile(json))
     if (parsed.success) return parsed.data.state
     const bad = `${this.file}.bad`
-    log(`lousa.json inválido; começando vazia. O arquivo foi guardado em ${bad}`)
-    await rename(this.file, bad).catch((err) => log('não consegui renomear o arquivo inválido', err))
+    log(`lousa.json is invalid; starting empty. The file was kept at ${bad}`)
+    await rename(this.file, bad).catch((err) => log('could not rename the invalid file', err))
     return null
   }
 
@@ -106,7 +106,7 @@ export class Storage {
     this.pending = null
     if (!state) return this.writing
     const content = JSON.stringify({ version: FILE_VERSION, savedAt: this.now().toISOString(), state }, null, 2)
-    this.writing = this.writing.then(() => writeAtomically(this.file, content)).catch((err) => log('falha ao salvar lousa.json', err))
+    this.writing = this.writing.then(() => writeAtomically(this.file, content)).catch((err) => log('failed to save lousa.json', err))
     return this.writing
   }
 

@@ -55,13 +55,13 @@ describe('addDiagram', () => {
     )
     const r = addDiagram(s, [node('x'), node('y'), node('z')], [])
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/11 nós.*14.*limite 12.*Resuma/s)
+    if (!r.ok) expect(r.error).toMatch(/11 nodes.*14.*limit 12.*Summarise/s)
   })
 
   it('refuses an edge to an unknown id and lists the valid ids', () => {
     const r = addDiagram(EMPTY_BOARD, [node('api')], [{ from: 'api', to: 'banco' }])
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toContain("o id 'banco' não existe. Ids existentes: api")
+    if (!r.ok) expect(r.error).toContain("id 'banco' does not exist. Existing ids: api")
   })
 })
 
@@ -83,7 +83,7 @@ describe('writeNote', () => {
     const s2 = ok(writeNote(EMPTY_BOARD, { id: 'http', text: 'HTTP', style: 'keyword' }))
     const r = addDiagram(s2, [node('http')], [])
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/já é usado por uma anotação/)
+    if (!r.ok) expect(r.error).toMatch(/already used by a note/)
   })
 
   it('never generates an id that is already in use', () => {

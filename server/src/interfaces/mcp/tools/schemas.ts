@@ -5,7 +5,7 @@ import { PLACES, type Place } from '../../../domain/board/places.ts'
 /** Server-side validation through refine: the rule is NOT sent to Claude in the schema (saves tokens; the instructions explain it). */
 export const ID = z
   .string()
-  .refine((v) => /^[a-z0-9_]{1,32}$/.test(v), 'use snake_case: só letras minúsculas, números e _ (até 32 caracteres)')
+  .refine((v) => /^[a-z0-9_]{1,32}$/.test(v), 'use snake_case: only lowercase letters, digits and _ (up to 32 characters)')
 
 const words = (max: number) => (s: string) => s.trim().split(/\s+/).length <= max
 
@@ -13,13 +13,13 @@ export const TEXT_SIZE = z.enum(TEXT_SIZES)
 export const COLOR = z.enum(COLORS)
 export const NODE = z.object({
   id: ID,
-  label: z.string().trim().min(1).max(40).refine(words(4), 'rótulo com no máximo 4 palavras').describe('até 4 palavras'),
+  label: z.string().trim().min(1).max(40).refine(words(4), 'label with at most 4 words').describe('up to 4 words'),
   kind: z.enum(NODE_TYPES),
 })
 export const EDGE = z.object({
   from: ID,
   to: ID,
-  label: z.string().trim().max(30).refine(words(3), 'rótulo da ligação com no máximo 3 palavras').optional().describe('verbo curto'),
+  label: z.string().trim().max(30).refine(words(3), 'edge label with at most 3 words').optional().describe('short verb'),
 })
 export const NOTE = z.object({
   id: ID.optional(),
@@ -37,4 +37,4 @@ export const PLACE = z.enum(Object.keys(PLACES) as [Place, ...Place[]])
 
 /** Error for an id that is not on the board, listing the ones that are. */
 export const unknownIdError = (id: string, ids: readonly string[]): string =>
-  `O id '${id}' não está na lousa. Ids existentes: ${ids.join(', ') || '(nenhum)'}.`
+  `The id '${id}' is not on the board. Existing ids: ${ids.join(', ') || '(none)'}.`

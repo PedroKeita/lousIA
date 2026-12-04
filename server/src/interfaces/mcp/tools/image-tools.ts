@@ -21,7 +21,7 @@ export function registerImageTools(ctx: ToolContext): void {
         return ok(formatCandidates(term, await searchImages(term)))
       } catch (err) {
         return error(
-          `Não consegui pesquisar imagens agora (${err instanceof Error ? err.message : String(err)}). Tente de novo ou peça ao usuário o endereço da imagem.`,
+          `Could not search images right now (${err instanceof Error ? err.message : String(err)}). Try again or ask the user for the image address.`,
         )
       }
     },
@@ -34,8 +34,8 @@ export function registerImageTools(ctx: ToolContext): void {
       description: IMAGE_DESC,
       inputSchema: {
         id: ID,
-        source: z.string().trim().min(1).max(2000).optional().describe('URL pública ou arquivo local'),
-        svg: z.string().min(1).max(MAX_SVG_BYTES).optional().describe('SVG simples com viewBox, até 20 KB'),
+        source: z.string().trim().min(1).max(2000).optional().describe('public URL or local file'),
+        svg: z.string().min(1).max(MAX_SVG_BYTES).optional().describe('simple SVG with a viewBox, up to 20 KB'),
         caption: CAPTION,
         size: SIZE,
       },
@@ -63,6 +63,6 @@ async function placeImage(
     store,
     (s) => addImage(s, id, caption, img.value),
     (s) =>
-      `Imagem '${id}' na lousa (${img.value.w}×${img.value.h}). Diagrama: ${s.nodes.length}/${MAX_NODES} nós. Ligue-a com board_step usando o id '${id}'.`,
+      `Image '${id}' on the board (${img.value.w}×${img.value.h}). Diagram: ${s.nodes.length}/${MAX_NODES} nodes. Link it with board_step using the id '${id}'.`,
   )
 }

@@ -54,7 +54,7 @@ describe('image search (Wikimedia Commons)', () => {
   it('without results: the message suggests trying other terms', async () => {
     const fetcher = (async () => answer(undefined)) as unknown as typeof fetch
     const r = await searchImages('xyzzy', fetcher)
-    expect(formatCandidates('xyzzy', r)).toMatch(/Nenhuma imagem livre encontrada/)
+    expect(formatCandidates('xyzzy', r)).toMatch(/No free image found/)
   })
 
   it('turns an API error into a clear exception', async () => {

@@ -8,15 +8,14 @@ import { allIds, type BoardState, type Result } from './lesson.ts'
 export function setTable(state: BoardState, table: Table): Result<BoardState> {
   const existing = state.tables.find((t) => t.id === table.id)
   if (!existing && allIds(state).includes(table.id)) {
-    return { ok: false, error: `O id '${table.id}' já está em uso por outro elemento. Escolha outro id para a tabela.` }
+    return { ok: false, error: `The id '${table.id}' is already used by another element. Choose another id for the table.` }
   }
   if (!existing && state.tables.length >= MAX_TABLES) {
-    return { ok: false, error: `Já há ${MAX_TABLES} tabelas nesta aula. Apague uma (board_delete) ou reaproveite o id de uma delas.` }
+    return { ok: false, error: `This lesson already has ${MAX_TABLES} tables. Delete one (board_delete) or reuse the id of one of them.` }
   }
   const n = table.columns.length
   const long = table.rows.findIndex((l) => l.length > n)
-  if (long >= 0)
-    return { ok: false, error: `A linha ${long + 1} tem ${table.rows[long].length} células, mas o cabeçalho tem ${n} colunas.` }
+  if (long >= 0) return { ok: false, error: `Row ${long + 1} has ${table.rows[long].length} cells, but the header has ${n} columns.` }
   const lines = table.rows.map((l) => [...l, ...Array<string>(n - l.length).fill('')])
   const created: Table = { ...table, columns: [...table.columns], rows: lines }
   const tables = existing ? state.tables.map((t) => (t.id === table.id ? created : t)) : [...state.tables, created]

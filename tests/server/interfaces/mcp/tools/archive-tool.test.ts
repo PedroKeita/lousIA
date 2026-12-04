@@ -65,7 +65,7 @@ describe('board_archive', () => {
     const f = fakeArchive()
     const client = await connect(f.archive)
     const r = await client.callTool({ name: 'board_archive', arguments: { action: 'delete', all: true } })
-    expect(text(r)).toMatch(/Apagadas 1 aulas/)
+    expect(text(r)).toMatch(/Deleted 1 archived lessons/)
     expect(f.deleted).toEqual(['*'])
   })
 

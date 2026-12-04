@@ -52,7 +52,7 @@ export function createMcpRoute(create: () => McpServer) {
       res.writeHead(sessionId ? 404 : 400, { 'Content-Type': 'application/json' }).end(
         JSON.stringify({
           jsonrpc: '2.0',
-          error: { code: -32000, message: sessionId ? 'Sessão expirada; refaça a conexão.' : 'Envie initialize primeiro.' },
+          error: { code: -32000, message: sessionId ? 'Session expired; reconnect.' : 'Send initialize first.' },
           id: null,
         }),
       )
@@ -64,7 +64,7 @@ export function createMcpRoute(create: () => McpServer) {
       enableJsonResponse: true, // plain JSON answers (the bridge does not need streaming)
       onsessioninitialized: (id) => {
         sessions.set(id, transport)
-        log(`cliente MCP conectado por HTTP (sessão ${id.slice(0, 8)}; ${sessions.size} ativa(s))`)
+        log(`MCP client connected over HTTP (session ${id.slice(0, 8)}; ${sessions.size} active)`)
       },
     })
     transport.onclose = () => {

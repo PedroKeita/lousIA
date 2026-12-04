@@ -12,7 +12,7 @@ export interface ArchiveAccess {
 }
 
 const itemLine = (item: ArchiveItem, i: number) =>
-  `${i + 1}. ${item.title ?? 'sem título'} (salva em ${item.savedAt.slice(0, 10)}) — arquivo: ${item.name}`
+  `${i + 1}. ${item.title ?? 'untitled'} (saved ${item.savedAt.slice(0, 10)}) — file: ${item.name}`
 
 /** Lists or permanently deletes archived lessons. Deleting needs a name from the listing, or all: true. */
 export function registerArchiveTool(server: McpServer, archive: ArchiveAccess): void {
@@ -29,16 +29,14 @@ export function registerArchiveTool(server: McpServer, archive: ArchiveAccess): 
     async ({ action, file, all }) => {
       if (action === 'list') {
         const items = await archive.list()
-        return ok(items.length ? items.map(itemLine).join('\n') : 'Nenhuma aula arquivada.')
+        return ok(items.length ? items.map(itemLine).join('\n') : 'No archived lessons.')
       }
-      if (all) return ok(`Apagadas ${await archive.deleteAll()} aulas arquivadas. Não há como desfazer.`)
-      if (!file) return error('Informe o arquivo (veja com action "list") ou all: true. Nada foi apagado.')
+      if (all) return ok(`Deleted ${await archive.deleteAll()} archived lessons. This cannot be undone.`)
+      if (!file) return error('Give the file (see action "list") or all: true. Nothing was deleted.')
       try {
-        if (!(await archive.delete(file))) return error(`Não encontrei '${file}' no histórico. Use action "list" para ver os nomes.`)
+        if (!(await archive.delete(file))) return error(`'${file}' is not in the archive. Use action "list" to see the names.`)
       } catch (err) {
-        return error(
-          `Não consegui apagar '${file}' (${err instanceof Error ? err.message : String(err)}). O arquivo continua no histórico.`,
-        )
+        return error(`Could not delete '${file}' (${err instanceof Error ? err.message : String(err)}). The file is still in the archive.`)
       }
       return ok(`Aula arquivada '${file}' apagada de vez.`)
     },

@@ -106,7 +106,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     await call('board_step', { notes: [{ text: 'HTTP', style: 'keyword' }] })
 
     expect(r.isError).toBeFalsy()
-    expect(text(r)).toContain('3/12 nós')
+    expect(text(r)).toContain('3/12 nodes')
     expect(text(r)).not.toContain('http://localhost:5175') // short answers: the address only comes with board_clear
     const last = views.at(-1)!
     expect(last.title).toBe('API REST')
@@ -152,7 +152,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       expect(text(r1)).not.toMatch(/Aviso/)
       const r2 = await call('board_step', { notes: [{ text: 'Outro', style: 'keyword', size: 'title' }] })
       expect(r2.isError).toBeFalsy()
-      expect(text(r2)).toMatch(/Aviso: já existe um texto "title"/)
+      expect(text(r2)).toMatch(/Warning: this lesson already has a "title" text/)
     })
   })
 
@@ -172,9 +172,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       await call('board_step', { notes: [{ id: 'http', text: 'HTTP', style: 'keyword' }] })
       const r = await call('board_delete', { ids: ['banco', 'http', 'nao_existe'] })
       expect(r.isError).toBeFalsy()
-      expect(text(r)).toMatch(
-        /Apagados: banco, http\. 1 ligação\(ões\) removida\(s\) junto\. Aviso: estes ids não existem na lousa: nao_existe\./,
-      )
+      expect(text(r)).toMatch(/Deleted: banco, http\. 1 edge\(s\) removed with it\. Warning: these ids are not on the board: nao_existe\./)
       const v = views.at(-1)!
       expect(v.nodes.map((n) => n.id)).toEqual(['cliente', 'api'])
       expect(v.edges.map((l) => `${l.from}>${l.to}`)).toEqual(['cliente>api'])
@@ -184,7 +182,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     it('only unknown ids: not an error', async () => {
       const r = await call('board_delete', { ids: ['x'] })
       expect(r.isError).toBeFalsy()
-      expect(text(r)).toMatch(/Nada foi apagado\. Aviso/)
+      expect(text(r)).toMatch(/Nothing was deleted\. Warning/)
     })
 
     it('after deleting, the id can be reused', async () => {
@@ -218,14 +216,14 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
 
     it('em imagem, texto vira a legenda; tamanho/cor geram aviso', async () => {
       const r = await call('board_edit', { id: 'fig', text: 'Nova legenda', color: 'red' })
-      expect(text(r)).toMatch(/Imagem 'fig' alterado\(a\)\. Aviso: Imagens não têm cor/)
+      expect(text(r)).toMatch(/Image 'fig' changed\. Warning: Images have no colour/)
       expect(views.at(-1)!.nodes.find((n) => n.id === 'fig')!.label).toBe('Nova legenda')
     })
 
     it('clear errors: unknown id, nothing to change, long node label', async () => {
-      expect(text(await call('board_edit', { id: 'xyz', text: 'a' }))).toMatch(/'xyz' não está na lousa/)
+      expect(text(await call('board_edit', { id: 'xyz', text: 'a' }))).toMatch(/'xyz' is not on the board/)
       expect(text(await call('board_edit', { id: 'api' }))).toMatch(/ao menos um de/)
-      expect(text(await call('board_edit', { id: 'api', text: 'um dois três quatro cinco' }))).toMatch(/4 palavras/)
+      expect(text(await call('board_edit', { id: 'api', text: 'um dois três quatro cinco' }))).toMatch(/4 words/)
     })
   })
 
@@ -269,7 +267,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     })
 
     it('an empty board says it is empty', async () => {
-      expect(text(await call('board_read', {}))).toMatch(/vazia/)
+      expect(text(await call('board_read', {}))).toMatch(/empty/)
     })
 
     it('summarizes title, elements, edges, notes and what each markup covers/touches', async () => {
@@ -287,13 +285,13 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       await store.replaceMarkups(lessonId, [mark('c1', ['api'], ['cliente', 'fantasma']), mark('t1', [], [], 'isso aqui?')])
 
       const r = text(await call('board_read', { detail: 'full' }))
-      expect(r).toMatch(/Título: API REST/)
+      expect(r).toMatch(/Title: API REST/)
       expect(r).toMatch(/- api: "API" \(process\)/)
       expect(r).toMatch(/- cliente → api \("pede"\)/)
       expect(r).toMatch(/- http: "HTTP" \(keyword, medium\)/)
-      expect(r).toMatch(/desenho à mão; cobre: api; toca: cliente; perto: —/)
+      expect(r).toMatch(/hand drawing; covers: api; touches: cliente; near: —/)
       expect(r).not.toMatch(/fantasma/)
-      expect(r).toMatch(/texto escrito; com o texto "isso aqui\?"; cobre: —; toca: —; perto: —; não está sobre nenhum elemento/)
+      expect(r).toMatch(/written text; with the text "isso aqui\?"; covers: —; touches: —; near: —; is not over any element/)
     })
 
     it('lists the NEWEST first, with near and the anchor from when it was drawn', async () => {
@@ -312,9 +310,9 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       ])
       const lines = text(await call('board_read', {}))
         .split(/\r?\n/)
-        .filter((l) => l.startsWith('- ') && l.includes('perto:'))
-      expect(lines[0]).toMatch(/^- \(MAIS RECENTE\) desenho à mão; cobre: —; toca: —; perto: other; quando foi desenhada marcava: jesus$/)
-      expect(lines[1]).toMatch(/^- desenho à mão; cobre: other; toca: —; perto: —$/)
+        .filter((l) => l.startsWith('- ') && l.includes('near:'))
+      expect(lines[0]).toMatch(/^- \(NEWEST\) hand drawing; covers: —; touches: —; near: other; when drawn it marked: jesus$/)
+      expect(lines[1]).toMatch(/^- hand drawing; covers: other; touches: —; near: —$/)
     })
 
     it('an id this instance does not know yet is NOT dropped (it shows up when the element arrives)', async () => {
@@ -323,7 +321,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       expect(store.getState().markups[0].covers).toEqual(['jesus'])
       expect(text(await call('board_read', {}))).not.toMatch(/jesus/)
       await call('board_step', { nodes: [{ id: 'jesus', label: 'Retrato', kind: 'concept' }] })
-      expect(text(await call('board_read', {}))).toMatch(/cobre: jesus/)
+      expect(text(await call('board_read', {}))).toMatch(/covers: jesus/)
     })
 
     it('markups go into the snapshot, ignore another lesson and do not republish when nothing changed', async () => {
@@ -381,7 +379,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     })
 
     it('clear errors: errado equal to certo, invalid language', async () => {
-      expect(text(await call('board_correction', { wrong: 'Hola', right: 'Hola', language: 'es' }))).toMatch(/são iguais/)
+      expect(text(await call('board_correction', { wrong: 'Hola', right: 'Hola', language: 'es' }))).toMatch(/are the same/)
       expect((await call('board_correction', { wrong: 'a', right: 'b', language: 'fr' })).isError).toBe(true)
     })
 
@@ -392,7 +390,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       expect(read).toMatch(/- c1 \[es\]: "Yo soy 20 años" → "Tengo 20 años"/)
       expect(read).toMatch(/- v1 \[es\]: sin embargo = porém/)
       expect((await call('board_highlight', { id: 'c1' })).isError).toBeFalsy()
-      expect(text(await call('board_delete', { ids: ['c1', 'v1'] }))).toMatch(/Apagados: c1, v1/)
+      expect(text(await call('board_delete', { ids: ['c1', 'v1'] }))).toMatch(/Deleted: c1, v1/)
       expect(views.at(-1)!.corrections).toEqual([])
       expect(views.at(-1)!.areas.corrections).toBeUndefined()
     })
@@ -420,21 +418,21 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       const before = views.at(-1)!
       const r = await call('board_hide', { ids: ['api', 'http', 'fantasma'] })
       expect(r.isError).toBeFalsy()
-      expect(text(r)).toMatch(/Esconder: api, http\. Aviso: estes ids não existem na lousa: fantasma\. Escondidos agora: api, http\./)
+      expect(text(r)).toMatch(/Hidden: api, http\. Warning: these ids are not on the board: fantasma\. Hidden now: api, http\./)
       const after = views.at(-1)!
       expect(after.hidden).toEqual(['api', 'http'])
       // identical layout: the "?" takes the place of the real content
       expect(after.nodes.map((n) => [n.id, n.x, n.y, n.w, n.h])).toEqual(before.nodes.map((n) => [n.id, n.x, n.y, n.w, n.h]))
       expect(after.nodes.find((n) => n.id === 'api')!.label).toBe('Servidor da API') // the server keeps the real one
 
-      expect(text(await call('board_reveal', { ids: ['api'] }))).toMatch(/Revelar: api\. Escondidos agora: http\./)
-      expect(text(await call('board_reveal', { ids: 'all' }))).toMatch(/Escondidos agora: nenhum\./)
+      expect(text(await call('board_reveal', { ids: ['api'] }))).toMatch(/Revealed: api\. Hidden now: http\./)
+      expect(text(await call('board_reveal', { ids: 'all' }))).toMatch(/Hidden now: none\./)
       expect(views.at(-1)!.hidden).toEqual([])
     })
 
     it('board_read warns what is hidden; deleting and clearing remove it from the hidden list', async () => {
       await call('board_hide', { ids: ['http'] })
-      expect(text(await call('board_read', { detail: 'full' }))).toMatch(/Escondidos na prova \(1\): http — o usuário vê "\?"/)
+      expect(text(await call('board_read', { detail: 'full' }))).toMatch(/Hidden for the exam \(1\): http — the user sees "\?"/)
       await call('board_delete', { ids: ['http'] })
       expect(views.at(-1)!.hidden).toEqual([])
       await call('board_hide', { ids: ['api'] })
@@ -463,11 +461,11 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     const short = text(await call('board_read', {}))
     const full = text(await call('board_read', { detail: 'full' }))
     expect(short.split(/\r?\n/).slice(0, 3)).toEqual([
-      'Título: API REST · 2 nós, 1 ligações',
-      'Nós: cliente "Cliente"; api "API"',
-      'Anotações: http "HTTP"',
+      'Title: API REST · 2 nodes, 1 edges',
+      'Nodes: cliente "Cliente"; api "API"',
+      'Notes: http "HTTP"',
     ])
-    expect(short).toMatch(/\(MAIS RECENTE\) desenho à mão; cobre: api/)
+    expect(short).toMatch(/\(NEWEST\) hand drawing; covers: api/)
     expect(short.length).toBeLessThan(full.length)
   })
 
@@ -491,7 +489,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
         zoom: 'all',
       })
       expect(r.isError).toBeFalsy()
-      expect(text(r)).toBe('ok · ids: cliente, api, note_1, verbos · 2/12 nós')
+      expect(text(r)).toBe('ok · ids: cliente, api, note_1, verbos · 2/12 nodes')
       expect(views).toHaveLength(n + 1) // one snapshot, one layout
       expect(views.at(-1)!.notes.map((x) => x.id)).toEqual(['note_1', 'verbos'])
       expect(commands).toEqual([
@@ -508,14 +506,14 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
         edges: [{ from: 'a', to: 'nao_existe' }],
       })
       expect(r1.isError).toBe(true)
-      expect(text(r1)).toMatch(/^Nada foi aplicado\. nodes\/edges: .*'nao_existe' não existe/)
+      expect(text(r1)).toMatch(/^Nothing was applied\. nodes\/edges: .*'nao_existe' does not exist/)
       const r2 = await call('board_step', {
         nodes: [{ id: 'a', label: 'A', kind: 'concept' }],
         notes: [{ id: 'a', text: 'x', style: 'list' }],
       })
-      expect(text(r2)).toMatch(/notes\[0\]: O id 'a' já está em uso/)
+      expect(text(r2)).toMatch(/notes\[0\]: The id 'a' is already on the board/)
       const r3 = await call('board_step', { nodes: [{ id: 'a', label: 'A', kind: 'concept' }], highlight: 'b' })
-      expect(text(r3)).toMatch(/highlight: o id 'b' não está na lousa/)
+      expect(text(r3)).toMatch(/highlight: the id 'b' is not on the board/)
       expect(store.getState()).toBe(before)
       expect((await call('board_step', {})).isError).toBe(true)
     })
@@ -539,14 +537,14 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       await call('board_step', { notes: [{ id: 'http', text: 'HTTP', style: 'keyword' }] })
       const r = await call('board_zoom', { target: 'banco' })
       expect(r.isError).toBe(true)
-      expect(text(r)).toMatch(/'banco' não está na lousa. Ids existentes: http/)
+      expect(text(r)).toMatch(/'banco' is not on the board. Existing ids: http/)
     })
   })
 
   it('a rule error comes back with isError and a message for Claude to fix it', async () => {
     const r = await call('board_step', { nodes: [{ id: 'a', label: 'A', kind: 'concept' }], edges: [{ from: 'a', to: 'b' }] })
     expect(r.isError).toBe(true)
-    expect(text(r)).toContain("o id 'b' não existe")
+    expect(text(r)).toContain("id 'b' does not exist")
     expect(views).toHaveLength(0)
   })
 
@@ -566,7 +564,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
         size: 'medium',
       })
       expect(r.isError).toBeFalsy()
-      expect(text(r)).toMatch(/Imagem 'sol' na lousa \(260×130\)/)
+      expect(text(r)).toMatch(/Image 'sol' on the board \(260×130\)/)
       const edge = await call('board_step', {
         nodes: [{ id: 'terra', label: 'Terra', kind: 'concept' }],
         edges: [{ from: 'terra', to: 'sol', label: 'orbita' }],
@@ -593,7 +591,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
       downloaded.length = 0
       const r = await call('board_image', { id: 'sol', source: 'https://upload.wikimedia.org/sol.png', caption: 'Sol' })
       expect(r.isError).toBe(true)
-      expect(text(r)).toMatch(/O id 'sol' já está em uso/)
+      expect(text(r)).toMatch(/The id 'sol' is already on the board/)
       expect(downloaded).toHaveLength(0)
     })
 
@@ -618,7 +616,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
         caption: 'Extra',
       })
       expect(r.isError).toBe(true)
-      expect(text(r)).toMatch(/imagens contam/)
+      expect(text(r)).toMatch(/images count/)
     })
   })
 
@@ -627,6 +625,6 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     expect((await call('board_step', { nodes })).isError).toBeFalsy()
     const r = await call('board_step', { nodes: [{ id: 'extra', label: 'Extra', kind: 'concept' }] })
     expect(r.isError).toBe(true)
-    expect(text(r)).toMatch(/limite 12/)
+    expect(text(r)).toMatch(/limit 12/)
   })
 })

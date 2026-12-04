@@ -15,15 +15,15 @@ export async function openVault(env = process.env.LOUSA_OBSIDIAN): Promise<Resul
     return {
       ok: false,
       error:
-        'O cofre do Obsidian não está configurado. Defina LOUSA_OBSIDIAN com o caminho do cofre na configuração do servidor (ex.: "C:\\\\Users\\\\voce\\\\Documents\\\\MeuCofre").',
+        'The Obsidian vault is not set. Set LOUSA_OBSIDIAN to the vault path in the server configuration (e.g. "C:\\\\Users\\\\you\\\\Documents\\\\MyVault").',
     }
   }
   try {
     const root = await realpath(resolve(env.trim()))
-    if (!(await lstat(root)).isDirectory()) return { ok: false, error: `LOUSA_OBSIDIAN não é uma pasta: ${env}` }
+    if (!(await lstat(root)).isDirectory()) return { ok: false, error: `LOUSA_OBSIDIAN is not a folder: ${env}` }
     return { ok: true, value: root }
   } catch {
-    return { ok: false, error: `Não encontrei o cofre em "${env}". Confira LOUSA_OBSIDIAN.` }
+    return { ok: false, error: `No vault found at "${env}". Check LOUSA_OBSIDIAN.` }
   }
 }
 
@@ -159,7 +159,7 @@ export async function saveToVault(
   await mkdir(png ? attachments : dir, { recursive: true })
   const realRoot = await realpath(root)
   for (const p of png ? [dir, attachments] : [dir]) {
-    if (!isInside(realRoot, await realpath(p))) return { ok: false, error: `A pasta ${p} aponta para fora do cofre; não vou gravar nela.` }
+    if (!isInside(realRoot, await realpath(p))) return { ok: false, error: `The folder ${p} points outside the vault; not writing to it.` }
   }
   const base = safeFileName(baseName)
   let noteName = base

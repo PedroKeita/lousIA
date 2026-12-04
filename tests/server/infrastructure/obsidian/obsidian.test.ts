@@ -170,7 +170,7 @@ describe('Obsidian', () => {
       const r = await call('obsidian_save_lesson', { summary: 'Resumo curto.' })
       expect(r.isError).toBeFalsy()
       expect(r.content[0].text).toMatch(
-        /LousIA\/2026-12-01 - Fotossíntese\.md com a imagem da lousa \(LousIA\/anexos\/2026-12-01 - Fotossíntese\.png\)/,
+        /LousIA\/2026-12-01 - Fotossíntese\.md with the board image \(LousIA\/anexos\/2026-12-01 - Fotossíntese\.png\)/,
       )
       const note = await readFile(join(vault, 'LousIA', '2026-12-01 - Fotossíntese.md'), 'utf8')
       expect(note).toMatch(/!\[\[2026-12-01 - Fotossíntese\.png\]\]/)
@@ -194,13 +194,13 @@ describe('Obsidian', () => {
       await setup(false)
       const r = (await client.callTool({ name: 'board_view', arguments: {} })) as { isError?: boolean; content: { text: string }[] }
       expect(r.isError).toBe(true)
-      expect(r.content[0].text).toMatch(/página da lousa não estava aberta/)
+      expect(r.content[0].text).toMatch(/board page was not open/)
     })
 
     it('without an open page: saves without the image and warns', async () => {
       await setup(false)
       const r = await call('obsidian_save_lesson', {})
-      expect(r.content[0].text).toMatch(/sem imagem: a página da lousa não estava aberta/)
+      expect(r.content[0].text).toMatch(/no image: the board page was not open/)
     })
   })
 

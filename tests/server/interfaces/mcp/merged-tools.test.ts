@@ -40,7 +40,7 @@ describe('merged tools', () => {
       nodes: [{ id: 'a', label: 'A', kind: 'concept' }],
       tables: [{ id: 't', columns: ['', 'A'], rows: [['x', '1', '2', '3']] }],
     })
-    expect(r.content[0].text).toMatch(/^Nada foi aplicado\. tables\[0\]:/)
+    expect(r.content[0].text).toMatch(/^Nothing was applied\. tables\[0\]:/)
     expect(store.getState().nodes).toEqual([])
   })
 

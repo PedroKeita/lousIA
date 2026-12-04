@@ -98,7 +98,7 @@ export class Deck {
     try {
       const parsed = StorageFileSchema.safeParse(migrateDeckFile(JSON.parse(await readFile(this.file, 'utf8'))))
       if (parsed.success) return parsed.data.cards
-      log('flashcards.json inválido; mantendo o arquivo e começando um baralho vazio em memória')
+      log('flashcards.json is invalid; keeping the file and starting an empty deck in memory')
     } catch {
       /* no file yet */
     }

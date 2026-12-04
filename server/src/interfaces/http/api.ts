@@ -53,8 +53,8 @@ export interface ApiOptions {
 
 /** POST /api/export/<request>: the page delivers the board PNG requested by obsidian_save_lesson. */
 async function receivePng(req: IncomingMessage, res: ServerResponse, request: string, port: number, dir: string | null): Promise<void> {
-  if (!dir) return json(res, 503, { error: 'Exportação indisponível.' })
-  if (!isAllowedOrigin(req.headers.origin, port)) return json(res, 403, { error: 'Origem não permitida.' })
+  if (!dir) return json(res, 503, { error: 'Export unavailable.' })
+  if (!isAllowedOrigin(req.headers.origin, port)) return json(res, 403, { error: 'Origin not allowed.' })
   if (req.headers['content-type'] !== 'image/png') return json(res, 415, { error: 'Envie image/png.' })
   let png: Buffer
   try {
@@ -62,7 +62,7 @@ async function receivePng(req: IncomingMessage, res: ServerResponse, request: st
   } catch {
     return json(res, 413, { error: 'Imagem grande demais.' })
   }
-  if (!PNG_MAGIC.every((b, i) => png[i] === b)) return json(res, 400, { error: 'Não é um PNG.' })
+  if (!PNG_MAGIC.every((b, i) => png[i] === b)) return json(res, 400, { error: 'Not a PNG.' })
   await mkdir(dir, { recursive: true })
   const destination = exportFilePath(dir, request)
   await writeFile(`${destination}.tmp`, png)
@@ -86,7 +86,7 @@ export async function handleApi(
     return true
   }
   if (!deck) {
-    json(res, 503, { error: 'Flashcards indisponíveis nesta instância.' })
+    json(res, 503, { error: 'Flashcards unavailable in this instance.' })
     return true
   }
 
@@ -107,7 +107,7 @@ export async function handleApi(
   const answer = /^\/api\/flashcards\/([a-f0-9]{16})\/answer$/.exec(url.pathname)
   if (req.method === 'POST' && answer) {
     if (!isAllowedOrigin(req.headers.origin, port)) {
-      json(res, 403, { error: 'Origem não permitida.' })
+      json(res, 403, { error: 'Origin not allowed.' })
       return true
     }
     if (!String(req.headers['content-type']).startsWith('application/json')) {
@@ -118,7 +118,7 @@ export async function handleApi(
     try {
       body = await readBody(req)
     } catch {
-      json(res, 400, { error: 'Corpo inválido.' })
+      json(res, 400, { error: 'Invalid body.' })
       return true
     }
     const parsed = AnswerSchema.safeParse(body)
@@ -127,12 +127,12 @@ export async function handleApi(
       return true
     }
     const schedule = await deck.reply(answer[1], parsed.data.answer)
-    if (!schedule) json(res, 404, { error: 'Card não encontrado.' })
+    if (!schedule) json(res, 404, { error: 'Card not found.' })
     else json(res, 200, { schedule })
     return true
   }
 
-  log(`rota de API desconhecida: ${req.method} ${url.pathname}`)
+  log(`unknown API route: ${req.method} ${url.pathname}`)
   json(res, 404, { error: 'Rota desconhecida.' })
   return true
 }

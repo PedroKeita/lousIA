@@ -127,7 +127,7 @@ describe('Persistencia', () => {
     const r = (await restarted.client.callTool({ name: 'board_clear', arguments: { title: 'Planetas' } })) as {
       content: { text: string }[]
     }
-    expect(r.content[0].text).toMatch(/arquivada no histórico/)
+    expect(r.content[0].text).toMatch(/previous lesson was archived/)
     const archive = await readdir(join(dir, 'historico'))
     expect(archive).toHaveLength(1)
     expect(archive[0]).toMatch(/_sistema-solar\.json$/)

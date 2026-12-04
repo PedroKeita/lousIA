@@ -34,7 +34,7 @@ function sizeOf(view: BoardView, id: string): Result<{ w: number; h: number }> {
   if (note) return { ok: true, value: { w: NOTES_W, h: noteHeight(note.text) } }
   const table = tableBox(view, id)
   if (table) return { ok: true, value: { w: table.w, h: table.h } }
-  return { ok: false, error: `O id '${id}' não está na lousa.` }
+  return { ok: false, error: `The id '${id}' is not on the board.` }
 }
 
 /** Table: the grid (without the title); its position already comes computed in the view. */
@@ -59,11 +59,11 @@ function targetBox(view: BoardView, id: string): Result<Rect> {
   if (note)
     return {
       ok: false,
-      error: `A anotação '${id}' ainda está no empilhamento automático. Mova-a primeiro com place, e depois use ela como referência.`,
+      error: `The note '${id}' is still in the automatic stack. Move it first with place, then use it as a reference.`,
     }
   const table = tableBox(view, id)
   if (table) return { ok: true, value: table }
-  return { ok: false, error: `O alvo '${id}' não está na lousa.` }
+  return { ok: false, error: `The target '${id}' is not on the board.` }
 }
 
 /** Computes the element's position (top-left corner, in page coordinates) for the destination. */
@@ -77,7 +77,7 @@ export function resolvePosition(view: BoardView, id: string, destination: Destin
     return { ok: true, value: { x: Math.round(box.x + p.x * box.w - w / 2), y: Math.round(box.y + p.y * box.h - h / 2) } }
   }
   const targetId = 'next_to' in destination ? destination.next_to : destination.below
-  if (targetId === id) return { ok: false, error: 'Um elemento não pode ficar em relação a ele mesmo.' }
+  if (targetId === id) return { ok: false, error: 'An element cannot be placed relative to itself.' }
   const target = targetBox(view, targetId)
   if (!target.ok) return target
   const t = target.value

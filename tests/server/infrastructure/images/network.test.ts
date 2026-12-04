@@ -35,7 +35,7 @@ describe('validarUrl / enderecoPublico', () => {
   ])('recusa endereço local/privado: %s', (url) => {
     const r = validateUrl(url)
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/privados/)
+    if (!r.ok) expect(r.error).toMatch(/private/)
   })
 
   it('recusa outros protocolos e credenciais', () => {
@@ -95,13 +95,13 @@ describe('baixarImagem', () => {
     expect((await downloadImage(`${base}/redirect`, opts)).ok).toBe(true)
     const r = await downloadImage(`${base}/redirect-private`, opts)
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/privados/)
+    if (!r.ok) expect(r.error).toMatch(/private/)
   })
 
   it('cuts off a file over 5 MB', async () => {
     const r = await downloadImage(`${base}/big.png`, opts)
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/limite 5 MB/)
+    if (!r.ok) expect(r.error).toMatch(/limit 5 MB/)
   })
 
   it('respeita o timeout', async () => {
@@ -113,7 +113,7 @@ describe('baixarImagem', () => {
   it('refuses a domain that resolves to a private IP (DNS protection)', async () => {
     const r = await downloadImage(`${base}/ok.png`, { resolver: resolveTo('127.0.0.1') })
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/privados/)
+    if (!r.ok) expect(r.error).toMatch(/private/)
   })
 
   it('refuses if ANY resolved address is private', async () => {
@@ -169,7 +169,7 @@ describe('Wikimedia thumbnail fallback', () => {
       requests.length = 0
       const r = await downloadImage(`http://upload.wikimedia.org:${port}/wikipedia/commons/thumb/a/ab/Lua.png/1000px-Lua.png`, opts)
       expect(r.ok).toBe(false)
-      if (!r.ok) expect(r.error).toMatch(/larguras padrão da Wikimedia \(960, 1280, 500 px\)/)
+      if (!r.ok) expect(r.error).toMatch(/standard Wikimedia widths \(960, 1280, 500 px\)/)
       expect(requests).toHaveLength(4)
     })
 

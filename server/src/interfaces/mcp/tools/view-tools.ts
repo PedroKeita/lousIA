@@ -34,7 +34,7 @@ function registerHighlight({ server, store }: ToolContext): void {
       inputSchema: {
         id: ELEMENT_ID,
         style: z.enum(HIGHLIGHT_STYLES).default('circle'),
-        place: PLACE.optional().describe('circula um ponto dentro do elemento'),
+        place: PLACE.optional().describe('circles a point inside the element'),
         x: z.number().min(0).max(1).optional(),
         y: z.number().min(0).max(1).optional(),
         radius: z.number().min(0.02).max(0.5).default(0.15),
@@ -51,7 +51,7 @@ function registerHighlight({ server, store }: ToolContext): void {
       if (!point) return error('Para circular um ponto dentro do elemento, informe place (ex.: "top_right") ou x e y entre 0 e 1.')
       await store.sendCommand({ type: 'circle', id, x: point.x, y: point.y, radius })
       return ok(
-        `Circulando um ponto dentro de '${id}' (${place ?? `x=${point.x}, y=${point.y}`}). Se não estiver no lugar certo, diga o ajuste (ex.: "um pouco mais à direita") e circule de novo.`,
+        `Circling a point inside '${id}' (${place ?? `x=${point.x}, y=${point.y}`}). If it is off, work out the adjustment (e.g. "a bit more to the right") and circle again.`,
       )
     },
   )
@@ -81,17 +81,17 @@ function registerZoom({ server, store }: ToolContext): void {
       description: ZOOM_DESC,
       annotations: { readOnlyHint: true },
       inputSchema: {
-        target: ELEMENT_ID.describe('id ou "all"'),
-        level: z.number().min(MIN_ZOOM_LEVEL).max(MAX_ZOOM_LEVEL).optional().describe('zoom exato: 1 = 100%, 2 = 200%'),
+        target: ELEMENT_ID.describe('id or "all"'),
+        level: z.number().min(MIN_ZOOM_LEVEL).max(MAX_ZOOM_LEVEL).optional().describe('exact zoom: 1 = 100%, 2 = 200%'),
       },
     },
     async ({ target, level }) => {
       const ids = allIds(store.getState())
-      if (target !== 'all' && !ids.includes(target)) return error(`${unknownIdError(target, ids)} Use "all" para ver a lousa inteira.`)
+      if (target !== 'all' && !ids.includes(target)) return error(`${unknownIdError(target, ids)} Use "all" to see the whole board.`)
       await store.sendCommand({ type: 'camera', target, ...(level !== undefined ? { level } : {}) })
       const how = level !== undefined ? ` no zoom ${Math.round(level * 100)}%` : ''
       return ok(
-        target === 'all' ? `Mostrando a lousa inteira${how}.` : `Aproximando '${target}'${how} (o enquadramento automático volta em 15 s).`,
+        target === 'all' ? `Showing the whole board${how}.` : `Zooming in on '${target}'${how} (automatic framing returns in 15 s).`,
       )
     },
   )
@@ -105,12 +105,9 @@ function registerScreenshot({ server, store, exportsDir, pngWaitMs }: ToolContex
       annotations: { readOnlyHint: true },
     },
     async () => {
-      if (!exportsDir) return error('Não consigo capturar a lousa agora (pasta de exportação indisponível).')
+      if (!exportsDir) return error('Cannot capture the board right now (export folder unavailable).')
       const png = await requestPng(store, exportsDir, pngWaitMs)
-      if (!png)
-        return error(
-          'Não consegui capturar a lousa: a página da lousa não estava aberta. Peça ao usuário para abrir http://localhost:5175.',
-        )
+      if (!png) return error('Could not capture the board: the board page was not open. Ask the user to open http://localhost:5175.')
       return { content: [{ type: 'image' as const, data: Buffer.from(png).toString('base64'), mimeType: 'image/png' }] }
     },
   )

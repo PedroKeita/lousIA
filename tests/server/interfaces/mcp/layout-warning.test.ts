@@ -37,7 +37,7 @@ describe('Claude learns about overlaps from the page', () => {
       ]),
     )
     const r = await call('board_step', step)
-    expect(r.content[0].text).toMatch(/Atenção, sobreposição na lousa: 'sol' e 'dica' \(\d+%\)/)
+    expect(r.content[0].text).toMatch(/Warning, overlap on the board: 'sol' and 'dica' \(\d+%\)/)
   })
 
   it('no warning when nothing overlaps', async () => {
@@ -65,7 +65,7 @@ describe('Claude learns about overlaps from the page', () => {
       { id: 'sol', x: 0, y: 0, w: 100, h: 80 },
       { id: 'dica', x: 0, y: 0, w: 100, h: 80 },
     ])
-    expect((await call('board_read', {})).content[0].text).toMatch(/sobreposição na lousa: 'sol' e 'dica' \(100%\)/)
+    expect((await call('board_read', {})).content[0].text).toMatch(/overlap on the board: 'sol' and 'dica' \(100%\)/)
   })
 
   it('a report for another lesson is ignored', async () => {
@@ -76,6 +76,6 @@ describe('Claude learns about overlaps from the page', () => {
 
   it('lists at most 3 overlaps and says how many more there are', () => {
     const overlaps = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ a: id, b: 'z', ratio: 0.5 }))
-    expect(formatOverlaps(overlaps)).toMatch(/'c' e 'z' \(50%\) e mais 2\./)
+    expect(formatOverlaps(overlaps)).toMatch(/'c' and 'z' \(50%\) and 2 more\./)
   })
 })

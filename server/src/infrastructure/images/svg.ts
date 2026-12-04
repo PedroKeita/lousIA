@@ -24,7 +24,7 @@ export function sanitizeSvg(svg: string, limit = MAX_SVG_BYTES): Result<string> 
   const bytes = Buffer.byteLength(svg, 'utf8')
   if (bytes > limit)
     return { ok: false, error: `O SVG tem ${Math.ceil(bytes / 1024)} KB (limite ${Math.round(limit / 1024)} KB). Simplifique o desenho.` }
-  if (!/<svg[\s>]/i.test(svg)) return { ok: false, error: 'Envie um documento SVG começando com <svg ...>.' }
+  if (!/<svg[\s>]/i.test(svg)) return { ok: false, error: 'Send an SVG document starting with <svg ...>.' }
 
   const clean = DOMPurify.sanitize(svg, {
     USE_PROFILES: { svg: true, svgFilters: true },
@@ -37,9 +37,9 @@ export function sanitizeSvg(svg: string, limit = MAX_SVG_BYTES): Result<string> 
   // removes any href that is not an internal anchor
   const withoutHref = clean.replace(/\s(?:xlink:)?href\s*=\s*(["'])(?!#)[^"']*\1/gi, '')
 
-  if (!/<svg[\s>]/i.test(withoutHref)) return { ok: false, error: 'O SVG ficou vazio depois da limpeza. Use só formas, caminhos e texto.' }
+  if (!/<svg[\s>]/i.test(withoutHref)) return { ok: false, error: 'The SVG was empty after cleaning. Use only shapes, paths and text.' }
   if (FORBIDDEN.test(withoutHref) || EXTERNAL_HREF.test(withoutHref) || EXTERNAL_URL.test(withoutHref)) {
-    return { ok: false, error: 'O SVG contém conteúdo não permitido (script, eventos ou links/url externos).' }
+    return { ok: false, error: 'The SVG has content that is not allowed (scripts, events or external links/urls).' }
   }
   return { ok: true, value: withoutHref.startsWith('<svg') ? withDimensions(withNamespace(withoutHref)) : withoutHref }
 }

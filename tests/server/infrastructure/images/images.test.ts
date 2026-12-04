@@ -73,7 +73,7 @@ describe('detectarImagem', () => {
   it('refuses anything over 5 MB', () => {
     const r = detectImage(new Uint8Array(5 * 1024 * 1024 + 1))
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/limite 5 MB/)
+    if (!r.ok) expect(r.error).toMatch(/limit 5 MB/)
   })
 })
 

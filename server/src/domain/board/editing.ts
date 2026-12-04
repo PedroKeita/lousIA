@@ -90,7 +90,7 @@ const elementKind = (state: BoardState, id: string): EditResult['changed'] => {
 
 const unknownIdError = (state: BoardState, id: string): Result<EditResult> => ({
   ok: false,
-  error: `O id '${id}' não está na lousa. Ids existentes: ${allIds(state).join(', ') || '(nenhum)'}.`,
+  error: `The id '${id}' is not on the board. Existing ids: ${allIds(state).join(', ') || '(none)'}.`,
 })
 
 function editContent(state: BoardState, id: string, ed: EditRequest): Result<EditResult> {
@@ -113,20 +113,20 @@ function editContent(state: BoardState, id: string, ed: EditRequest): Result<Edi
       value: { state: { ...state, notes: state.notes.map((n) => (n.id === id ? created : n)) }, changed: 'note', warnings: [] },
     }
   }
-  return { ok: false, error: `O id '${id}' não está na lousa. Ids existentes: ${allIds(state).join(', ') || '(nenhum)'}.` }
+  return { ok: false, error: `The id '${id}' is not on the board. Existing ids: ${allIds(state).join(', ') || '(none)'}.` }
 }
 
 function editNode(state: BoardState, node: Node, ed: EditRequest): Result<EditResult> {
   const image = !!node.image
   const warnings: string[] = []
   if (ed.size || ed.adjust)
-    warnings.push(image ? 'O tamanho de imagens é fixo; tamanho ignorado.' : 'Nós têm tamanho automático; tamanho ignorado.')
-  if (image && ed.color) warnings.push('Imagens não têm cor; cor ignorada.')
+    warnings.push(image ? 'Images have a fixed size; size ignored.' : 'Nodes are sized automatically; size ignored.')
+  if (image && ed.color) warnings.push('Images have no colour; color ignored.')
   if (ed.text !== undefined) {
     const max = image ? CAPTION_MAX : LABEL_MAX
     if (ed.text.length > max)
-      return { ok: false, error: `Texto longo demais para ${image ? 'a legenda' : 'o rótulo do nó'} (máx. ${max} caracteres).` }
-    if (!image && words(ed.text) > 4) return { ok: false, error: 'Rótulo de nó com no máximo 4 palavras.' }
+      return { ok: false, error: `Text too long for ${image ? 'the caption' : 'the node label'} (max ${max} characters).` }
+    if (!image && words(ed.text) > 4) return { ok: false, error: 'A node label has at most 4 words.' }
   }
   const updated: Node = {
     ...node,

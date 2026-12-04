@@ -25,7 +25,7 @@ function registerLanguage({ register, store }: ToolContext): void {
       inputSchema: {
         wrong: z.string().trim().min(1).max(300),
         right: z.string().trim().min(1).max(300),
-        explanation: z.string().trim().min(1).max(300).optional().describe('regra em 1 linha, em português'),
+        explanation: z.string().trim().min(1).max(300).optional().describe("the rule in one line, in the user's language"),
         language: LANGUAGE,
         id: ID.optional(),
       },
@@ -34,7 +34,7 @@ function registerLanguage({ register, store }: ToolContext): void {
       respond(
         store,
         (s) => addCorrection(s, { wrong, right, language, ...(explanation ? { explanation } : {}), ...(id ? { id } : {}) }),
-        (s) => `Correção escrita (${language}); ${s.corrections.length} nesta aula.`,
+        (s) => `Correction written (${language}); ${s.corrections.length} in this lesson.`,
       ),
   )
 
@@ -54,7 +54,7 @@ function registerLanguage({ register, store }: ToolContext): void {
       respond(
         store,
         (s) => addVocabulary(s, { word, translation, example, language, ...(id ? { id } : {}) }),
-        (s) => `Vocabulário "${word}" na lousa; ${s.vocabulary.length} nesta aula.`,
+        (s) => `Vocabulary "${word}" on the board; ${s.vocabulary.length} in this lesson.`,
       ),
   )
 }
@@ -72,20 +72,18 @@ function registerFlashcards({ register, store, deck, boardUrl }: ToolContext): v
       },
     },
     async ({ extras }) => {
-      if (!deck) return error('Flashcards indisponíveis nesta instância.')
+      if (!deck) return error('Flashcards unavailable in this instance.')
       await store.settle()
       const s = store.getState()
       const cards = lessonCards(s, extras)
       if (cards.length === 0) {
-        return error(
-          'Esta aula ainda não tem vocabulário, correções nem conceitos ligados. Desenhe/explique algo antes, ou passe "extras".',
-        )
+        return error('This lesson has no vocabulary, corrections or linked concepts yet. Draw/explain something first, or pass "extras".')
       }
       const r = await deck.add(cards, s.title ?? 'Sem título')
       const countByType = (o: string) => cards.filter((c) => c.source === o).length
       return ok(
-        `Flashcards: ${r.created} novo(s) (${countByType('vocabulary')} vocabulário, ${countByType('correction')} correções, ${countByType('concept')} conceitos, ${countByType('extra')} extras; ${r.existing} já existiam). ` +
-          `Baralho: ${r.total} cards. Para revisar, o usuário clica em "Revisar" na lousa. Exportar para o Anki: ${boardUrl()}/api/flashcards.csv`,
+        `Flashcards: ${r.created} new (${countByType('vocabulary')} vocabulary, ${countByType('correction')} corrections, ${countByType('concept')} concepts, ${countByType('extra')} extras; ${r.existing} already existed). ` +
+          `Deck: ${r.total} cards. To review, the user clicks "Review" on the board. Export to Anki: ${boardUrl()}/api/flashcards.csv`,
       )
     },
   )
@@ -93,7 +91,7 @@ function registerFlashcards({ register, store, deck, boardUrl }: ToolContext): v
 
 function registerExam(ctx: ToolContext): void {
   ctx.register('exam')('board_hide', { description: EXAM_DESC, inputSchema: { ids: IDS } }, ({ ids }) =>
-    applyExam(ctx, (s) => hideElements(s, ids), 'esconder'),
+    applyExam(ctx, (s) => hideElements(s, ids), 'hide', 'Hidden'),
   )
 
   ctx.register('exam')(
@@ -102,22 +100,22 @@ function registerExam(ctx: ToolContext): void {
       description: REVEAL_DESC,
       inputSchema: { ids: z.union([z.literal('all'), IDS]) },
     },
-    ({ ids }) => applyExam(ctx, (s) => revealElements(s, ids), 'revelar'),
+    ({ ids }) => applyExam(ctx, (s) => revealElements(s, ids), 'reveal', 'Revealed'),
   )
 }
 
 /** Hide/reveal: applies and answers with what changed plus a warning for unknown ids. */
-async function applyExam({ store }: ToolContext, op: (s: BoardState) => ExamResult, verb: string): Promise<ToolResponse> {
+async function applyExam({ store }: ToolContext, op: (s: BoardState) => ExamResult, verb: string, done: string): Promise<ToolResponse> {
   let info: ExamResult | null = null
   const result = await store.apply((s) => {
     info = op(s)
     return { ok: true, value: info.state }
   })
-  if (!result.ok || !info) return error(`Não consegui ${verb}.`)
+  if (!result.ok || !info) return error(`Could not ${verb}.`)
   await store.whenPublished()
   const r: ExamResult = info
-  const parts = [r.changed.length ? `${verb[0].toUpperCase()}${verb.slice(1)}: ${r.changed.join(', ')}.` : `Nada para ${verb}.`]
-  if (r.missing.length) parts.push(`Aviso: estes ids não existem na lousa: ${r.missing.join(', ')}.`)
-  parts.push(`Escondidos agora: ${result.value.hidden.join(', ') || 'nenhum'}.`)
+  const parts = [r.changed.length ? `${done}: ${r.changed.join(', ')}.` : `Nothing to ${verb}.`]
+  if (r.missing.length) parts.push(`Warning: these ids are not on the board: ${r.missing.join(', ')}.`)
+  parts.push(`Hidden now: ${result.value.hidden.join(', ') || 'none'}.`)
   return ok(parts.join(' '))
 }

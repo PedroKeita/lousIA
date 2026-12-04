@@ -22,14 +22,13 @@ export async function readLocalFile(path: string, dirs: string[] = allowedDirs()
   if (dirs.length === 0) {
     return {
       ok: false,
-      error:
-        'Arquivos locais estão desativados. Defina LOUSA_IMAGE_DIRS (pastas separadas por ;) na configuração do servidor, ou use uma URL https.',
+      error: 'Local files are off. Set LOUSA_IMAGE_DIRS (folders separated by ;) in the server configuration, or use an https URL.',
     }
   }
   // one message for "missing" and "outside": the answer must not reveal which files exist
   const refused: Result<Uint8Array> = {
     ok: false,
-    error: `Arquivo não encontrado nas pastas permitidas (${dirs.join('; ')}).`,
+    error: `File not found in the allowed folders (${dirs.join('; ')}).`,
   }
   // network paths (\\host\share, //host/share) are refused before any file system call: on Windows,
   // just opening one sends the user's credentials (NTLM hash) to that host
@@ -48,7 +47,7 @@ export async function readLocalFile(path: string, dirs: string[] = allowedDirs()
   const roots = await Promise.all(dirs.map((p) => realpath(resolve(p)).catch(() => null)))
   if (!roots.some((r) => r && isInside(r, real))) return refused
   const info = await stat(real)
-  if (!info.isFile()) return { ok: false, error: 'O caminho não é um arquivo.' }
+  if (!info.isFile()) return { ok: false, error: 'The path is not a file.' }
   if (info.size > MAX_BYTES) return { ok: false, error: sizeExceededMessage(info.size) }
   return { ok: true, value: new Uint8Array(await readFile(real)) }
 }

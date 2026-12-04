@@ -57,7 +57,7 @@ export async function loadIllustration(svg: string, size: ImageSize, deps: Pick<
   if (!clean.ok) return clean
   const bytes = new TextEncoder().encode(clean.value)
   const kind = detectImage(bytes)
-  if (!kind.ok) return { ok: false, error: 'SVG inválido. Inclua viewBox (ex.: viewBox="0 0 200 120") ou width/height.' }
+  if (!kind.ok) return { ok: false, error: 'Invalid SVG. Include a viewBox (e.g. viewBox="0 0 200 120") or width/height.' }
   return finalize(bytes, { ...kind.value, ext: 'svg', mime: FORMATS.svg }, size, deps)
 }
 

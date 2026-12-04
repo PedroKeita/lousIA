@@ -20,11 +20,13 @@ export function registerObsidianTools({ register, store, openVault, exportsDir, 
       if (!vault.ok) return error(vault.error)
       const matches = await searchVault(vault.value, query)
       if (matches.length === 0)
-        return ok(`Nenhuma nota do cofre fala de "${query}". Explique do zero (e talvez salve a aula depois com obsidian_save_lesson).`)
+        return ok(
+          `No note in the vault mentions "${query}". Explain from scratch (and maybe save the lesson later with obsidian_save_lesson).`,
+        )
       const text = matches
         .map((a, i) => `${i + 1}. [[${a.note}]] (${a.path})\n${a.excerpts.map((t) => `   > ${t}`).join('\n')}`)
         .join('\n\n')
-      return ok(`Notas do usuário sobre "${query}" (cite como [[Nome da nota]]):\n\n${text}`)
+      return ok(`The user's notes on "${query}" (cite as [[Note name]]):\n\n${text}`)
     },
   )
 
@@ -32,7 +34,7 @@ export function registerObsidianTools({ register, store, openVault, exportsDir, 
     'obsidian_save_lesson',
     {
       description: OBSIDIAN_SAVE_DESC,
-      inputSchema: { summary: z.string().trim().max(4000).optional().describe('3–8 linhas em Markdown') },
+      inputSchema: { summary: z.string().trim().max(4000).optional().describe('3–8 lines of Markdown') },
     },
     async ({ summary }) => {
       const vault = await openVault()
@@ -40,7 +42,7 @@ export function registerObsidianTools({ register, store, openVault, exportsDir, 
       await store.settle()
       const s = store.getState()
       if (s.title === null && s.nodes.length === 0 && s.notes.length === 0 && s.corrections.length === 0 && s.vocabulary.length === 0) {
-        return error('A lousa está vazia: não há aula para salvar.')
+        return error('The board is empty: there is no lesson to save.')
       }
       const png = exportsDir ? await requestPng(store, exportsDir, pngWaitMs) : null
       const data = now()
@@ -51,10 +53,8 @@ export function registerObsidianTools({ register, store, openVault, exportsDir, 
         png,
       )
       if (!r.ok) return error(r.error)
-      const image = r.value.attachment
-        ? ` com a imagem da lousa (${r.value.attachment})`
-        : ' (sem imagem: a página da lousa não estava aberta)'
-      return ok(`Aula salva no Obsidian em ${r.value.note}${image}.`)
+      const image = r.value.attachment ? ` with the board image (${r.value.attachment})` : ' (no image: the board page was not open)'
+      return ok(`Lesson saved in Obsidian at ${r.value.note}${image}.`)
     },
   )
 }

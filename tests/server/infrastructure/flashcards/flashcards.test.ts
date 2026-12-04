@@ -170,7 +170,7 @@ describe('Deck (arquivo) + API HTTP', () => {
       arguments: { extras: [{ front: 'O que é API?', back: 'Interface.' }] },
     })) as { isError?: boolean; content: { text: string }[] }
     expect(r.isError).toBeFalsy()
-    expect(r.content[0].text).toMatch(/5 novo\(s\) \(1 vocabulário, 1 correções, 2 conceitos, 1 extras; 0 já existiam\)/)
+    expect(r.content[0].text).toMatch(/5 new \(1 vocabulary, 1 corrections, 2 concepts, 1 extras; 0 already existed\)/)
     expect(r.content[0].text).toMatch(/api\/flashcards\.csv/)
     const empty = new BoardStore()
     const mcp2 = new McpServer({ name: 't2', version: '0' })

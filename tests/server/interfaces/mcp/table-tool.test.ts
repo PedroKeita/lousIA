@@ -69,7 +69,7 @@ describe('tables in board_step', () => {
   it('board_read mostra a tabela (resumo e completo)', async () => {
     const { store, call } = await setup(false)
     await call('board_step', { tables: [comparison] })
-    expect(resumir(store.getState(), 'summary')).toMatch(/Tabelas: tempos \(3×3/)
+    expect(resumir(store.getState(), 'summary')).toMatch(/Tables: tempos \(3×3/)
     expect(resumir(store.getState(), 'full')).toMatch(/\| Estrutura \| have\/has \+ particípio \| verbo no passado \(saw\) \|/)
   })
 

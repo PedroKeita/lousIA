@@ -27,7 +27,7 @@ protectStdout()
 
 const port = Number(process.env.LOUSA_PORT ?? DEFAULT_PORT)
 if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-  log(`LOUSA_PORT inválida: ${process.env.LOUSA_PORT}`)
+  log(`invalid LOUSA_PORT: ${process.env.LOUSA_PORT}`)
   process.exit(1)
 }
 
@@ -50,18 +50,18 @@ async function main(): Promise<void> {
   const store = new BoardStore()
   const storage = new Storage()
   const logFile = await startFileLog(storage.dir)
-  if (logFile) log(`log em arquivo: ${logFile}`)
+  if (logFile) log(`log file: ${logFile}`)
   const saved = await storage.load()
   if (saved) {
     await store.replace(saved)
-    log(`lousa restaurada de ${storage.file}`)
+    log(`board restored from ${storage.file}`)
   }
   // the teacher's manual goes ONCE in the server instructions (not in every tool description)
   const { modes, invalid } = parseModes(readEnv('LOUSA_MODES'))
-  if (invalid.length) log(`LOUSA_MODES: ignorando modos desconhecidos (${invalid.join(', ')}). Válidos: ${MODES.join(', ')}, all`)
-  log(`modos ligados: ${[...modes].join(', ')}`)
+  if (invalid.length) log(`LOUSA_MODES: ignoring unknown modes (${invalid.join(', ')}). Valid: ${MODES.join(', ')}, all`)
+  log(`modes on: ${[...modes].join(', ')}`)
   const archiveEnabled = isArchiveEnabled()
-  log(archiveEnabled ? 'histórico de aulas ligado (LOUSA_ARCHIVE=1)' : 'histórico de aulas desligado (padrão)')
+  log(archiveEnabled ? 'lesson archive on (LOUSA_ARCHIVE=1)' : 'lesson archive off (default)')
   let boardUrl = `http://localhost:${port}`
   const deck = new Deck(storage.dir)
   const exportsDir = join(storage.dir, 'exportes')
@@ -96,7 +96,7 @@ async function main(): Promise<void> {
   // In `npm run dev` there is no MCP client on stdin, so LOUSA_KEEPALIVE=1 keeps the board up.
   if (process.env.LOUSA_KEEPALIVE !== '1') {
     process.stdin.on('close', () => {
-      log('cliente MCP desconectou; encerrando')
+      log('MCP client disconnected; exiting')
       void Promise.all([store.whenPublished(), storage.flush()]).finally(() => process.exit(0))
     })
   }
@@ -115,11 +115,11 @@ async function main(): Promise<void> {
     boardUrl = mode.url
     if (mode.mode === 'principal') store.subscribe(() => storage.save(store.getState()))
   } catch (err) {
-    log('não foi possível subir a lousa (as ferramentas seguem funcionando)', err)
+    log('could not start the board (the tools keep working)', err)
   }
 }
 
 main().catch((err) => {
-  log('falha fatal', err)
+  log('fatal error', err)
   process.exit(1)
 })

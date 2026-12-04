@@ -23,11 +23,11 @@ export function writeNote(state: BoardState, created: NewNote): Result<BoardStat
   if (state.notes.length >= MAX_NOTES) {
     return {
       ok: false,
-      error: `A coluna de anotações já tem ${MAX_NOTES} itens. Apague as que não servem mais (board_delete) ou chame board_clear.`,
+      error: `The notes column already has ${MAX_NOTES} items. Delete the ones no longer needed (board_delete) or call board_clear.`,
     }
   }
   if (created.id && allIds(state).includes(created.id)) {
-    return { ok: false, error: `O id '${created.id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
+    return { ok: false, error: `The id '${created.id}' is already on the board. Choose another id, or leave it out to get one.` }
   }
   const note: Note = {
     id: created.id ?? nextNoteId(state),

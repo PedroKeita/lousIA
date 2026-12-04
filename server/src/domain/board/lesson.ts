@@ -105,6 +105,6 @@ export function nextId(state: BoardState, prefix: string, n: number): string {
 
 export function ensureIdFree(state: BoardState, id: string | undefined): Result<null> {
   if (id && allIds(state).includes(id))
-    return { ok: false, error: `O id '${id}' já está em uso na lousa. Escolha outro id ou omita para gerar um.` }
+    return { ok: false, error: `The id '${id}' is already on the board. Choose another id, or leave it out to get one.` }
   return { ok: true, value: null }
 }

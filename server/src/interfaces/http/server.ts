@@ -64,11 +64,11 @@ export async function startBoardServer(
   const url = `http://localhost:${port}`
   try {
     await listenAsPrimary(store, port, staticDir, deck, options)
-    log(`lousa em ${url}`)
+    log(`board at ${url}`)
     return { mode: 'principal', url }
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err
-    log(`porta ${port} ocupada: outra instância já serve a lousa; esta vai publicar nela (relay)`)
+    log(`port ${port} is taken: another instance serves the board; this one will publish to it (relay)`)
     // if the primary closes, this relay tries to TAKE OVER the port (otherwise the board would go down)
     const take = async (): Promise<boolean> => {
       try {
@@ -76,7 +76,7 @@ export async function startBoardServer(
       } catch {
         return false // outro relay assumiu primeiro: continua como relay dele
       }
-      log(`o principal fechou: esta instância assumiu a lousa em ${url}`)
+      log(`the primary closed: this instance took over the board at ${url}`)
       onBecomePrimary()
       return true
     }
@@ -90,9 +90,9 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
   const handleMcp = options.createMcp ? createMcpRoute(options.createMcp) : null
   const http = createServer((req, res) => {
     const handler = async () => {
-      if (!isAllowedRequest(req.headers, port)) return void res.writeHead(403).end('Origem não permitida.')
+      if (!isAllowedRequest(req.headers, port)) return void res.writeHead(403).end('Origin not allowed.')
       if (handleMcp && (req.url ?? '').split('?')[0] === MCP_PATH) {
-        if (isProxied(req.headers)) return void res.writeHead(403).end('MCP só para clientes desta máquina.')
+        if (isProxied(req.headers)) return void res.writeHead(403).end('MCP is only for clients on this machine.')
         return handleMcp(req, res)
       }
       if (req.method === 'GET' && (req.url ?? '').split('?')[0] === HEALTH_PATH) {
@@ -104,7 +104,7 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
       return (req.url ?? '').startsWith(IMAGES_PREFIX) ? serveImage(req, res) : serveStatic(req, res, staticDir)
     }
     handler().catch((err) => {
-      log('erro servindo arquivo', err)
+      log('error serving file', err)
       if (!res.headersSent) res.writeHead(500).end()
     })
   })
@@ -139,7 +139,7 @@ function listenAsPrimary(store: BoardStore, port: number, staticDir: string | nu
     })
     ws.on('message', (data) => {
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
-      if (!parsed.success) return log('mensagem WS ignorada (formato inválido)')
+      if (!parsed.success) return log('WS message ignored (invalid format)')
       if (parsed.data.type === 'relay') return sendAll(parsed.data.command)
       if (parsed.data.type === 'markups') return void store.replaceMarkups(parsed.data.lessonId, parsed.data.items)
       if (parsed.data.type === 'delete') return void deleteByUser(store, parsed.data.lessonId, parsed.data.ids)
@@ -203,13 +203,13 @@ export function startRelay(store: BoardStore, port: number, host = HOST, take: (
 
   const connect = () => {
     socket = new WebSocket(`ws://${host}:${port}${WS_PATH}`)
-    socket.on('open', () => log('relay conectado ao servidor principal (aguardando o estado dele)'))
+    socket.on('open', () => log('relay connected to the primary server (waiting for its state)'))
     socket.on('message', (data) => {
       const msg = SnapshotMsgSchema.safeParse(safeJson(String(data)))
       if (!msg.success) return
       if (msg.data.state === undefined) {
         // old primary: the state cannot be synced, but publishing still works
-        if (!legacyPrimary) log('o principal é de uma versão antiga da LousIA; reinicie-o para sincronizar tudo')
+        if (!legacyPrimary) log('the primary runs an older LousIA; restart it to sync everything')
         legacyPrimary = true
         received ??= 'principal-legado'
         return
@@ -295,9 +295,7 @@ async function serveImage(req: IncomingMessage, res: ServerResponse): Promise<vo
 
 async function serveStatic(req: IncomingMessage, res: ServerResponse, staticDir: string | null): Promise<void> {
   if (!staticDir) {
-    res
-      .writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-      .end('Página não compilada. Rode `npm run build` (ou use `npm run dev`).')
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Page not built. Run `npm run build` (or use `npm run dev`).')
     return
   }
   const root = resolve(staticDir)

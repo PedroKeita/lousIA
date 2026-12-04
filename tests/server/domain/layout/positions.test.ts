@@ -46,7 +46,7 @@ describe('resolverPosicao', () => {
   it('a note in the automatic stack cannot be a reference: asks for a place first', () => {
     const r = resolvePosition(view(), 'luz', { next_to: 'n1' })
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/empilhamento automático/)
+    if (!r.ok) expect(r.error).toMatch(/automatic stack/)
   })
 
   it('refuses an unknown id and an element relative to itself', () => {
