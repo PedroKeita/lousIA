@@ -103,6 +103,18 @@ describe('arquivo local + cache', () => {
     expect((await readLocalFile(join(allowed, '..', 'fora', 'segredo.png'), [allowed])).ok).toBe(false)
   })
 
+  it('accepts a path relative to an allowed folder', async () => {
+    expect((await readLocalFile('mapa.png', [allowed])).ok).toBe(true)
+  })
+
+  it('refuses UNC/network paths before touching the file system, with the same message as outside', async () => {
+    const unc = await readLocalFile('\\\\attacker\\share\\x.png', [allowed])
+    const slashes = await readLocalFile('//attacker/share/x.png', [allowed])
+    const missing = await readLocalFile(join(outside, 'nao-existe.png'), [allowed])
+    const outsideFile = await readLocalFile(join(outside, 'segredo.png'), [allowed])
+    for (const r of [unc, slashes, missing]) expect(r).toEqual(outsideFile)
+  })
+
   it('refuses when no folder was allowed', async () => {
     const r = await readLocalFile(join(allowed, 'mapa.png'), [])
     expect(r.ok).toBe(false)

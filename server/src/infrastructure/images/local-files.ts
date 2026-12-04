@@ -25,16 +25,27 @@ export async function readLocalFile(path: string, dirs: string[] = allowedDirs()
         'Arquivos locais estão desativados. Defina LOUSA_PASTAS_IMAGENS (pastas separadas por ;) na configuração do servidor, ou use uma URL https.',
     }
   }
+  // one message for "missing" and "outside": the answer must not reveal which files exist
+  const refused: Result<Uint8Array> = {
+    ok: false,
+    error: `Arquivo não encontrado nas pastas permitidas (${dirs.join('; ')}).`,
+  }
+  // network paths (\\host\share, //host/share) are refused before any file system call: on Windows,
+  // just opening one sends the user's credentials (NTLM hash) to that host
+  if (/^[\\/]{2}/.test(path.trim())) return refused
+  // lexical check first, so nothing outside the folders is ever opened; relative paths are tried in each folder
+  const candidates = isAbsolute(path) ? [resolve(path)] : dirs.map((d) => resolve(d, path))
+  const candidate = candidates.find((c) => dirs.some((d) => isInside(resolve(d), c)))
+  if (!candidate) return refused
   let real: string
   try {
-    real = await realpath(resolve(path))
+    real = await realpath(candidate)
   } catch {
-    return { ok: false, error: `Arquivo não encontrado: ${path}` }
+    return refused
   }
+  // and again after symlinks are followed
   const roots = await Promise.all(dirs.map((p) => realpath(resolve(p)).catch(() => null)))
-  if (!roots.some((r) => r && isInside(r, real))) {
-    return { ok: false, error: `Esse arquivo está fora das pastas permitidas (${dirs.join('; ')}).` }
-  }
+  if (!roots.some((r) => r && isInside(r, real))) return refused
   const info = await stat(real)
   if (!info.isFile()) return { ok: false, error: 'O caminho não é um arquivo.' }
   if (info.size > MAX_BYTES) return { ok: false, error: sizeExceededMessage(info.size) }
