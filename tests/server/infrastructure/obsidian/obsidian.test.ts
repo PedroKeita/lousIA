@@ -94,6 +94,21 @@ describe('Obsidian', () => {
     expect(await readdir(outside)).toEqual(['Segredo fotossíntese.md'])
   })
 
+  it('buildNote: code a plugin would run (dataviewjs, Templater, inline $=) is neutralised; title stays one YAML line', () => {
+    const note = buildNote(
+      { ...EMPTY_BOARD, title: 'A\nevil: true' },
+      {
+        data: new Date(2026, 11, 1),
+        summary: 'antes\n```dataviewjs\napp.vault.adapter.remove("x")\n```\n~~~js\nx\n~~~\n<% tp.file.delete() %> e `$= dv.x()`',
+        cards: [],
+        attachment: null,
+      },
+    )
+    expect(note).not.toMatch(/```|~~~|<%|`\$=/)
+    expect(note).toContain('titulo: "A evil: true"')
+    expect(note).toContain('antes')
+  })
+
   it('buildNote: frontmatter, sections and flashcards in the front::back format', () => {
     const note = buildNote(lesson, {
       data: DATA,

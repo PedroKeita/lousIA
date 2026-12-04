@@ -6,7 +6,18 @@ export const dataIso = (d: Date) => `${d.getFullYear()}-${twoDigits(d.getMonth()
 
 /** Escapes text so it does not become an accidental link/markup in Obsidian. */
 const md = (t: string) => t.replace(/\r?\n/g, ' ').replace(/([[\]|#])/g, '\\$1')
-const yaml = (t: string) => `"${t.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+const yaml = (t: string) => `"${t.replace(/\r?\n/g, ' ').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+
+/**
+ * The summary is Markdown written by the model, which may have read a hostile page. Plugins run some
+ * Markdown as code when the note is opened (dataviewjs blocks, inline `$=`, Templater `<% %>`), so those
+ * forms are broken: fences become ''' and the other markers get a space.
+ */
+const neutraliseCode = (t: string) =>
+  t
+    .replace(/`{3,}|~{3,}/g, "'''")
+    .replace(/`(\s*)\$=/g, '`$1$ =')
+    .replace(/<%/g, '< %')
 
 /** The lesson note in Markdown (frontmatter + summary + board content + flashcards + image). */
 export function buildNote(
@@ -28,7 +39,7 @@ export function buildNote(
     '',
   ]
   if (opts.attachment) lines.push(`![[${opts.attachment}]]`, '')
-  if (opts.summary?.trim()) lines.push('## Resumo', '', opts.summary.trim(), '')
+  if (opts.summary?.trim()) lines.push('## Resumo', '', neutraliseCode(opts.summary.trim()), '')
 
   const label = new Map(s.nodes.map((n) => [n.id, n.label]))
   const concepts = s.nodes.filter((n) => !n.image)
@@ -45,7 +56,8 @@ export function buildNote(
   }
   if (s.notes.length) {
     lines.push('## Anotações', '')
-    for (const n of s.notes) lines.push(n.style === 'formula' ? `- \`${n.text.replace(/`/g, "'")}\`` : `- ${md(n.text)}`)
+    for (const n of s.notes)
+      lines.push(n.style === 'formula' ? `- ${neutraliseCode(`\`${n.text.replace(/`/g, "'")}\``)}` : `- ${md(n.text)}`)
     lines.push('')
   }
   if (s.corrections.length) {
