@@ -8,7 +8,7 @@ const hostnameOf = (host: string): string => host.replace(/:\d+$/, '').toLowerCa
 
 /**
  * Gate in front of every HTTP request and WebSocket upgrade.
- * - Host must be this machine (or a LOUSA_ORIGENS host): blocks DNS rebinding, where a site
+ * - Host must be this machine (or a LOUSA_ORIGINS host): blocks DNS rebinding, where a site
  *   points its own name at 127.0.0.1 to become "same origin" with the board.
  * - Origin, when present, must be a LousIA page: browsers always send it on WebSockets and
  *   cross-site requests, while MCP clients and relays (Node) send none.

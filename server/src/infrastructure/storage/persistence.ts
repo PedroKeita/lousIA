@@ -6,6 +6,7 @@ import { log } from '../log.ts'
 import { migrateStorageFile } from './legacy-v1.ts'
 import { BoardStateSchema } from '../../domain/board/schema.ts'
 import type { BoardState } from '../../domain/board/lesson.ts'
+import { readEnv } from '../config/env.ts'
 
 const DEBOUNCE_MS = 500
 /** Version 2: English field names. Version-1 files are converted on read (legacy-v1.ts). */
@@ -14,11 +15,12 @@ const FILE_VERSION = 2
 const StorageFileSchema = z.object({ version: z.literal(FILE_VERSION), savedAt: z.string(), state: BoardStateSchema })
 
 /**
- * Board data folder: LOUSA_DADOS_DIR or <project root>/.lousa-cache.
+ * Board data folder: LOUSA_DATA_DIR (or the older LOUSA_DADOS_DIR) or <project root>/.lousa-cache.
  * Same rule as the image cache: dev (server/src) and build (dist) point to the SAME folder.
  */
 export function dataDir(): string {
-  if (process.env.LOUSA_DADOS_DIR) return resolve(process.env.LOUSA_DADOS_DIR)
+  const custom = readEnv('LOUSA_DATA_DIR')
+  if (custom) return resolve(custom)
   const root = projectRoot()
   return join(root, '.lousa-cache')
 }

@@ -82,7 +82,7 @@ async function main(): Promise<void> {
   const env = {
     ...process.env,
     LOUSA_PORT: String(PORT),
-    LOUSA_DADOS_DIR: join(work, 'data'),
+    LOUSA_DATA_DIR: join(work, 'data'),
     DEMO_PAUSE_MS: process.env.DEMO_PAUSE_MS ?? '1800',
     DEMO_HOLD_MS: String(HOLD_MS + 5000),
     DEMO_START_DELAY_MS: '4000',

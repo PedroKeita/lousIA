@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readEnv } from '../server/src/infrastructure/config/env.ts'
 
 export const MIN_NODE_MAJOR = 22
 const DEFAULT_PORT = 5175
@@ -77,7 +78,7 @@ export function diagnose(f: Facts): Check[] {
         : {
             status: 'warn',
             label: `pasta de imagens não encontrada: ${folder.path}`,
-            hint: 'corrija LOUSA_PASTAS_IMAGENS (caminho completo)',
+            hint: 'corrija LOUSA_IMAGE_DIRS (caminho completo)',
           },
     )
   return checks
@@ -117,7 +118,7 @@ async function main(): Promise<void> {
   const root = fileURLToPath(new URL('..', import.meta.url))
   const envFile = loadEnv(root)
   const port = Number(process.env.LOUSA_PORT ?? DEFAULT_PORT)
-  const folders = (process.env.LOUSA_PASTAS_IMAGENS ?? '')
+  const folders = (readEnv('LOUSA_IMAGE_DIRS') ?? '')
     .split(';')
     .map((p) => p.trim())
     .filter(Boolean)

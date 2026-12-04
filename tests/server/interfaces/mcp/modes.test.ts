@@ -16,7 +16,7 @@ async function connect(modes: Set<Mode>) {
   return client
 }
 
-describe('LOUSA_MODOS', () => {
+describe('LOUSA_MODES', () => {
   it('default = basic only; "all" turns everything on; invalid names become a warning', () => {
     expect([...parseModes(undefined).modes]).toEqual(['basic'])
     expect([...parseModes(' Idiomas , prova ').modes].sort()).toEqual(['basic', 'exam', 'languages'])

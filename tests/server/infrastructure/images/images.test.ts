@@ -118,7 +118,7 @@ describe('arquivo local + cache', () => {
   it('refuses when no folder was allowed', async () => {
     const r = await readLocalFile(join(allowed, 'mapa.png'), [])
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/LOUSA_PASTAS_IMAGENS/)
+    if (!r.ok) expect(r.error).toMatch(/LOUSA_IMAGE_DIRS/)
   })
 
   it('refuses a local file over 5 MB', async () => {

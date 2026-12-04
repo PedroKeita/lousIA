@@ -8,7 +8,7 @@ describe('remote access', () => {
     expect(isProxied({ host: '127.0.0.1:5175' })).toBe(false)
   })
 
-  it('accepts only https origins from LOUSA_ORIGENS', () => {
+  it('accepts only https origins from LOUSA_ORIGINS', () => {
     expect(extraOrigins(' https://pc.tail1.ts.net/ , http://evil.com, javascript:x, https://a.b:8443')).toEqual([
       'https://pc.tail1.ts.net',
       'https://a.b:8443',

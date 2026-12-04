@@ -1,7 +1,7 @@
 """
 Reads LousIA's data folder for the study scripts (export_anki.py, lesson_stats.py).
 
-The folder is LOUSA_DADOS_DIR or <project root>/.lousa-cache, the same rule as the server
+The folder is LOUSA_DATA_DIR (or the older LOUSA_DADOS_DIR) or <project root>/.lousa-cache, the same rule as the server
 (server/src/infrastructure/storage/persistence.ts). Only reads: the server owns these files.
 """
 
@@ -21,7 +21,7 @@ class DataError(Exception):
 
 
 def data_dir(env: Mapping[str, str]) -> Path:
-    custom = env.get("LOUSA_DADOS_DIR")
+    custom = env.get("LOUSA_DATA_DIR") or env.get("LOUSA_DADOS_DIR")
     return Path(custom).resolve() if custom else ROOT / ".lousa-cache"
 
 

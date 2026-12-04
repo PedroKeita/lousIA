@@ -58,5 +58,5 @@ Regra geral: leia a mensagem, corrija e tente de novo UMA vez, sem contar ao alu
 | `a página da lousa não estava aberta` | Peça ao aluno para abrir http://localhost:5175 (uma frase). |
 | `Não encontrei 'x' no histórico` | `board_archive {action: "list"}` e use o nome exato. |
 | `Não consegui arquivar a aula anterior, então não limpei a lousa` | Avise o aluno; não insista em limpar. Continue na lousa atual (apague o que for preciso). |
-| Ferramenta inexistente (`board_hide`, `board_flashcards`, `obsidian_*`, `board_correction`) | O modo está desligado (LOUSA_MODOS). Faça o equivalente no chat/anotações e, se o aluno quiser, diga que dá para ligar o modo na configuração. |
+| Ferramenta inexistente (`board_hide`, `board_flashcards`, `obsidian_*`, `board_correction`) | O modo está desligado (LOUSA_MODES). Faça o equivalente no chat/anotações e, se o aluno quiser, diga que dá para ligar o modo na configuração. |
 | `O cofre do Obsidian não está configurado` | Diga que falta configurar LOUSA_OBSIDIAN; não tente de novo. |

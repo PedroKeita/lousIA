@@ -59,7 +59,8 @@ def correction(wrong, language="en"):
 
 class DataTest(unittest.TestCase):
     def test_data_dir_uses_lousa_dados_dir_when_set(self):
-        self.assertEqual(data.data_dir({"LOUSA_DADOS_DIR": "/x/y"}), Path("/x/y").resolve())
+        self.assertEqual(data.data_dir({"LOUSA_DATA_DIR": "/x/y"}), Path("/x/y").resolve())
+        self.assertEqual(data.data_dir({"LOUSA_DADOS_DIR": "/x/z"}), Path("/x/z").resolve())
 
     def test_deck_rejects_an_unknown_version(self):
         with tempfile.TemporaryDirectory() as tmp:

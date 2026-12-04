@@ -60,17 +60,17 @@ Restart Claude Desktop after saving.
 
 ## Configuration
 
-Every variable is optional and explained in [.env.example](.env.example). Set them in the `env` block of the Desktop config, or copy `.env.example` to `.env` at the project root. The server reads `.env` on start; values from the Desktop config win.
+Every variable is optional and explained in [.env.example](.env.example). Set them in the `env` block of the Desktop config, or copy `.env.example` to `.env` at the project root. The server reads `.env` on start; values from the Desktop config win. Older Portuguese names (`LOUSA_MODOS`, `LOUSA_PASTAS_IMAGENS`, `LOUSA_DADOS_DIR`, `LOUSA_ORIGENS`) still work.
 
 | Variable | Purpose | Default |
 |---|---|---|
 | `LOUSA_PORT` | Board port | `5175` |
-| `LOUSA_MODOS` | Tool groups: `basic`, `languages`, `exam`, `flashcards`, `obsidian` or `all` | `basic` |
+| `LOUSA_MODES` | Tool groups: `basic`, `languages`, `exam`, `flashcards`, `obsidian` or `all` | `basic` |
 | `LOUSA_ARCHIVE` | `1` archives the previous lesson when a new one starts, and enables `board_archive` | off |
 | `LOUSA_OBSIDIAN` | Path to your Obsidian vault | — |
-| `LOUSA_PASTAS_IMAGENS` | Folders allowed for local images (separated by `;`) | none |
-| `LOUSA_DADOS_DIR` / `LOUSA_CACHE_DIR` | Data folder and image cache folder | `.lousa-cache` |
-| `LOUSA_ORIGENS` | Extra https origins for the page (e.g. a `tailscale serve` address) | none |
+| `LOUSA_IMAGE_DIRS` | Folders allowed for local images (separated by `;`) | none |
+| `LOUSA_DATA_DIR` / `LOUSA_CACHE_DIR` | Data folder and image cache folder | `.lousa-cache` |
+| `LOUSA_ORIGINS` | Extra https origins for the page (e.g. a `tailscale serve` address) | none |
 
 ## Tools
 
@@ -130,7 +130,7 @@ Set the vault path in **`LOUSA_OBSIDIAN`** and enable the `obsidian` mode.
 - **Who downloads:** the **server** downloads, validates and stores it in `.lousa-cache/imagens/<sha256>.<ext>`; the page loads it from `http://localhost:5175/images/...`.
 - **Validation:** public `http(s)` only (private IPs are refused, DNS included, and redirects are re-checked); type decided by content; 5 MB and 10 s limits.
 - **SVG:** sanitized (no `script`, `foreignObject`, `on*` events, `<style>` or external links) and served with a CSP that blocks everything.
-- **Local files:** only inside the folders listed in `LOUSA_PASTAS_IMAGENS` (use full paths).
+- **Local files:** only inside the folders listed in `LOUSA_IMAGE_DIRS` (use full paths).
 
 ### Saving the board
 
@@ -143,7 +143,7 @@ Set the vault path in **`LOUSA_OBSIDIAN`** and enable the `obsidian` mode.
 
 Tool definitions travel with **every** message to Claude, so LousIA keeps them small:
 - The "teacher's manual" is sent once, in the server instructions ([instructions.ts](server/src/interfaces/mcp/instructions.ts)).
-- `LOUSA_MODOS` enables only the groups you use.
+- `LOUSA_MODES` enables only the groups you use.
 - `board_step` applies a whole idea in one call.
 - The archive is off by default, which also hides `board_archive`.
 - A test fails if the tool list goes over budget (2,600 tokens in basic mode).

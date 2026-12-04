@@ -17,7 +17,7 @@ const fakeImages: ImageDependencies = {
     downloaded.push(url)
     return url.includes('nao-imagem') ? { ok: true, value: new TextEncoder().encode('<html>') } : { ok: true, value: pngHeader(800, 400) }
   },
-  readLocal: async () => ({ ok: false, error: 'Arquivos locais estão desativados. Defina LOUSA_PASTAS_IMAGENS.' }),
+  readLocal: async () => ({ ok: false, error: 'Arquivos locais estão desativados. Defina LOUSA_IMAGE_DIRS.' }),
   save: async (bytes, ext) => `${createHash('sha256').update(bytes).digest('hex')}.${ext}`,
 }
 
@@ -606,7 +606,7 @@ describe('MCP tools (real client ↔ in-memory server)', () => {
     it('a local file without an allowed folder explains the variable', async () => {
       const r = await call('board_image', { id: 'x', source: 'C:/fotos/a.png', caption: 'X' })
       expect(r.isError).toBe(true)
-      expect(text(r)).toMatch(/LOUSA_PASTAS_IMAGENS/)
+      expect(text(r)).toMatch(/LOUSA_IMAGE_DIRS/)
     })
 
     it('images count towards the 12-node limit', async () => {

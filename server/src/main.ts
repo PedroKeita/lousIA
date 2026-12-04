@@ -16,6 +16,7 @@ import { Deck } from './infrastructure/flashcards/deck.ts'
 import { lookup } from 'node:dns'
 import { runBridge } from './interfaces/bridge/bridge.ts'
 import { loadEnvFile } from './infrastructure/env-file.ts'
+import { readEnv } from './infrastructure/config/env.ts'
 
 // before anything reads process.env (the port below is read at load time)
 loadEnvFile()
@@ -56,8 +57,8 @@ async function main(): Promise<void> {
     log(`lousa restaurada de ${storage.file}`)
   }
   // the teacher's manual goes ONCE in the server instructions (not in every tool description)
-  const { modes, invalid } = parseModes(process.env.LOUSA_MODOS)
-  if (invalid.length) log(`LOUSA_MODOS: ignorando modos desconhecidos (${invalid.join(', ')}). Válidos: ${MODES.join(', ')}, all`)
+  const { modes, invalid } = parseModes(readEnv('LOUSA_MODES'))
+  if (invalid.length) log(`LOUSA_MODES: ignorando modos desconhecidos (${invalid.join(', ')}). Válidos: ${MODES.join(', ')}, all`)
   log(`modos ligados: ${[...modes].join(', ')}`)
   const archiveEnabled = isArchiveEnabled()
   log(archiveEnabled ? 'histórico de aulas ligado (LOUSA_ARCHIVE=1)' : 'histórico de aulas desligado (padrão)')

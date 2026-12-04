@@ -37,7 +37,7 @@ export function registerTools(
   /** Archived lessons (list and delete); without it, board_archive is not registered. */
   archiveAccess: ArchiveAccess | null = null,
 ): void {
-  /** Modes that are off (LOUSA_MODOS) do not register their tools: fewer tokens in every message. */
+  /** Modes that are off (LOUSA_MODES) do not register their tools: fewer tokens in every message. */
   const modes = obsidian.modes ?? new Set(MODES)
   const nothing = (() => undefined) as unknown as McpServer['registerTool']
   const ctx: ToolContext = {

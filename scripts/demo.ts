@@ -148,7 +148,10 @@ async function main(): Promise<void> {
     args: ['--import', 'tsx', 'server/src/main.ts'],
     // the demo uses tools from every mode. LOUSA_KEEPALIVE=1 runs the server itself (not the bridge, which
     // starts dist/server.js and only exists after a build): primary on a free port, relay when the board is up.
-    env: { ...process.env, LOUSA_MODOS: process.env.LOUSA_MODOS ?? 'all', LOUSA_KEEPALIVE: '1' } as Record<string, string>,
+    env: { ...process.env, LOUSA_MODES: process.env.LOUSA_MODES ?? process.env.LOUSA_MODOS ?? 'all', LOUSA_KEEPALIVE: '1' } as Record<
+      string,
+      string
+    >,
     stderr: 'inherit',
   })
   const client = new Client({ name: 'lousia-demo', version: '0.1.0' })

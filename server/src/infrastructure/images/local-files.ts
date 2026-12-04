@@ -2,9 +2,10 @@ import { realpath, stat, readFile } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 import type { Result } from '../../domain/board/lesson.ts'
 import { MAX_BYTES, sizeExceededMessage } from './image-type.ts'
+import { readEnv } from '../config/env.ts'
 
-/** Folders from LOUSA_PASTAS_IMAGENS (separated by ;). */
-function allowedDirs(env = process.env.LOUSA_PASTAS_IMAGENS): string[] {
+/** Folders from LOUSA_IMAGE_DIRS (or the older LOUSA_PASTAS_IMAGENS), separated by ;. */
+function allowedDirs(env = readEnv('LOUSA_IMAGE_DIRS')): string[] {
   return (env ?? '')
     .split(';')
     .map((p) => p.trim())
@@ -22,7 +23,7 @@ export async function readLocalFile(path: string, dirs: string[] = allowedDirs()
     return {
       ok: false,
       error:
-        'Arquivos locais estão desativados. Defina LOUSA_PASTAS_IMAGENS (pastas separadas por ;) na configuração do servidor, ou use uma URL https.',
+        'Arquivos locais estão desativados. Defina LOUSA_IMAGE_DIRS (pastas separadas por ;) na configuração do servidor, ou use uma URL https.',
     }
   }
   // one message for "missing" and "outside": the answer must not reveal which files exist

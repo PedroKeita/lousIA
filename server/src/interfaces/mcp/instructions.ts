@@ -10,7 +10,7 @@ import { MAX_NODES } from '../../../../shared/board.ts'
 export const MODES = ['basic', 'languages', 'exam', 'flashcards', 'obsidian'] as const
 export type Mode = (typeof MODES)[number]
 
-/** Older Portuguese names still accepted in LOUSA_MODOS, so existing configurations keep working. */
+/** Older Portuguese names still accepted in LOUSA_MODES, so existing configurations keep working. */
 const MODE_ALIASES: Record<string, Mode | 'all'> = {
   basico: 'basic',
   idiomas: 'languages',
@@ -41,7 +41,7 @@ const GUIDE: Record<Exclude<Mode, 'basic'>, string> = {
 }
 
 /**
- * LOUSA_MODOS: which tool groups are on (default "basic").
+ * LOUSA_MODES (or the older LOUSA_MODOS): which tool groups are on (default "basic").
  * E.g. "basic,languages" or "all" (the old Portuguese names also work).
  * Invalid names are ignored and returned so they become a warning.
  */

@@ -22,7 +22,7 @@ LousIA is designed to run on your own machine. Things that are in scope:
 
 - the HTTP and WebSocket server (`/mcp`, `/ws`, `/api`, `/images`, `/health`) and its origin checks;
 - image downloads (SSRF protections, size and type checks) and SVG sanitization;
-- file access: the Obsidian vault and the folders in `LOUSA_PASTAS_IMAGENS` must not be escaped;
+- file access: the Obsidian vault and the folders in `LOUSA_IMAGE_DIRS` must not be escaped;
 - the service installers in `scripts/service/`.
 
 Exposing the server to the internet without a proxy that adds authentication is outside the supported setup.

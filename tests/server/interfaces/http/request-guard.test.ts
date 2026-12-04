@@ -28,7 +28,7 @@ describe('isAllowedRequest (DNS rebinding and cross-site requests)', () => {
     expect(isAllowedRequest({}, PORT, [])).toBe(false)
   })
 
-  it('accepts the remote-access hosts listed in LOUSA_ORIGENS', () => {
+  it('accepts the remote-access hosts listed in LOUSA_ORIGINS', () => {
     const extra = ['https://pc.tail1.ts.net']
     expect(isAllowedRequest({ host: 'pc.tail1.ts.net', origin: 'https://pc.tail1.ts.net' }, PORT, extra)).toBe(true)
     expect(isAllowedRequest({ host: 'other.tail1.ts.net' }, PORT, extra)).toBe(false)

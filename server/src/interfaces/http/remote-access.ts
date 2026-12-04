@@ -1,4 +1,5 @@
 import type { IncomingHttpHeaders } from 'node:http'
+import { readEnv } from '../../infrastructure/config/env.ts'
 
 /**
  * Remote access (e.g. `tailscale serve`) reaches the server through a local proxy, so the socket is
@@ -10,10 +11,10 @@ const PROXY_HEADERS = ['x-forwarded-for', 'x-forwarded-host', 'forwarded', 'tail
 export const isProxied = (headers: IncomingHttpHeaders): boolean => PROXY_HEADERS.some((h) => headers[h] !== undefined)
 
 /**
- * Extra page origins allowed to write (flashcard answers, PNG export), from LOUSA_ORIGENS:
+ * Extra page origins allowed to write (flashcard answers, PNG export), from LOUSA_ORIGINS (or the older LOUSA_ORIGENS):
  * comma-separated https origins, e.g. "https://meu-pc.tail1234.ts.net". Anything else is ignored.
  */
-export function extraOrigins(env: string | undefined = process.env.LOUSA_ORIGENS): string[] {
+export function extraOrigins(env: string | undefined = readEnv('LOUSA_ORIGINS')): string[] {
   return (env ?? '')
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
