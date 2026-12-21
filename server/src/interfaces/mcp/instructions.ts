@@ -63,6 +63,17 @@ export function instructions(modes: ReadonlySet<Mode>): string {
   return [BASIC, ...extras].join('\n\n')
 }
 
+/** Tools of diagram mode: what a work agent needs to draw and fix a diagram. */
+export const DIAGRAM_TOOLS = new Set(['board_step', 'board_read', 'board_edit', 'board_delete', 'board_view'])
+
+/** Diagram mode (for agents doing work, e.g. Keita): short, neutral, no teaching manual. */
+export const DIAGRAM_INSTRUCTIONS = `LousIA is a live Excalidraw board the user watches. Use it to draw work diagrams: flows, architectures, plans, comparisons.
+- Draw with board_step: each call adds the nodes, edges, notes and tables of one part. You NEVER pass coordinates, sizes or layout colours: the layout is automatic.
+- At most ${MAX_NODES} nodes. Ids are snake_case and unique; reuse them in edges, edits and deletes.
+- Node kind: actor, process, data, concept, external. Comparison: a table (columns ["", "A", "B"], one row per criterion).
+- Check the result with board_read (text summary, including what the user marked by hand) or board_view (image); fix with board_edit and board_delete.
+- Write the board text in the user's language. Keep it to what the task needs.`
+
 /** Short reminder returned by the FIRST board_clear (in case the client ignores the server instructions). */
 export const REMINDER =
   'Reminder: update the board together with every answer; use board_step (one idea per step, 2–4 steps per answer); never pass coordinates; highlight what you are explaining; delete/edit instead of clearing.'

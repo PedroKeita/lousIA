@@ -8,7 +8,8 @@ import { BoardStore } from './application/board-store.ts'
 import { PortInUseError, startBoardServer } from './interfaces/http/server.ts'
 import { VERSION } from './interfaces/http/health.ts'
 import { registerTools } from './interfaces/mcp/tools.ts'
-import { MODES, instructions, parseModes } from './interfaces/mcp/instructions.ts'
+import { MODES, instructions, parseModes, DIAGRAM_INSTRUCTIONS, DIAGRAM_TOOLS } from './interfaces/mcp/instructions.ts'
+import { BoardRegistry, MAIN_BOARD } from './application/board-registry.ts'
 import { log, protectStdout, startFileLog } from './infrastructure/log.ts'
 import { Storage } from './infrastructure/storage/persistence.ts'
 import { isArchiveEnabled } from './infrastructure/storage/archive-settings.ts'
@@ -66,16 +67,23 @@ async function main(): Promise<void> {
   const deck = new Deck(storage.dir)
   const exportsDir = join(storage.dir, 'exportes')
   // a factory: stdio and the /mcp endpoint (bridge, mcp-remote, Claude Code) use the same tools and the same state
-  const createMcp = () => {
-    const server = new McpServer({ name: 'lousia', version: VERSION }, { instructions: instructions(modes) })
+  // one board per id (/mcp?board=<id>), each with its own file under boards/
+  const boards = new BoardRegistry(store, (id) => new Storage(join(storage.dir, 'boards', id)))
+  const createMcp = (opts: { board?: string; mode?: 'diagram' | null } = {}) => {
+    const boardId = opts.board ?? MAIN_BOARD
+    const diagram = opts.mode === 'diagram'
+    const server = new McpServer(
+      { name: 'lousia', version: VERSION },
+      { instructions: diagram ? DIAGRAM_INSTRUCTIONS : instructions(modes) },
+    )
     registerTools(
       server,
-      store,
-      () => boardUrl,
+      boards.get(boardId).store,
+      () => (boardId === MAIN_BOARD ? boardUrl : `${boardUrl}/board/${boardId}`),
       undefined,
       archiveEnabled ? (s) => storage.archiveLesson(s) : undefined,
       deck,
-      { exportsDir, modes },
+      { exportsDir, modes, ...(diagram ? { only: DIAGRAM_TOOLS } : {}) },
       archiveEnabled
         ? {
             list: () => storage.listArchive(),
@@ -97,7 +105,7 @@ async function main(): Promise<void> {
   for (const host of RECOMMENDED_IMAGE_HOSTS) lookup(host, { all: true }, () => {})
 
   try {
-    boardUrl = await startBoardServer(store, port, findStaticDir(), deck, { exportsDir, createMcp })
+    boardUrl = await startBoardServer(boards, port, findStaticDir(), deck, { exportsDir, createMcp })
   } catch (err) {
     // a second server on the same port would only confuse things: say why and stop
     log(err instanceof PortInUseError ? err.message : 'could not start the board', err instanceof PortInUseError ? '' : err)

@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { log } from '../../infrastructure/log.ts'
+import { boardIdOf } from '../../application/board-registry.ts'
 
 export const MCP_PATH = '/mcp'
 const MAX_BODY = 1024 * 1024
@@ -25,7 +26,11 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
  * that is why `create` builds the tools on top of the same store/storage.
  * This way a new chat connecting through the bridge does not depend on the process Desktop started.
  */
-export function createMcpRoute(create: () => McpServer) {
+/**
+ * `/mcp?board=<id>` opens the session on that board (one board per task: agents drawing at the same
+ * time don't collide); `&mode=diagram` gives short instructions and only the diagram tools.
+ */
+export function createMcpRoute(create: (opts?: { board?: string; mode?: 'diagram' | null }) => McpServer) {
   const sessions = new Map<string, StreamableHTTPServerTransport>()
 
   return async function tratar(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -59,6 +64,15 @@ export function createMcpRoute(create: () => McpServer) {
       return
     }
 
+    const query = new URL(req.url ?? '/', 'http://x').searchParams
+    const board = boardIdOf(query.get('board'))
+    if (!board) {
+      res
+        .writeHead(400, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32602, message: 'Invalid board id.' }, id: null }))
+      return
+    }
+    const mode = query.get('mode') === 'diagram' ? 'diagram' : null
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       enableJsonResponse: true, // plain JSON answers (the bridge does not need streaming)
@@ -70,7 +84,7 @@ export function createMcpRoute(create: () => McpServer) {
     transport.onclose = () => {
       if (transport.sessionId) sessions.delete(transport.sessionId)
     }
-    await create().connect(transport)
+    await create({ board, mode }).connect(transport)
     await transport.handleRequest(req, res, body)
   }
 }

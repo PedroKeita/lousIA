@@ -20,6 +20,18 @@ export interface BoardHandlers {
 
 const RETRY_MS = 1500
 
+/** Which board this page shows: /board/<id> or ?board=<id>; none = the main board. */
+export function boardFromLocation(loc: { pathname: string; search: string } = location): string | null {
+  const fromPath = /^\/board\/([a-z0-9][a-z0-9_-]{0,63})\/?$/i.exec(loc.pathname)?.[1]
+  const fromQuery = new URLSearchParams(loc.search).get('board')
+  const id = fromPath ?? fromQuery
+  return id && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id) ? id.toLowerCase() : null
+}
+const boardQuery = () => {
+  const id = boardFromLocation()
+  return id ? `?board=${encodeURIComponent(id)}` : ''
+}
+
 /**
  * Connects to the board server and delivers validated snapshots and commands.
  * Reconnects on its own; on reconnect the server sends the full state.
@@ -40,7 +52,7 @@ export function connectBoard(handlers: BoardHandlers): BoardConnection {
   const connect = () => {
     handlers.onStatus('connecting')
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-    socket = new WebSocket(`${proto}://${location.host}${WS_PATH}`)
+    socket = new WebSocket(`${proto}://${location.host}${WS_PATH}${boardQuery()}`)
     socket.onopen = () => {
       lastVersion = -1
       handlers.onStatus('connected')

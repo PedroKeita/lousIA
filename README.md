@@ -164,6 +164,15 @@ Tool definitions travel with **every** message to Claude, so LousIA keeps them s
 - The archive is off by default, which also hides `board_archive`.
 - A test fails if the tool list goes over budget (2,600 tokens in basic mode).
 
+## Several boards and diagram mode
+
+Apps that run several agents at once (Keita Enterprise, for example) can give each job its own board:
+
+- `http://127.0.0.1:5175/mcp?board=<id>` opens an MCP session on the board `<id>` (letters, digits, `_` and `-`, up to 64). Each board has its own state, saved under `boards/<id>/`. Without `board`, it is the classic board.
+- `&mode=diagram` sends short, neutral instructions for work diagrams instead of the teacher's manual, and lists only `board_step`, `board_read`, `board_edit`, `board_delete` and `board_view`.
+- `http://localhost:5175/board/<id>` is the page of that board, ready to embed.
+- `GET /api/boards/<id>/export.excalidraw` returns the board as an `.excalidraw` file. A page of that board must be open, because the page builds the Excalidraw elements; without one the answer is 504.
+
 ## Teacher skill (Claude Desktop)
 
 [skills/professor-lousia/](skills/professor-lousia) teaches Claude how to teach on the board: the lesson cycle, the teacher's tone, the student's commands, scripts per kind of subject and what to do with each error.

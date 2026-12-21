@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { WebSocket, WebSocketServer } from 'ws'
 import { InboundMsgSchema, WS_PATH, type BoardView, type ServerMsg } from '../../../../shared/board.ts'
-import { deleteByUser, moveByUser, type BoardStore } from '../../application/board-store.ts'
+import { BoardStore, deleteByUser, moveByUser } from '../../application/board-store.ts'
+import { BoardRegistry, boardIdOf, type Board } from '../../application/board-registry.ts'
 import { health } from './health.ts'
 import { isProxied } from './remote-access.ts'
 import { isAllowedRequest } from './request-guard.ts'
@@ -40,15 +41,16 @@ export class PortInUseError extends Error {
 
 /** Starts HTTP (page, API, /mcp, /health) + WebSocket (updates) on 127.0.0.1:port; returns the board URL. */
 export async function startBoardServer(
-  store: BoardStore,
+  boards: BoardStore | BoardRegistry,
   port: number,
   staticDir: string | null,
   deck: Deck | null = null,
   options: ApiOptions = { exportsDir: null },
 ): Promise<string> {
   const url = `http://localhost:${port}`
+  const registry = boards instanceof BoardRegistry ? boards : new BoardRegistry(boards)
   try {
-    await listen(store, port, staticDir, deck, options)
+    await listen(registry, port, staticDir, deck, options)
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') throw new PortInUseError(port)
     throw err
@@ -57,7 +59,8 @@ export async function startBoardServer(
   return url
 }
 
-function listen(store: BoardStore, port: number, staticDir: string | null, deck: Deck | null, options: ApiOptions): Promise<void> {
+function listen(registry: BoardRegistry, port: number, staticDir: string | null, deck: Deck | null, options: ApiOptions): Promise<void> {
+  const store = registry.main().store
   const startedAt = Date.now()
   const handleMcp = options.createMcp ? createMcpRoute(options.createMcp) : null
   const http = createServer((req, res) => {
@@ -72,7 +75,7 @@ function listen(store: BoardStore, port: number, staticDir: string | null, deck:
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body))
         return
       }
-      if (await handleApi(req, res, deck, port, options)) return
+      if (await handleApi(req, res, deck, port, options, registry)) return
       return (req.url ?? '').startsWith(IMAGES_PREFIX) ? serveImage(req, res) : serveStatic(req, res, staticDir)
     }
     handler().catch((err) => {
@@ -88,36 +91,59 @@ function listen(store: BoardStore, port: number, staticDir: string | null, deck:
     verifyClient: ({ req }: { req: IncomingMessage }) => isAllowedRequest(req.headers, port),
   })
 
-  let version = 0
-  let latest: BoardView = store.getView()
-  const broadcast = (board: BoardView) => {
-    latest = board
-    version += 1
-    const msg = JSON.stringify({ type: 'snapshot', version, board } satisfies ServerMsg)
-    for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(msg)
+  // one channel per board: snapshots and commands reach only the pages of that board
+  interface Channel {
+    version: number
+    latest: BoardView
+    clients: Set<WebSocket>
   }
-
-  const sendAll = (msg: ServerMsg) => {
-    const raw = JSON.stringify(msg)
-    for (const client of wss.clients) if (client.readyState === WebSocket.OPEN) client.send(raw)
+  const channels = new Map<string, Channel>()
+  const attach = (board: Board): Channel => {
+    const known = channels.get(board.id)
+    if (known) return known
+    const ch: Channel = { version: 0, latest: board.store.getView(), clients: new Set() }
+    channels.set(board.id, ch)
+    board.store.subscribe((view) => {
+      ch.latest = view
+      ch.version += 1
+      const msg = JSON.stringify({ type: 'snapshot', version: ch.version, board: view } satisfies ServerMsg)
+      for (const client of ch.clients) if (client.readyState === WebSocket.OPEN) client.send(msg)
+    })
+    board.store.onCommand((msg) => {
+      const raw = JSON.stringify(msg)
+      for (const client of ch.clients) if (client.readyState === WebSocket.OPEN) client.send(raw)
+    })
+    return ch
   }
+  registry.onCreate((board) => void attach(board))
 
-  wss.on('connection', (ws) => {
-    ws.send(JSON.stringify({ type: 'snapshot', version, board: latest } satisfies ServerMsg))
+  wss.on('connection', (ws, req) => {
+    const id = boardIdOf(new URL(req.url ?? '/', 'http://x').searchParams.get('board'))
+    if (!id) return void ws.close(1008, 'invalid board id')
+    const board = registry.get(id)
+    const ch = attach(board)
+    const boardStore = board.store
+    ch.clients.add(ws)
+    void board.ready.then(
+      () =>
+        ws.readyState === WebSocket.OPEN &&
+        ws.send(JSON.stringify({ type: 'snapshot', version: ch.version, board: ch.latest } satisfies ServerMsg)),
+    )
     // a socket counts as a page once it reports a layout
     let reportsLayout = false
     ws.on('close', () => {
-      if (reportsLayout) store.setPageReporting(false)
+      ch.clients.delete(ws)
+      if (reportsLayout) boardStore.setPageReporting(false)
     })
     ws.on('message', (data) => {
       const parsed = InboundMsgSchema.safeParse(safeJson(String(data)))
       if (!parsed.success) return log('WS message ignored (invalid format)')
-      if (parsed.data.type === 'markups') return void store.replaceMarkups(parsed.data.lessonId, parsed.data.items)
-      if (parsed.data.type === 'delete') return void deleteByUser(store, parsed.data.lessonId, parsed.data.ids)
-      if (parsed.data.type === 'move') return void moveByUser(store, parsed.data.lessonId, parsed.data.moves)
-      if (!reportsLayout) store.setPageReporting(true)
+      if (parsed.data.type === 'markups') return void boardStore.replaceMarkups(parsed.data.lessonId, parsed.data.items)
+      if (parsed.data.type === 'delete') return void deleteByUser(boardStore, parsed.data.lessonId, parsed.data.ids)
+      if (parsed.data.type === 'move') return void moveByUser(boardStore, parsed.data.lessonId, parsed.data.moves)
+      if (!reportsLayout) boardStore.setPageReporting(true)
       reportsLayout = true
-      store.reportLayout(parsed.data.lessonId, parsed.data.boxes)
+      boardStore.reportLayout(parsed.data.lessonId, parsed.data.boxes)
     })
   })
 
@@ -128,9 +154,7 @@ function listen(store: BoardStore, port: number, staticDir: string | null, deck:
       http.off('error', reject)
       http.on('error', (err) => log('HTTP error', err))
       // only after getting the port: a failed attempt leaves no listeners behind
-      latest = store.getView()
-      store.subscribe(broadcast)
-      store.onCommand(sendAll)
+      for (const board of registry.list()) attach(board)
       resolveListen()
     })
   })

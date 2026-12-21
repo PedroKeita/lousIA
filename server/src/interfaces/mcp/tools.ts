@@ -31,6 +31,8 @@ export function registerTools(
     pngWaitMs?: number
     now?: () => Date
     modes?: ReadonlySet<Mode>
+    /** Only these tools are registered (diagram mode); missing = every tool of the modes that are on. */
+    only?: ReadonlySet<string>
   } = {
     exportsDir: null,
   },
@@ -39,6 +41,18 @@ export function registerTools(
 ): void {
   /** Modes that are off (LOUSA_MODES) do not register their tools: fewer tokens in every message. */
   const modes = obsidian.modes ?? new Set(MODES)
+  // diagram mode: the same tools, but only the listed ones reach the client
+  if (obsidian.only) {
+    const allowed = obsidian.only
+    const real = server
+    server = new Proxy(real, {
+      get(target, prop, receiver) {
+        if (prop !== 'registerTool') return Reflect.get(target, prop, receiver)
+        const register = target.registerTool.bind(target) as (...args: unknown[]) => unknown
+        return (name: string, ...rest: unknown[]) => (allowed.has(name) ? register(name, ...rest) : undefined)
+      },
+    })
+  }
   const nothing = (() => undefined) as unknown as McpServer['registerTool']
   const ctx: ToolContext = {
     server,

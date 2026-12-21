@@ -199,6 +199,8 @@ const CommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('highlight'), id: z.string(), style: z.enum(HIGHLIGHT_STYLES) }),
   /** Asks the page for a PNG of the board, sent back through POST /api/export/<request>. */
   z.object({ type: z.literal('export_png'), pedido: z.string().regex(/^[a-f0-9]{16}$/) }),
+  /** Asks the page for the scene as an .excalidraw file, sent back through POST /api/export/<request>. */
+  z.object({ type: z.literal('export_excalidraw'), pedido: z.string().regex(/^[a-f0-9]{16}$/) }),
   /** Temporary circle at a point INSIDE an element (x,y from 0 to 1 in its box; radius also relative). */
   z.object({
     type: z.literal('circle'),

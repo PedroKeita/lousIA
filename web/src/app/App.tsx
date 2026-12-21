@@ -5,6 +5,7 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import type { BoardView, Command, Markup } from '../../../shared/board.ts'
 import { BoardScene } from '../canvas/board-scene.ts'
 import { exportPng } from '../canvas/export-png.ts'
+import { exportExcalidraw } from '../canvas/export-excalidraw.ts'
 import { elementOfId } from '../canvas/ids.ts'
 import type { SceneElement } from '../canvas/scene-diff.ts'
 import { BoardCamera, pauseOnInteraction, type CameraPort } from '../interaction/camera.ts'
@@ -99,6 +100,10 @@ export function App() {
       safely(`executar o comando ${c.type}`, () => {
         if (c.type === 'export_png') {
           exportPng(api, c.pedido).catch((err) => console.error('[lousa] failed to export the board PNG', err))
+          return
+        }
+        if (c.type === 'export_excalidraw') {
+          exportExcalidraw(api, c.pedido).catch((err) => console.error('[lousa] failed to export the board scene', err))
           return
         }
         if (c.type === 'camera') {
