@@ -10,10 +10,10 @@ export interface BoardStorage {
 export type Logger = (message: string, error?: unknown) => void
 
 /** A board id: letters, digits, "_" and "-", up to 64 characters (e.g. a Keita task id). */
-export const BOARD_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i
+const BOARD_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i
 export const MAIN_BOARD = 'main'
 /** Boards kept in memory besides the main one; the least recently used is dropped (its file stays on disk). */
-export const MAX_BOARDS = 50
+const MAX_BOARDS = 50
 
 export interface Board {
   readonly id: string
