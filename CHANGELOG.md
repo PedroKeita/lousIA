@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/PedroKeita/lousIA/compare/lousia-v0.5.0...lousia-v0.6.0) (2026-12-22)
+
+
+### Features
+
+* enhance BoardRegistry with BoardStorage interface and logging improvements ([8bc0b84](https://github.com/PedroKeita/lousIA/commit/8bc0b8490a34438fcb13d01e74107bad2911f9fc))
+* implement support for multiple boards and diagram mode, including export functionality ([1388eb1](https://github.com/PedroKeita/lousIA/commit/1388eb1d76e25c41cbeabc550e38a3f8d8102146))
+
+
+### Bug Fixes
+
+* keep board registry constants private so the unused-export check passes ([d0bfa6a](https://github.com/PedroKeita/lousIA/commit/d0bfa6a09c50ae4030857b07863084c90d91a4d4))
+
 ## [0.5.0](https://github.com/PedroKeita/lousIA/compare/lousia-v0.4.0...lousia-v0.5.0) (2026-12-04)
 
 
