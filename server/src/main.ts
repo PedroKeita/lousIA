@@ -68,7 +68,7 @@ async function main(): Promise<void> {
   const exportsDir = join(storage.dir, 'exportes')
   // a factory: stdio and the /mcp endpoint (bridge, mcp-remote, Claude Code) use the same tools and the same state
   // one board per id (/mcp?board=<id>), each with its own file under boards/
-  const boards = new BoardRegistry(store, (id) => new Storage(join(storage.dir, 'boards', id)))
+  const boards = new BoardRegistry(store, (id) => new Storage(join(storage.dir, 'boards', id)), log)
   const createMcp = (opts: { board?: string; mode?: 'diagram' | null } = {}) => {
     const boardId = opts.board ?? MAIN_BOARD
     const diagram = opts.mode === 'diagram'

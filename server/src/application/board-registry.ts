@@ -1,6 +1,13 @@
 import { BoardStore } from './board-store.ts'
-import type { Storage } from '../infrastructure/storage/persistence.ts'
-import { log } from '../infrastructure/log.ts'
+import type { BoardState } from '../domain/board/lesson.ts'
+
+/** Where an extra board is kept (main.ts passes the file storage; tests pass nothing). Application depends only on
+ *  domain, so the storage and the log come in from outside. */
+export interface BoardStorage {
+  load(): Promise<BoardState | null>
+  save(state: BoardState): void
+}
+export type Logger = (message: string, error?: unknown) => void
 
 /** A board id: letters, digits, "_" and "-", up to 64 characters (e.g. a Keita task id). */
 export const BOARD_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i
@@ -33,7 +40,8 @@ export class BoardRegistry {
   constructor(
     main: BoardStore,
     /** Storage of an extra board (null = memory only, e.g. in tests). */
-    private readonly storageOf: (id: string) => Storage | null = () => null,
+    private readonly storageOf: (id: string) => BoardStorage | null = () => null,
+    private readonly log: Logger = () => {},
   ) {
     this.boards.set(MAIN_BOARD, { id: MAIN_BOARD, store: main, ready: Promise.resolve() })
   }
@@ -59,12 +67,12 @@ export class BoardRegistry {
       const saved = await storage.load()
       if (saved) await store.replace(saved)
       store.subscribe(() => storage.save(store.getState()))
-    })().catch((err) => log(`board ${id}: could not load`, err))
+    })().catch((err) => this.log(`board ${id}: could not load`, err))
     const board: Board = { id, store, ready }
     this.boards.set(id, board)
     this.evict()
     for (const l of this.createdListeners) l(board)
-    log(`board ${id} opened (${this.boards.size} in memory)`)
+    this.log(`board ${id} opened (${this.boards.size} in memory)`)
     return board
   }
 
